@@ -33,85 +33,89 @@ window.RODNICHOK.Audio = (function () {
     return 440 * Math.pow(2, (midi - 69) / 12);
   }
 
-  // ==================== 3 КОНТРАСТНЫХ ТРЕКА (ДЕНЬ / КОСТЁР / ...ДНИЧОК) ====================
+  // ==================== 3 ТЁПЛЫХ ТЕМАТИЧЕСКИХ САУНДТРЕКА ====================
+  // Никаких резких 8-битных квадратных пищалок и техно-бочек!
   const TRACKS = [
     {
       id: 'dacha-morning',
       code: 'FM-01',
-      name: 'ДАЧНОЕ УТРО',
-      bpm: 118,
+      name: 'ДАЧНОЕ УТРО (Акустика)',
+      bpm: 92,
       style: 'day',
-      // G major -> Em -> C -> D весёлый фермерский мотив
+      // Уютная солнечная G -> D/F# -> Em -> C -> G пастораль («Весёлая ферма» / дачное лето)
       chords: [
-        [55, 59, 62, 43], [52, 55, 59, 40], [48, 52, 55, 36], [50, 54, 57, 38],
-        [55, 59, 62, 43], [52, 55, 59, 40], [48, 52, 55, 36], [50, 54, 57, 38],
-        [48, 52, 55, 36], [50, 54, 57, 38], [55, 59, 62, 43], [52, 55, 59, 40],
-        [48, 52, 55, 36], [50, 54, 57, 38], [55, 59, 62, 43], [55, 59, 62, 43]
+        [55, 59, 62, 43], [54, 57, 62, 42], [52, 55, 59, 40], [48, 52, 55, 36],
+        [55, 59, 62, 43], [50, 54, 57, 38], [52, 55, 59, 40], [50, 54, 57, 38],
+        [48, 52, 55, 36], [55, 59, 62, 43], [48, 52, 55, 36], [50, 54, 57, 38],
+        [52, 55, 59, 40], [48, 52, 55, 36], [50, 54, 57, 38], [55, 59, 62, 43]
       ],
+      // Спокойная флейтово-маримбовая мелодия с паузами (удобно слушать долго)
       lead: [
-        74, 0, 79, 0, 83, 0, 79, 0, 76, 0, 79, 0, 74, -1, 0, 0,
-        72, 0, 76, 0, 79, 0, 76, 0, 74, 0, 72, 0, 71, -1, 0, 0,
-        74, 0, 79, 0, 83, 0, 86, 0, 83, 0, 79, 0, 76, -1, 0, 0,
-        78, 0, 81, 0, 86, 0, 81, 0, 79, -1, -1, 0, 74, 0, 78, 0,
+        74, -1, 79, 0, 78, -1, 74, 0, 71, -1, -1, 0, 0, 0, 0, 0,
+        74, -1, 76, 0, 74, -1, 72, 0, 71, -1, 69, -1, 0, 0, 0, 0,
+        72, -1, 74, 0, 76, -1, 79, 0, 78, -1, 76, 0, 74, -1, 0, 0,
+        71, -1, 74, 0, 76, -1, 74, 0, 72, -1, 71, 0, 69, -1, 0, 0,
 
-        79, 0, 76, 0, 72, 0, 76, 0, 79, 0, 83, 0, 81, -1, 0, 0,
-        78, 0, 74, 0, 69, 0, 74, 0, 78, 0, 81, 0, 79, -1, 0, 0,
-        83, 0, 86, 0, 83, 0, 79, 0, 76, 0, 79, 0, 74, -1, 0, 0,
-        72, 0, 74, 0, 78, 0, 81, 0, 79, -1, -1, -1, 0, 0, 0, 0
+        72, -1, 76, 0, 79, -1, 76, 0, 74, -1, -1, 0, 71, 0, 74, 0,
+        76, -1, 79, 0, 81, -1, 79, 0, 78, -1, -1, -1, 0, 0, 0, 0,
+        79, -1, 76, 0, 74, -1, 71, 0, 72, -1, 74, 0, 76, -1, 0, 0,
+        74, -1, 71, 0, 69, -1, 74, 0, 71, -1, -1, -1, 0, 0, 0, 0
       ],
-      bass: [0, 0, 12, 0, 7, 0, 12, 0, 0, 0, 12, 0, 7, 0, 10, 0]
+      arp: [0, 1, 2, 1, 0, 1, 2, 1, 0, 1, 2, 1, 0, 2, 1, 2]
     },
     {
       id: 'bonfire-radio',
       code: 'FM-02',
-      name: 'РАДИО У КОСТРА',
-      bpm: 94,
+      name: 'РАДИО У КОСТРА (Гитара)',
+      bpm: 82,
       style: 'evening',
-      // A minor -> F -> C -> G тёплая вечерняя гитара/синтвейв
+      // Тёплая бардовская гармония Am -> Dm -> G -> C -> F -> Dm -> E7 -> Am
       chords: [
-        [57, 60, 64, 45], [53, 57, 60, 41], [48, 52, 55, 36], [55, 59, 62, 43],
-        [57, 60, 64, 45], [53, 57, 60, 41], [50, 53, 57, 38], [52, 56, 59, 40],
-        [53, 57, 60, 41], [55, 59, 62, 43], [57, 60, 64, 45], [52, 55, 59, 40],
-        [50, 53, 57, 38], [52, 56, 59, 40], [57, 60, 64, 45], [57, 60, 64, 45]
+        [57, 60, 64, 45], [50, 53, 57, 38], [55, 59, 62, 43], [48, 52, 55, 36],
+        [53, 57, 60, 41], [50, 53, 57, 38], [52, 56, 59, 40], [57, 60, 64, 45],
+        [50, 53, 57, 38], [55, 59, 62, 43], [48, 52, 55, 36], [57, 60, 64, 45],
+        [53, 57, 60, 41], [52, 56, 59, 40], [57, 60, 64, 45], [57, 60, 64, 45]
       ],
+      // Напевная гитарно-аккордеонная мелодия у костра
       lead: [
-        76, -1, -1, 0, 79, -1, 76, 0, 72, -1, 74, 0, 76, -1, 0, 0,
-        77, -1, -1, 0, 81, -1, 77, 0, 76, -1, 72, 0, 74, -1, 0, 0,
-        81, -1, 79, 0, 76, -1, 72, 0, 74, -1, 76, 0, 79, -1, 0, 0,
-        76, -1, 74, 0, 71, -1, 69, 0, 69, -1, -1, -1, 0, 0, 0, 0,
+        76, -1, -1, 0, 77, 0, 76, 0, 74, -1, -1, -1, 0, 0, 0, 0,
+        74, -1, -1, 0, 76, 0, 74, 0, 72, -1, -1, -1, 0, 0, 0, 0,
+        72, -1, -1, 0, 74, 0, 72, 0, 71, -1, 69, -1, 68, -1, 0, 0,
+        69, -1, 72, -1, 76, -1, -1, 0, 74, -1, 72, 0, 69, -1, 0, 0,
 
-        72, -1, 76, 0, 79, -1, 76, 0, 74, -1, 79, 0, 74, -1, 0, 0,
-        76, -1, 79, 0, 84, -1, 81, 0, 79, -1, 76, 0, 74, -1, 0, 0,
-        77, -1, 74, 0, 72, -1, 71, 0, 76, -1, 74, 0, 71, -1, 0, 0,
-        69, -1, -1, -1, 72, -1, 76, 0, 69, -1, -1, 0, 0, 0, 0, 0
+        77, -1, -1, 0, 79, 0, 77, 0, 76, -1, 72, -1, 0, 0, 0, 0,
+        74, -1, 76, 0, 74, -1, 72, 0, 71, -1, 68, -1, 0, 0, 0, 0,
+        72, -1, 76, 0, 81, -1, 79, 0, 77, -1, 76, 0, 74, -1, 0, 0,
+        76, -1, 74, 0, 71, -1, 68, 0, 69, -1, -1, -1, 0, 0, 0, 0
       ],
-      bass: [0, -99, 0, -99, 7, -99, 0, -99, 0, -99, 12, -99, 7, -99, 5, -99]
+      arp: [-1, 0, 1, 2, 1, 0, -1, 0, 1, 2, 1, 0, -1, 1, 2, 1]
     },
     {
       id: 'dnichok-blackout',
       code: 'FM-03',
-      name: '...ДНИЧОК (БЛЭКАУТ)',
-      bpm: 124,
+      name: '...ДНИЧОК (Ночной туман)',
+      bpm: 74,
       style: 'horror',
-      // D Phrygian (D -> Eb -> D -> C) зловещий сатирический хоррор-синт
+      // Тревожный, редкий и атмосферный дачный саспенс в тумане у реки Винокурки
       chords: [
-        [50, 53, 57, 38], [51, 55, 58, 39], [50, 53, 57, 38], [48, 51, 55, 36],
-        [50, 53, 57, 38], [51, 55, 58, 39], [55, 58, 62, 43], [49, 52, 57, 37],
-        [50, 53, 57, 38], [51, 55, 58, 39], [57, 60, 64, 45], [51, 55, 58, 39],
-        [48, 51, 55, 36], [51, 55, 58, 39], [49, 52, 57, 37], [50, 53, 57, 38]
+        [50, 53, 57, 38], [50, 53, 57, 38], [51, 55, 58, 39], [50, 53, 57, 38],
+        [48, 51, 55, 36], [50, 53, 57, 38], [49, 52, 57, 37], [50, 53, 57, 38],
+        [50, 53, 57, 38], [53, 57, 60, 41], [51, 55, 58, 39], [49, 52, 57, 37],
+        [50, 53, 57, 38], [48, 51, 55, 36], [49, 52, 57, 37], [50, 53, 57, 38]
       ],
+      // Редкая шкатулка / челеста + далёкий тревожный посвист в тумане
       lead: [
-        74, 0, 0, 75, 0, 0, 74, 0, 69, 0, 0, 75, 0, 0, 74, 0,
-        75, 0, 0, 79, 0, 0, 75, 0, 74, 0, 0, 69, 0, 70, 0, 0,
-        74, 0, 0, 81, 0, 0, 82, 0, 81, 0, 0, 75, 0, 0, 74, 0,
-        73, 0, 0, 76, 0, 0, 73, 0, 69, 0, 64, 0, 69, 0, 0, 0,
+        74, -1, 0, 0, 0, 0, 75, -1, 0, 0, 74, -1, 0, 0, 0, 0,
+        0, 0, 69, -1, 0, 0, 0, 0, 70, -1, 0, 0, 69, -1, 0, 0,
+        0, 0, 81, -1, 0, 0, 82, -1, 0, 0, 81, -1, 0, 0, 0, 0,
+        73, -1, 0, 0, 0, 0, 69, -1, 0, 0, 64, -1, 0, 0, 0, 0,
 
-        86, 0, 0, 87, 0, 0, 86, 0, 81, 0, 0, 82, 0, 0, 81, 0,
-        82, 0, 0, 87, 0, 0, 82, 0, 81, 0, 75, 0, 74, 0, 0, 0,
-        79, 0, 0, 75, 0, 74, 0, 0, 76, 0, 0, 73, 0, 69, 0, 0,
-        74, 0, 75, 0, 74, 0, 70, 0, 69, 0, 0, 0, 62, 0, 0, 0
+        74, -1, 0, 0, 77, -1, 0, 0, 76, -1, 0, 0, 74, -1, 0, 0,
+        0, 0, 75, -1, 0, 0, 79, -1, 0, 0, 75, -1, 0, 0, 0, 0,
+        74, -1, 0, 0, 70, -1, 0, 0, 69, -1, 0, 0, 73, -1, 0, 0,
+        74, -1, -1, 0, 0, 0, 0, 0, 62, -1, -1, -1, 0, 0, 0, 0
       ],
-      bass: [0, -99, 0, 12, -99, 0, 1, -99, 0, 12, -99, 0, 7, -99, 1, 0]
+      arp: [-1, -99, -99, -99, 0, -99, -99, -99, 2, -99, -99, -99, 1, -99, -99, -99]
     }
   ];
 
@@ -135,11 +139,11 @@ window.RODNICHOK.Audio = (function () {
     noiseBuf = createNoiseBuffer(ctx);
 
     masterComp = ctx.createDynamicsCompressor();
-    masterComp.threshold.value = -14;
+    masterComp.threshold.value = -16;
     masterComp.knee.value = 18;
-    masterComp.ratio.value = 6;
-    masterComp.attack.value = 0.005;
-    masterComp.release.value = 0.14;
+    masterComp.ratio.value = 4;
+    masterComp.attack.value = 0.01;
+    masterComp.release.value = 0.16;
 
     masterGain = ctx.createGain();
     masterGain.gain.value = 0.85;
@@ -147,45 +151,46 @@ window.RODNICHOK.Audio = (function () {
     masterGain.connect(ctx.destination);
 
     sfxBus = ctx.createGain();
-    sfxBus.gain.value = sfxEnabled ? 0.72 : 0;
+    sfxBus.gain.value = sfxEnabled ? 0.68 : 0;
     sfxBus.connect(masterComp);
 
     musicFilter = ctx.createBiquadFilter();
     musicFilter.type = 'lowpass';
-    musicFilter.frequency.value = 4600;
-    musicFilter.Q.value = 0.8;
+    musicFilter.frequency.value = 3200;
+    musicFilter.Q.value = 0.5;
 
     musicBus = ctx.createGain();
-    musicBus.gain.value = musicEnabled ? 0.36 : 0;
+    musicBus.gain.value = musicEnabled ? 0.34 : 0;
     musicBus.connect(musicFilter);
     musicFilter.connect(masterComp);
 
-    // Общие фильтры-шины создаём один раз (0 per-note BiquadFilter!)
+    // Общие мягкие шины инструментов (0 per-note BiquadFilter!)
     bassBus = ctx.createBiquadFilter();
     bassBus.type = 'lowpass';
-    bassBus.frequency.value = 520;
-    bassBus.Q.value = 2.4;
+    bassBus.frequency.value = 340;
+    bassBus.Q.value = 0.7;
     bassBus.connect(musicBus);
 
     leadBus = ctx.createBiquadFilter();
     leadBus.type = 'lowpass';
-    leadBus.frequency.value = 3400;
-    leadBus.Q.value = 1.1;
+    leadBus.frequency.value = 2100;
+    leadBus.Q.value = 0.6;
     leadBus.connect(musicBus);
 
     padBus = ctx.createBiquadFilter();
     padBus.type = 'lowpass';
-    padBus.frequency.value = 1450;
-    padBus.Q.value = 0.6;
+    padBus.frequency.value = 1150;
+    padBus.Q.value = 0.5;
     padBus.connect(musicBus);
 
     percBus = ctx.createBiquadFilter();
-    percBus.type = 'highpass';
-    percBus.frequency.value = 1800;
+    percBus.type = 'bandpass';
+    percBus.frequency.value = 3400;
+    percBus.Q.value = 1.2;
     percBus.connect(musicBus);
 
     engineBus = ctx.createGain();
-    engineBus.gain.value = sfxEnabled ? 0.14 : 0;
+    engineBus.gain.value = sfxEnabled ? 0.12 : 0;
     engineBus.connect(masterComp);
 
     setupEngineLoop();
@@ -195,12 +200,12 @@ window.RODNICHOK.Audio = (function () {
   function setupEngineLoop() {
     if (!ctx || eng) return;
     const osc = ctx.createOscillator();
-    osc.type = 'sawtooth';
+    osc.type = 'triangle';
     osc.frequency.value = 48;
 
     const filter = ctx.createBiquadFilter();
     filter.type = 'lowpass';
-    filter.frequency.value = 220;
+    filter.frequency.value = 180;
 
     const gain = ctx.createGain();
     gain.gain.value = 0.0;
@@ -229,47 +234,64 @@ window.RODNICHOK.Audio = (function () {
       return;
     }
     const now = ctx.currentTime;
-    if (now - lastEngUpdate < 0.045) return; // <= 22 Hz
+    if (now - lastEngUpdate < 0.045) return;
     lastEngUpdate = now;
 
     if (!isVehicle || speedRatio < 0.06) {
       eng.gain.gain.setTargetAtTime(0.0, now, 0.07);
       return;
     }
-    const freq = 46 + speedRatio * 74;
+    const freq = 46 + speedRatio * 68;
     eng.osc.frequency.setTargetAtTime(freq, now, 0.05);
-    eng.filter.frequency.setTargetAtTime(190 + speedRatio * 340, now, 0.05);
-    eng.gain.gain.setTargetAtTime(0.055 + speedRatio * 0.07, now, 0.06);
+    eng.filter.frequency.setTargetAtTime(160 + speedRatio * 280, now, 0.05);
+    eng.gain.gain.setTargetAtTime(0.04 + speedRatio * 0.055, now, 0.06);
   }
 
-  function playNote(freq, start, dur, type, vol, bus) {
+  function playSoftNote(freq, start, atk, dur, type, vol, bus) {
     if (!ctx || !bus) return;
     const osc = ctx.createOscillator();
     const g = ctx.createGain();
     osc.type = type;
     osc.frequency.setValueAtTime(freq, start);
     g.gain.setValueAtTime(0.0001, start);
-    g.gain.linearRampToValueAtTime(vol, start + 0.014);
+    g.gain.linearRampToValueAtTime(vol, start + atk);
     g.gain.exponentialRampToValueAtTime(0.0001, start + dur);
     osc.connect(g);
     g.connect(bus);
     osc.start(start);
-    osc.stop(start + dur + 0.02);
+    osc.stop(start + dur + 0.03);
   }
 
-  function playKick(start, vol) {
+  function playWoodTap(start, pitch, vol) {
     if (!ctx || !musicBus) return;
     const osc = ctx.createOscillator();
     const g = ctx.createGain();
     osc.type = 'sine';
-    osc.frequency.setValueAtTime(115, start);
-    osc.frequency.exponentialRampToValueAtTime(38, start + 0.11);
+    osc.frequency.setValueAtTime(pitch, start);
+    osc.frequency.exponentialRampToValueAtTime(pitch * 0.55, start + 0.07);
     g.gain.setValueAtTime(vol, start);
-    g.gain.exponentialRampToValueAtTime(0.001, start + 0.13);
+    g.gain.exponentialRampToValueAtTime(0.0005, start + 0.08);
     osc.connect(g);
     g.connect(musicBus);
     osc.start(start);
-    osc.stop(start + 0.14);
+    osc.stop(start + 0.09);
+  }
+
+  function playBirdChirp(start) {
+    if (!ctx || !leadBus) return;
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(2150, start);
+    osc.frequency.linearRampToValueAtTime(2720, start + 0.06);
+    osc.frequency.linearRampToValueAtTime(2280, start + 0.12);
+    g.gain.setValueAtTime(0.0001, start);
+    g.gain.linearRampToValueAtTime(0.032, start + 0.03);
+    g.gain.exponentialRampToValueAtTime(0.0001, start + 0.14);
+    osc.connect(g);
+    g.connect(leadBus);
+    osc.start(start);
+    osc.stop(start + 0.15);
   }
 
   function playNoiseHit(start, dur, vol, bus) {
@@ -292,47 +314,72 @@ window.RODNICHOK.Audio = (function () {
     const chord = tr.chords[bar];
     const stepDur = 60 / tr.bpm / 4;
 
-    // Ударные
     if (tr.style === 'day') {
-      if (stepInBar % 4 === 0) playKick(t, 0.28);
-      if (stepInBar % 8 === 4) playNoiseHit(t, 0.07, 0.11, percBus);
-      if (stepInBar % 2 === 1) playNoiseHit(t, 0.028, 0.04, percBus);
-    } else if (tr.style === 'evening') {
-      if (stepInBar === 0 || stepInBar === 10) playKick(t, 0.22);
-      if (stepInBar === 4 || stepInBar === 12) playNoiseHit(t, 0.06, 0.07, percBus);
-    } else {
-      if (stepInBar % 4 === 0) playKick(t, 0.34);
-      if (stepInBar % 4 === 2) playNoiseHit(t, 0.035, 0.08, percBus);
-      if (stepInBar === 4 || stepInBar === 12) playNoiseHit(t, 0.09, 0.14, percBus);
-    }
+      // Мягкая деревянная перкуссия и щетка (никакого техно-бита!)
+      if (stepInBar === 0 || stepInBar === 8) playWoodTap(t, 128, 0.11);
+      if (stepInBar === 4 || stepInBar === 12) playWoodTap(t, 260, 0.045);
+      if (stepInBar % 2 === 1) playNoiseHit(t, 0.025, 0.02, percBus);
 
-    // Бас
-    const bOffset = tr.bass[stepInBar];
-    if (bOffset !== -99) {
-      const bMidi = chord[3] + bOffset;
-      const bType = tr.style === 'horror' ? 'sawtooth' : 'triangle';
-      playNote(mtof(bMidi), t, stepDur * 1.4, bType, tr.style === 'horror' ? 0.25 : 0.28, bassBus);
-    }
-
-    // Пэд / аккорд в начале такта
-    if (stepInBar === 0) {
-      const pType = tr.style === 'day' ? 'triangle' : 'sawtooth';
-      for (let i = 0; i < 3; i++) {
-        playNote(mtof(chord[i]), t, stepDur * 14, pType, 0.055, padBus);
+      // Тёплая акустическая гитара-перебор
+      const aIdx = tr.arp[stepInBar];
+      if (aIdx === 0 && stepInBar === 0) {
+        playSoftNote(mtof(chord[3]), t, 0.015, stepDur * 7, 'sine', 0.22, bassBus);
       }
-    } else if (tr.style === 'day' && stepInBar % 4 === 2) {
-      // Дневной перебор
-      const note = chord[stepInBar % 3];
-      playNote(mtof(note + 12), t, stepDur * 1.3, 'triangle', 0.08, leadBus);
-    }
+      if (aIdx >= 0) {
+        playSoftNote(mtof(chord[aIdx]), t, 0.012, stepDur * 2.4, 'triangle', 0.07, padBus);
+      }
 
-    // Мелодия
-    const lMidi = tr.lead[step % tr.lead.length];
-    if (lMidi > 0) {
-      const lType = tr.style === 'day' ? 'square' : (tr.style === 'evening' ? 'triangle' : 'sawtooth');
-      const lVol = tr.style === 'day' ? 0.11 : (tr.style === 'evening' ? 0.16 : 0.14);
-      const lDur = tr.style === 'evening' ? stepDur * 3.2 : stepDur * 1.8;
-      playNote(mtof(lMidi), t, lDur, lType, lVol, leadBus);
+      // Спокойная тёплая флейта-калимба
+      const lMidi = tr.lead[step % tr.lead.length];
+      if (lMidi > 0) {
+        playSoftNote(mtof(lMidi), t, 0.025, stepDur * 3.8, 'sine', 0.14, leadBus);
+        playSoftNote(mtof(lMidi + 12), t, 0.025, stepDur * 1.9, 'triangle', 0.025, leadBus);
+      }
+
+      // Лёгкое щебетание птичек в конце фразы
+      if ((bar === 3 || bar === 7) && stepInBar === 13) {
+        playBirdChirp(t);
+        playBirdChirp(t + 0.19);
+      }
+    } else if (tr.style === 'evening') {
+      // Гитарный бард-перебор у костра + потрескивание углей
+      if (stepInBar === 0) {
+        playSoftNote(mtof(chord[3]), t, 0.016, stepDur * 7.5, 'sine', 0.24, bassBus);
+      } else if (stepInBar === 8) {
+        playSoftNote(mtof(chord[3] + 7), t, 0.016, stepDur * 6.5, 'sine', 0.18, bassBus);
+      }
+      const aIdx = tr.arp[stepInBar];
+      if (aIdx >= 0) {
+        playSoftNote(mtof(chord[aIdx]), t, 0.014, stepDur * 2.8, 'triangle', 0.068, padBus);
+      }
+      if (stepInBar === 5 || stepInBar === 14) {
+        playNoiseHit(t, 0.02, 0.016, percBus);
+      }
+
+      const lMidi = tr.lead[step % tr.lead.length];
+      if (lMidi > 0) {
+        playSoftNote(mtof(lMidi), t, 0.04, stepDur * 4.2, 'triangle', 0.12, leadBus);
+        playSoftNote(mtof(lMidi), t, 0.04, stepDur * 4.2, 'sine', 0.09, leadBus);
+      }
+    } else {
+      // ...ДНИЧОК: медленный туманный саспенс (пульс сердца + музыкальная шкатулка + треск рации)
+      if (stepInBar === 0 || stepInBar === 3) {
+        playWoodTap(t, 64, stepInBar === 0 ? 0.18 : 0.10);
+      }
+      if (stepInBar === 0) {
+        playSoftNote(mtof(chord[3]), t, 0.08, stepDur * 14, 'sine', 0.22, bassBus);
+        playSoftNote(mtof(chord[1]), t, 0.15, stepDur * 12, 'triangle', 0.038, padBus);
+      }
+      if (stepInBar % 4 === 2 && Math.random() < 0.45) {
+        playNoiseHit(t, 0.03, 0.024, percBus); // далёкий треск рации
+      }
+
+      const lMidi = tr.lead[step % tr.lead.length];
+      if (lMidi > 0) {
+        // Мистическая музыкальная шкатулка (без резкого зуда!)
+        playSoftNote(mtof(lMidi), t, 0.01, stepDur * 3.8, 'sine', 0.13, leadBus);
+        playSoftNote(mtof(lMidi + 12) * 1.004, t, 0.008, stepDur * 1.6, 'sine', 0.035, leadBus);
+      }
     }
   }
 
@@ -341,7 +388,6 @@ window.RODNICHOK.Audio = (function () {
     const now = ctx.currentTime;
     const tr = TRACKS[currentTrackIdx] || TRACKS[0];
     const stepDur = 60 / tr.bpm / 4;
-    // Lookahead ~0.35 s для стабильности WebView на Android
     while (nextStepTime < now + 0.35) {
       scheduleStep(musicStep, nextStepTime);
       nextStepTime += stepDur;
@@ -371,7 +417,7 @@ window.RODNICHOK.Audio = (function () {
   function setTrack(idx) {
     currentTrackIdx = ((idx % TRACKS.length) + TRACKS.length) % TRACKS.length;
     if (musicFilter && ctx) {
-      const cutoff = TRACKS[currentTrackIdx].style === 'horror' ? 2800 : 4600;
+      const cutoff = TRACKS[currentTrackIdx].style === 'horror' ? 2200 : 3200;
       musicFilter.frequency.setTargetAtTime(cutoff, ctx.currentTime, 0.15);
     }
     return TRACKS[currentTrackIdx];
@@ -387,13 +433,13 @@ window.RODNICHOK.Audio = (function () {
 
   function setSfx(on) {
     sfxEnabled = !!on;
-    if (sfxBus && ctx) sfxBus.gain.setTargetAtTime(sfxEnabled ? 0.72 : 0, ctx.currentTime, 0.04);
-    if (engineBus && ctx) engineBus.gain.setTargetAtTime(sfxEnabled ? 0.14 : 0, ctx.currentTime, 0.04);
+    if (sfxBus && ctx) sfxBus.gain.setTargetAtTime(sfxEnabled ? 0.68 : 0, ctx.currentTime, 0.04);
+    if (engineBus && ctx) engineBus.gain.setTargetAtTime(sfxEnabled ? 0.12 : 0, ctx.currentTime, 0.04);
   }
 
   function setMusic(on) {
     musicEnabled = !!on;
-    if (musicBus && ctx) musicBus.gain.setTargetAtTime(musicEnabled ? 0.36 : 0, ctx.currentTime, 0.06);
+    if (musicBus && ctx) musicBus.gain.setTargetAtTime(musicEnabled ? 0.34 : 0, ctx.currentTime, 0.06);
     if (musicEnabled && gameActive) startMusic();
     else stopMusic();
   }
@@ -421,8 +467,8 @@ window.RODNICHOK.Audio = (function () {
     const c = initGraph();
     if (!c) return;
     const t = c.currentTime;
-    playNote(880, t, 0.09, 'triangle', 0.24, sfxBus);
-    playNote(1318, t + 0.06, 0.14, 'triangle', 0.22, sfxBus);
+    playSoftNote(880, t, 0.008, 0.09, 'sine', 0.22, sfxBus);
+    playSoftNote(1318, t + 0.055, 0.008, 0.15, 'sine', 0.2, sfxBus);
   }
 
   function playSwitch(toDark) {
@@ -430,13 +476,13 @@ window.RODNICHOK.Audio = (function () {
     const c = initGraph();
     if (!c) return;
     const t = c.currentTime;
-    playNoiseHit(t, 0.08, 0.22, sfxBus);
+    playNoiseHit(t, 0.06, 0.18, sfxBus);
     if (toDark) {
-      playNote(240, t, 0.12, 'sawtooth', 0.22, sfxBus);
-      playNote(110, t + 0.08, 0.28, 'sawtooth', 0.24, sfxBus);
+      playSoftNote(220, t, 0.01, 0.14, 'triangle', 0.2, sfxBus);
+      playSoftNote(110, t + 0.07, 0.015, 0.3, 'sine', 0.24, sfxBus);
     } else {
-      playNote(330, t, 0.09, 'triangle', 0.22, sfxBus);
-      playNote(523, t + 0.07, 0.16, 'triangle', 0.24, sfxBus);
+      playSoftNote(330, t, 0.01, 0.1, 'sine', 0.2, sfxBus);
+      playSoftNote(523, t + 0.06, 0.01, 0.18, 'sine', 0.22, sfxBus);
     }
   }
 
@@ -445,8 +491,8 @@ window.RODNICHOK.Audio = (function () {
     const c = initGraph();
     if (!c) return;
     const t = c.currentTime;
-    playNote(370, t, 0.22, 'sawtooth', 0.22, sfxBus);
-    playNote(466, t, 0.22, 'sawtooth', 0.2, sfxBus);
+    playSoftNote(370, t, 0.015, 0.22, 'triangle', 0.2, sfxBus);
+    playSoftNote(466, t, 0.015, 0.22, 'triangle', 0.18, sfxBus);
   }
 
   function playShutter() {
@@ -454,9 +500,9 @@ window.RODNICHOK.Audio = (function () {
     const c = initGraph();
     if (!c) return;
     const t = c.currentTime;
-    playNoiseHit(t, 0.04, 0.26, sfxBus);
-    playNote(1420, t + 0.02, 0.05, 'sine', 0.16, sfxBus);
-    playNote(1760, t + 0.08, 0.11, 'triangle', 0.18, sfxBus);
+    playNoiseHit(t, 0.04, 0.22, sfxBus);
+    playSoftNote(1420, t + 0.02, 0.005, 0.05, 'sine', 0.15, sfxBus);
+    playSoftNote(1760, t + 0.08, 0.008, 0.11, 'sine', 0.16, sfxBus);
   }
 
   function playWater() {
@@ -464,8 +510,8 @@ window.RODNICHOK.Audio = (function () {
     const c = initGraph();
     if (!c) return;
     const t = c.currentTime;
-    playNoiseHit(t, 0.18, 0.14, sfxBus);
-    playNote(520, t, 0.12, 'sine', 0.15, sfxBus);
+    playNoiseHit(t, 0.16, 0.12, sfxBus);
+    playSoftNote(520, t, 0.015, 0.12, 'sine', 0.14, sfxBus);
   }
 
   function playMeow() {
@@ -475,12 +521,12 @@ window.RODNICHOK.Audio = (function () {
     const t = c.currentTime;
     const osc = c.createOscillator();
     const g = c.createGain();
-    osc.type = 'triangle';
+    osc.type = 'sine';
     osc.frequency.setValueAtTime(580, t);
     osc.frequency.linearRampToValueAtTime(840, t + 0.09);
     osc.frequency.exponentialRampToValueAtTime(430, t + 0.28);
     g.gain.setValueAtTime(0.001, t);
-    g.gain.linearRampToValueAtTime(0.24, t + 0.04);
+    g.gain.linearRampToValueAtTime(0.22, t + 0.04);
     g.gain.exponentialRampToValueAtTime(0.001, t + 0.3);
     osc.connect(g);
     g.connect(sfxBus);
@@ -493,8 +539,8 @@ window.RODNICHOK.Audio = (function () {
     const c = initGraph();
     if (!c) return;
     const t = c.currentTime;
-    playNote(660, t, 0.09, 'square', 0.15, sfxBus);
-    playNote(520, t + 0.11, 0.14, 'square', 0.15, sfxBus);
+    playSoftNote(660, t, 0.01, 0.09, 'triangle', 0.14, sfxBus);
+    playSoftNote(520, t + 0.11, 0.01, 0.14, 'triangle', 0.14, sfxBus);
   }
 
   function playHeliBlip() {
@@ -502,8 +548,8 @@ window.RODNICHOK.Audio = (function () {
     const c = initGraph();
     if (!c) return;
     const t = c.currentTime;
-    playNoiseHit(t, 0.06, 0.09, sfxBus);
-    playNote(95, t, 0.07, 'triangle', 0.16, sfxBus);
+    playNoiseHit(t, 0.06, 0.08, sfxBus);
+    playSoftNote(95, t, 0.01, 0.08, 'sine', 0.15, sfxBus);
   }
 
   function playWeld() {
@@ -511,8 +557,8 @@ window.RODNICHOK.Audio = (function () {
     const c = initGraph();
     if (!c) return;
     const t = c.currentTime;
-    playNoiseHit(t, 0.14, 0.18, sfxBus);
-    playNote(220, t, 0.14, 'sawtooth', 0.15, sfxBus);
+    playNoiseHit(t, 0.12, 0.16, sfxBus);
+    playSoftNote(220, t, 0.01, 0.14, 'triangle', 0.14, sfxBus);
   }
 
   return {

@@ -11,11 +11,11 @@ window.RODNICHOK.World = (function () {
       id: 'spring',
       name: 'Весна',
       icon: '🌱',
-      grass: '#4c703c',
-      grassAlt: '#436535',
-      tint: 'rgba(110, 178, 76, 0.14)',
-      road: '#8a7658',
-      roadMud: '#5e4b34',
+      grass: '#58823c',
+      grassAlt: '#4f7636',
+      tint: 'rgba(130, 195, 82, 0.14)',
+      road: '#9c8663',
+      roadMud: '#6b563c',
       asphalt: '#3e4247',
       water: '#2b5d70',
       waterEdge: '#3e7788',
@@ -25,17 +25,17 @@ window.RODNICHOK.World = (function () {
       mudFactor: 0.72,
       snowFactor: 0.0,
       blackoutRate: 0.5,
-      nightAmbient: 'rgba(10, 18, 28, 0.84)'
+      nightAmbient: 'rgba(9, 16, 26, 0.84)'
     },
     summer: {
       id: 'summer',
       name: 'Лето',
       icon: '☀',
-      grass: '#4e823b',
-      grassAlt: '#457634',
-      tint: 'rgba(255, 232, 130, 0.04)',
-      road: '#c2a67a',
-      roadMud: '#9c835c',
+      grass: '#5c8a3c',
+      grassAlt: '#527c35',
+      tint: 'rgba(255, 240, 165, 0.05)',
+      road: '#c2a678',
+      roadMud: '#a1865e',
       asphalt: '#42464c',
       water: '#296e8c',
       waterEdge: '#4794b0',
@@ -45,17 +45,17 @@ window.RODNICHOK.World = (function () {
       mudFactor: 0.15,
       snowFactor: 0.0,
       blackoutRate: 0.4,
-      nightAmbient: 'rgba(9, 15, 24, 0.80)'
+      nightAmbient: 'rgba(8, 14, 22, 0.80)'
     },
     autumn: {
       id: 'autumn',
       name: 'Осень',
       icon: '🍂',
-      grass: '#6b6a35',
-      grassAlt: '#5d5c2d',
-      tint: 'rgba(182, 108, 32, 0.28)',
-      road: '#80694a',
-      roadMud: '#52402b',
+      grass: '#756f36',
+      grassAlt: '#66602e',
+      tint: 'rgba(186, 114, 34, 0.34)',
+      road: '#8a7250',
+      roadMud: '#5e4931',
       asphalt: '#373b40',
       water: '#244a59',
       waterEdge: '#3a6270',
@@ -73,7 +73,7 @@ window.RODNICHOK.World = (function () {
       icon: '❄',
       grass: '#dce7ef',
       grassAlt: '#ccd9e4',
-      tint: 'rgba(222, 236, 247, 0.72)',
+      tint: 'rgba(228, 240, 250, 0.78)',
       road: '#b9cad7',
       roadMud: '#96acbd',
       asphalt: '#505861',
@@ -177,26 +177,24 @@ window.RODNICHOK.World = (function () {
   let atlasImg = null;
   let grassTile = null;
   let roadTile = null;
-  let assetsLoaded = 0;
   let readyCallback = null;
 
   if (typeof Image !== 'undefined') {
     const onLoadOne = () => {
-      assetsLoaded++;
-      cacheKey = ''; // перерисовать кэш карты с реальными спрайтами
+      cacheKey = '';
       if (readyCallback) readyCallback();
     };
     atlasImg = new Image();
     atlasImg.onload = onLoadOne;
-    atlasImg.src = 'assets/world_atlas.webp';
+    atlasImg.src = 'assets/world_atlas.webp?v=3';
 
     grassTile = new Image();
     grassTile.onload = onLoadOne;
-    grassTile.src = 'assets/tile_grass.webp';
+    grassTile.src = 'assets/tile_grass.webp?v=3';
 
     roadTile = new Image();
     roadTile.onload = onLoadOne;
-    roadTile.src = 'assets/tile_road.webp';
+    roadTile.src = 'assets/tile_road.webp?v=3';
   }
 
   function makeGlowSprite(r, g, b, size) {
@@ -227,11 +225,19 @@ window.RODNICHOK.World = (function () {
     return sprites;
   }
 
-  function drawAtlas(c, key, dx, dy, dw, dh) {
+  function drawAtlas(c, key, dx, dy, dw, dh, flipX) {
     if (!atlasImg || !atlasImg.complete || !atlasImg.naturalWidth) return false;
     const m = ATLAS_META[key];
     if (!m) return false;
-    c.drawImage(atlasImg, m[0], m[1], m[2], m[3], dx, dy, dw, dh);
+    if (flipX) {
+      c.save();
+      c.translate(dx + dw / 2, dy + dh / 2);
+      c.scale(-1, 1);
+      c.drawImage(atlasImg, m[0], m[1], m[2], m[3], -dw / 2, -dh / 2, dw, dh);
+      c.restore();
+    } else {
+      c.drawImage(atlasImg, m[0], m[1], m[2], m[3], dx, dy, dw, dh);
+    }
     return true;
   }
 
@@ -256,32 +262,46 @@ window.RODNICHOK.World = (function () {
   }
 
   const TREES = [];
-  (function initTrees() {
+  const DECOR = [];
+  (function initTreesAndDecor() {
     let seed = 4219;
     function rnd() {
       seed = (seed * 1664525 + 1013904223) >>> 0;
       return seed / 4294967296;
     }
-    for (let i = 0; i < 165; i++) {
+    for (let i = 0; i < 155; i++) {
       const zone = i % 3;
       let tx, ty;
       if (zone === 0) {
-        tx = 60 + rnd() * 2680;
-        ty = 40 + rnd() * 250;
+        tx = 50 + rnd() * 2700;
+        ty = 36 + rnd() * 255;
       } else if (zone === 1) {
-        tx = 2470 + rnd() * 280;
-        ty = 260 + rnd() * 1450;
+        tx = 2465 + rnd() * 290;
+        ty = 250 + rnd() * 1470;
       } else {
-        tx = 35 + rnd() * 195;
-        ty = 260 + rnd() * 1450;
+        tx = 32 + rnd() * 200;
+        ty = 250 + rnd() * 1470;
       }
-      if (Math.abs(tx - 500) < 85 && Math.abs(ty - 260) < 85) continue;
-      if (isInRiver(tx, ty) || Math.abs(ty - riverCenterY(tx)) < 72) continue;
+      if (Math.abs(tx - 500) < 88 && Math.abs(ty - 260) < 88) continue;
+      if (isInRiver(tx, ty) || Math.abs(ty - riverCenterY(tx)) < 75) continue;
       TREES.push({
         x: tx,
         y: ty,
-        r: 20 + rnd() * 15,
-        birch: rnd() > 0.52
+        r: 18 + rnd() * 18,
+        birch: rnd() > 0.5,
+        flip: rnd() > 0.5,
+        kind: rnd() > 0.35 ? 'sprite' : 'bush'
+      });
+    }
+    // Плавные лужайки, кустики, камни и цветы без повторения тайла
+    for (let i = 0; i < 240; i++) {
+      DECOR.push({
+        x: 180 + rnd() * 2380,
+        y: 360 + rnd() * 1380,
+        rx: 18 + rnd() * 52,
+        ry: 10 + rnd() * 28,
+        kind: i % 5, // 0: полянка, 1: цветочек, 2: кустик, 3: камешек, 4: грядка
+        tone: rnd()
       });
     }
   })();
@@ -326,14 +346,14 @@ window.RODNICHOK.World = (function () {
   }
 
   function drawFenceRect(c, x, y, w, h, skipSouthGap) {
-    c.strokeStyle = '#6f4a27';
+    c.strokeStyle = 'rgba(104, 68, 34, 0.85)';
     c.lineWidth = 3;
     c.beginPath();
     c.moveTo(x, y); c.lineTo(x + w, y);
     c.lineTo(x + w, y + h);
     if (skipSouthGap) {
-      c.lineTo(x + w * 0.68, y + h);
-      c.moveTo(x + w * 0.32, y + h);
+      c.lineTo(x + w * 0.66, y + h);
+      c.moveTo(x + w * 0.34, y + h);
       c.lineTo(x, y + h);
     } else {
       c.lineTo(x, y + h);
@@ -342,7 +362,7 @@ window.RODNICHOK.World = (function () {
     c.stroke();
 
     c.fillStyle = '#996a3d';
-    for (let px = x; px <= x + w; px += 28) {
+    for (let px = x; px <= x + w; px += 32) {
       if (skipSouthGap && px > x + w * 0.34 && px < x + w * 0.66) continue;
       c.fillRect(px - 2, y - 3, 4, 6);
       c.fillRect(px - 2, y + h - 3, 4, 6);
@@ -383,7 +403,7 @@ window.RODNICHOK.World = (function () {
     const c = cacheCanvas.getContext('2d');
     const pal = SEASONS[seasonId] || SEASONS.summer;
 
-    // 1. Живая текстура травы + сезонный оттенок
+    // 1. Спокойный органический луг (бесшовный низкоконтрастный паттерн + сезонный тон)
     if (grassTile && grassTile.complete && grassTile.naturalWidth) {
       const pat = c.createPattern(grassTile, 'repeat');
       c.fillStyle = pat || pal.grass;
@@ -394,15 +414,70 @@ window.RODNICHOK.World = (function () {
       c.fillStyle = pal.grass;
       c.fillRect(0, 0, W, H);
     }
+    if (isNight) {
+      c.fillStyle = 'rgba(10, 22, 34, 0.24)';
+      c.fillRect(0, 0, W, H);
+    }
 
-    // Деревянные заборчики и садовые участки (как на map_rodnichok_v2!)
+    // Органические лужайки (мягкие градиенты без жёстких овальных контуров!), цветочки и кустики
+    for (let i = 0; i < DECOR.length; i++) {
+      const d = DECOR[i];
+      if (d.kind === 0) {
+        const rad = Math.max(d.rx, d.ry) * 1.15;
+        const mg = c.createRadialGradient(d.x, d.y, 2, d.x, d.y, rad);
+        if (pal.snowFactor > 0.5) {
+          mg.addColorStop(0, 'rgba(255, 255, 255, 0.18)');
+          mg.addColorStop(1, 'rgba(255, 255, 255, 0)');
+        } else if (d.tone > 0.5) {
+          mg.addColorStop(0, 'rgba(155, 210, 88, 0.14)');
+          mg.addColorStop(1, 'rgba(155, 210, 88, 0)');
+        } else {
+          mg.addColorStop(0, 'rgba(28, 56, 20, 0.11)');
+          mg.addColorStop(1, 'rgba(28, 56, 20, 0)');
+        }
+        c.fillStyle = mg;
+        c.beginPath();
+        c.arc(d.x, d.y, rad, 0, Math.PI * 2);
+        c.fill();
+      } else if (d.kind === 1 && pal.snowFactor < 0.3 && getGroundType(d.x, d.y) === 'grass') {
+        c.fillStyle = d.tone > 0.6 ? '#ffe875' : (d.tone > 0.3 ? '#fff6e8' : '#f29bc1');
+        c.beginPath();
+        c.arc(d.x, d.y, 2.3, 0, Math.PI * 2);
+        c.arc(d.x + 5, d.y + 3, 1.9, 0, Math.PI * 2);
+        c.fill();
+      } else if (d.kind === 2 && getGroundType(d.x, d.y) === 'grass' && Math.abs(d.y - 1480) > 120) {
+        c.fillStyle = pal.forest;
+        c.beginPath();
+        c.arc(d.x, d.y, 8, 0, Math.PI * 2);
+        c.arc(d.x + 6, d.y + 2, 6, 0, Math.PI * 2);
+        c.fill();
+      }
+    }
+
+    // Участки с деревянными заборами и аккуратными грядками/яблонями
     for (let gx = 225; gx < 2440; gx += 280) {
       for (let gy = 540; gy < 1720; gy += 280) {
         if (gx === 1065 && gy === 1100) continue; // Центр без забора
         if (gx === 1345 && gy === 1100) continue; // Пожарный пруд
-        c.fillStyle = pal.snowFactor > 0.5 ? 'rgba(255,255,255,0.22)' : 'rgba(20, 40, 14, 0.14)';
+        c.fillStyle = pal.snowFactor > 0.5 ? 'rgba(255,255,255,0.16)' : 'rgba(72, 118, 42, 0.12)';
         c.fillRect(gx + 16, gy + 16, 224, 214);
         drawFenceRect(c, gx + 16, gy + 16, 224, 214, true);
+
+        // В пустых дворах добавляем грядки или плодовые кусты для уюта
+        if (gy >= 1080 && !(gx === 505 && gy === 1380) && gx !== 1345) {
+          c.fillStyle = pal.snowFactor > 0.5 ? '#c6d6e2' : '#5e4327';
+          c.fillRect(gx + 44, gy + 145, 72, 22);
+          c.fillRect(gx + 44, gy + 176, 72, 22);
+          if (pal.snowFactor < 0.5) {
+            c.fillStyle = seasonId === 'autumn' ? '#b37a2d' : '#4fa339';
+            for (let rx = gx + 52; rx < gx + 112; rx += 14) {
+              c.beginPath();
+              c.arc(rx, gy + 156, 5, 0, Math.PI * 2);
+              c.arc(rx, gy + 187, 5, 0, Math.PI * 2);
+              c.fill();
+            }
+          }
+        }
       }
     }
 
@@ -412,8 +487,17 @@ window.RODNICHOK.World = (function () {
     c.fillStyle = pal.water;
     c.fillRect(216, 1672, 2228, 18);
 
-    // 3. Гравийные дороги СНТ (1–8 линии и проезды)
+    // 3. Мягкие песчано-гравийные дороги (без режущих глаз узоров!)
     c.save();
+    // Травянисто-песчаная обочина
+    c.fillStyle = pal.snowFactor > 0.5 ? 'rgba(180, 200, 218, 0.7)' : 'rgba(130, 110, 72, 0.5)';
+    c.fillRect(272, 1005, 2158, 70);
+    c.fillRect(272, 1285, 2158, 70);
+    c.fillRect(272, 1563, 2158, 78);
+    for (let i = 0; i < LANE_XS.length; i++) {
+      c.fillRect(LANE_XS[i] - 33, 476, 66, 1349);
+    }
+
     if (roadTile && roadTile.complete && roadTile.naturalWidth) {
       c.fillStyle = c.createPattern(roadTile, 'repeat') || pal.road;
     } else {
@@ -427,10 +511,28 @@ window.RODNICHOK.World = (function () {
     }
     c.fillRect(1932, 240, 56, 260);
     c.fillRect(475, 250, 44, 260);
+
+    // Лёгкие колеи на грунтовке
+    c.fillStyle = 'rgba(92, 68, 40, 0.14)';
+    c.fillRect(280, 1026, 2140, 8);
+    c.fillRect(280, 1046, 2140, 8);
+    c.fillRect(280, 1306, 2140, 8);
+    c.fillRect(280, 1326, 2140, 8);
+    c.fillRect(280, 1586, 2140, 9);
+    c.fillRect(280, 1608, 2140, 9);
+    for (let i = 0; i < LANE_XS.length; i++) {
+      c.fillRect(LANE_XS[i] - 14, 486, 7, 1335);
+      c.fillRect(LANE_XS[i] + 7, 486, 7, 1335);
+    }
     c.restore();
 
-    if (pal.snowFactor > 0.5) {
-      c.fillStyle = 'rgba(220, 236, 248, 0.58)';
+    if (pal.mudFactor > 0.4 && pal.snowFactor < 0.3) {
+      c.fillStyle = 'rgba(96, 74, 48, 0.25)';
+      c.fillRect(276, 1010, 2150, 60);
+      c.fillRect(276, 1290, 2150, 60);
+      c.fillRect(276, 1568, 2150, 68);
+    } else if (pal.snowFactor > 0.5) {
+      c.fillStyle = 'rgba(218, 234, 246, 0.72)';
       c.fillRect(276, 1010, 2150, 60);
       c.fillRect(276, 1290, 2150, 60);
       c.fillRect(276, 1568, 2150, 68);
@@ -452,7 +554,7 @@ window.RODNICHOK.World = (function () {
 
     // Грязные лужи (весна/осень) или сугробы (зима)
     if (pal.mudFactor > 0.3) {
-      c.fillStyle = pal.roadMud;
+      c.fillStyle = 'rgba(84, 66, 44, 0.55)';
       for (let i = 0; i < LANE_XS.length; i += 2) {
         c.beginPath();
         c.ellipse(LANE_XS[i], 880 + (i * 55) % 420, 22, 13, 0.2, 0, Math.PI * 2);
@@ -469,9 +571,8 @@ window.RODNICHOK.World = (function () {
       }
     }
 
-    // Осенние опавшие листья
     if (seasonId === 'autumn') {
-      for (let i = 0; i < 80; i++) {
+      for (let i = 0; i < 90; i++) {
         c.fillStyle = i % 2 ? '#d97b24' : '#e0aa2b';
         c.fillRect(220 + (i * 197) % 2300, 480 + (i * 131) % 1260, 5, 4);
       }
@@ -524,21 +625,19 @@ window.RODNICHOK.World = (function () {
     }
     c.stroke();
 
-    // Мостик через Винокурку
     const bridgeY = riverCenterY(1960);
     if (!drawAtlas(c, 'bridge', 1906, bridgeY - 58, 116, 98)) {
       c.fillStyle = '#855832';
       c.fillRect(1928, bridgeY - 56, 64, 112);
     }
 
-    // Старая каменная плотина 1862 г. с водопадами
     const damY = riverCenterY(2290);
     if (!drawAtlas(c, 'dam_ruins', 2162, damY - 120, 260, 158)) {
       c.fillStyle = '#6c756d';
       c.fillRect(2235, damY - 48, 110, 38);
     }
 
-    // 6. Пожарный пруд (спрайт с мостками и кувшинками)
+    // 6. Пожарный пруд
     if (!drawAtlas(c, 'pond', POND_RECT.x - 10, POND_RECT.y - 10, POND_RECT.w + 20, POND_RECT.h + 20)) {
       c.fillStyle = pal.water;
       c.fillRect(POND_RECT.x, POND_RECT.y, POND_RECT.w, POND_RECT.h);
@@ -577,7 +676,6 @@ window.RODNICHOK.World = (function () {
       c.fillRect(618, 1488, 60, 12);
     }
 
-    // Небольшие теплицы и грядки на соседских участках + трактор у Магазина
     for (let i = 0; i < 6; i++) {
       drawAtlas(c, 'gh_arch', 320 + i * 280, 825 + (i % 2) * 35, 52, 52);
     }
@@ -602,7 +700,6 @@ window.RODNICHOK.World = (function () {
       const drawX = s.x + s.w / 2 - sw / 2;
       const drawY = s.y + s.h - sh + 6;
 
-      // Мягкая тень на земле
       c.fillStyle = 'rgba(0,0,0,0.26)';
       c.beginPath();
       c.ellipse(s.x + s.w / 2 + 4, s.y + s.h - 4, sw * 0.44, 14, 0, 0, Math.PI * 2);
@@ -616,7 +713,6 @@ window.RODNICHOK.World = (function () {
         c.fillRect(s.x - 4, s.y - 6, s.w + 8, s.h * 0.6);
       }
 
-      // Светящиеся янтарные окошки ночью (кроме уже светящегося plot13_new_night)
       if (isNight && s.windows && !(s.plot === 'player' && up.house)) {
         for (let w = 0; w < s.windows.length; w++) {
           const wx = drawX + sw * s.windows[w][0];
@@ -626,7 +722,6 @@ window.RODNICHOK.World = (function () {
         }
       }
 
-      // Зимние шапки снега на крышах (у Коли — комичная проталина!)
       if (pal.snowFactor > 0.5 && spriteKey && !s.isTP) {
         c.fillStyle = 'rgba(236, 246, 255, 0.86)';
         c.beginPath();
@@ -640,7 +735,6 @@ window.RODNICHOK.World = (function () {
         }
       }
 
-      // Читаемая подпись-шильдик
       const tw = Math.max(66, s.label.length * 6.5 + 12);
       c.fillStyle = 'rgba(22, 16, 10, 0.72)';
       c.fillRect(s.x + s.w / 2 - tw / 2, s.y + s.h + 2, tw, 16);
@@ -648,12 +742,10 @@ window.RODNICHOK.World = (function () {
       c.fillText(s.label, s.x + s.w / 2, s.y + s.h + 14);
     }
 
-    // Деревянные указатели в стиле макета
     drawWoodenSign(c, 748, 1525, 'Усадьба');
     drawWoodenSign(c, 1378, 1215, 'Пруд');
     drawWoodenSign(c, 1898, 520, 'Река →');
 
-    // Номера линий на перекрёстках (1-8)
     c.font = 'bold 13px sans-serif';
     for (let i = 0; i < LANE_XS.length; i++) {
       const lx = LANE_XS[i];
@@ -668,27 +760,42 @@ window.RODNICHOK.World = (function () {
       c.fillText(String(i + 1), lx, 520);
     }
 
-    // 10. Деревья (нарисованные сосны и берёзки из атласа!)
+    // 10. Разнообразный лес по периметру (отзеркаленные/разномасштабные сосны, берёзки и пышные кусты)
     for (let i = 0; i < TREES.length; i++) {
       const t = TREES[i];
-      const spKey = t.birch ? 'tree_birch' : 'tree_pine';
-      const tw = t.r * 2.5;
-      const th = t.r * 3.3;
-      if (!drawAtlas(c, spKey, t.x - tw / 2, t.y - th * 0.75, tw, th)) {
-        c.fillStyle = t.birch ? pal.leafAlt : pal.forest;
+      if (t.kind === 'bush') {
+        c.fillStyle = 'rgba(0,0,0,0.18)';
         c.beginPath();
-        c.arc(t.x, t.y, t.r, 0, Math.PI * 2);
+        c.arc(t.x + 3, t.y + 4, t.r * 0.85, 0, Math.PI * 2);
         c.fill();
+        c.fillStyle = t.birch ? pal.leaf : pal.forest;
+        c.beginPath();
+        c.arc(t.x, t.y, t.r * 0.85, 0, Math.PI * 2);
+        c.fill();
+        c.fillStyle = t.birch ? pal.leafAlt : pal.leaf;
+        c.beginPath();
+        c.arc(t.x - t.r * 0.2, t.y - t.r * 0.2, t.r * 0.55, 0, Math.PI * 2);
+        c.fill();
+      } else {
+        const spKey = t.birch ? 'tree_birch' : 'tree_pine';
+        const tw = t.r * 2.4;
+        const th = t.r * 3.1;
+        if (!drawAtlas(c, spKey, t.x - tw / 2, t.y - th * 0.75, tw, th, t.flip)) {
+          c.fillStyle = t.birch ? pal.leafAlt : pal.forest;
+          c.beginPath();
+          c.arc(t.x, t.y, t.r, 0, Math.PI * 2);
+          c.fill();
+        }
       }
       if (pal.snowFactor > 0.5) {
         c.fillStyle = 'rgba(236, 246, 255, 0.72)';
         c.beginPath();
-        c.arc(t.x, t.y - t.r * 0.4, t.r * 0.62, 0, Math.PI * 2);
+        c.arc(t.x, t.y - t.r * 0.35, t.r * 0.56, 0, Math.PI * 2);
         c.fill();
       } else if (seasonId === 'autumn' && t.birch) {
-        c.fillStyle = 'rgba(220, 145, 32, 0.36)';
+        c.fillStyle = 'rgba(220, 145, 32, 0.34)';
         c.beginPath();
-        c.arc(t.x, t.y - t.r * 0.25, t.r * 0.75, 0, Math.PI * 2);
+        c.arc(t.x, t.y - t.r * 0.2, t.r * 0.7, 0, Math.PI * 2);
         c.fill();
       }
     }
