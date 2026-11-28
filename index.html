@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>СНТ «Родничок» — Дача и Ночной Блэкаут</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+  <link rel="stylesheet" href="css/style.css?v=1" />
+</head>
+<body data-mode="day" data-season="summer">
+  <div id="app">
+    <!-- ВЕРХНЯЯ ПАНЕЛЬ HUD (РОДНИЧОК ↔ ...ДНИЧОК) -->
+    <header id="hud-top">
+      <div class="hud-left">
+        <button id="btn-hero-badge" class="hud-pill hero-pill" title="Профиль Участка № 13">
+          <canvas id="hero-mini-cam" width="36" height="36"></canvas>
+          <div class="hero-meta">
+            <span id="hud-rubles" class="stat-gold">500 ₽</span>
+            <span id="hud-rdc" class="stat-cyan">12 RDC</span>
+          </div>
+        </button>
+        <div class="hud-gauges">
+          <div class="gauge-row" title="Дачный Дзен (0–100%)">
+            <span class="g-ico">🌿</span>
+            <div class="g-bar"><div id="bar-zen" class="g-fill zen" style="width:88%"></div></div>
+            <span id="val-zen" class="g-txt">88%</span>
+          </div>
+          <div class="gauge-row" title="Заряд фонаря / Тепло дома">
+            <span id="ico-sec" class="g-ico">🔋</span>
+            <div class="g-bar"><div id="bar-sec" class="g-fill pwr" style="width:100%"></div></div>
+            <span id="val-sec" class="g-txt">100%</span>
+          </div>
+        </div>
+        <div id="hud-vehicle" class="hud-pill compact-hide">🚜 Тачка</div>
+      </div>
+
+      <div class="hud-center">
+        <div id="hud-sign" class="sign-badge" title="Нажмите, чтобы переключить день / блэкаут">
+          <span class="sign-ro" id="sign-ro">СНТ РО</span><span class="sign-rest" id="sign-rest">ДНИЧОК</span>
+          <span id="sign-sub" class="sign-sub">День 1 · 10:20 · Солнечно</span>
+        </div>
+        <div class="season-strip" role="group" aria-label="Времена года">
+          <button class="s-pill" data-season="spring" title="Весна: распутица и половодье">🌱 Весна</button>
+          <button class="s-pill active" data-season="summer" title="Лето: триммеры и вертолёты">☀ Лето</button>
+          <button class="s-pill" data-season="autumn" title="Осень: блэкауты ТП-63">🍂 Осень</button>
+          <button class="s-pill" data-season="winter" title="Зима: сугробы и печка">❄ Зима</button>
+        </div>
+      </div>
+
+      <div class="hud-right">
+        <button id="btn-toggle-mode" class="hud-btn warn" title="Переключить режим РОДНИЧОК / ...ДНИЧОК [Q]">⚡</button>
+        <button id="btn-audio-track" class="hud-btn" title="Музыка / Трек">🎵</button>
+        <button id="btn-shop" class="hud-btn accent" title="Участок № 13, гараж и курс RDC [B]">🏡</button>
+        <button id="btn-bestiary" class="hud-btn" title="Бестиарий и карта жителей">📖</button>
+        <button id="btn-mobile-chat" class="hud-btn mobile-only" title="Открыть чат СНТ">💬<span id="chat-unread" class="badge-dot hidden">!</span></button>
+        <button id="btn-pause" class="hud-btn" title="Меню / Пауза [Esc]">⏸</button>
+      </div>
+    </header>
+
+    <!-- ОСНОВНАЯ РАБОЧАЯ ОБЛАСТЬ -->
+    <div id="workspace">
+      <main id="stage-wrap">
+        <canvas id="game-canvas"></canvas>
+
+        <!-- ПЛАВАЮЩАЯ МИНИКАРТА (ПК) -->
+        <div id="minimap-wrap">
+          <canvas id="minimap-canvas" width="168" height="120"></canvas>
+          <div id="minimap-label">ПОГИ · ВИНОКУРКА</div>
+        </div>
+
+        <!-- АКТИВНАЯ ЦЕЛЬ НА КАРТЕ -->
+        <div id="mission-toast">
+          <span id="mission-dot" class="m-dot"></span>
+          <span id="mission-text">Осмотрите Участок № 13 и познакомьтесь с Дядей Димой</span>
+        </div>
+
+        <!-- КОНТЕКСТНАЯ ПОДСКАЗКА ДЕЙСТВИЯ -->
+        <button id="action-prompt" class="hidden">[E] Взаимодействовать</button>
+
+        <!-- МОБИЛЬНОЕ ТАЧ-УПРАВЛЕНИЕ -->
+        <div id="touch-controls">
+          <div id="touch-joy">
+            <div id="touch-joy-knob"></div>
+          </div>
+          <div id="touch-actions">
+            <button id="btn-touch-flash" class="t-btn flash" title="Фонарик / Снять на камеру [F]">🔦</button>
+            <button id="btn-touch-act" class="t-btn act" title="Действие / Сигнал [E]">✋</button>
+          </div>
+        </div>
+      </main>
+
+      <!-- ПРАВАЯ ПАНЕЛЬ: ПОРТРЕТ-КАМЕРА И ЖИВОЙ ЧАТ СНТ -->
+      <aside id="sidebar">
+        <div id="sidebar-head">
+          <div class="sb-title-row">
+            <span id="sb-title">Дачный чат · СНТ «Родничок»</span>
+            <button id="btn-close-chat" class="mobile-only close-x">✕</button>
+          </div>
+          <div id="portrait-card">
+            <div class="cam-frame">
+              <canvas id="portrait-cam" width="112" height="112"></canvas>
+              <div id="cam-scanlines"></div>
+            </div>
+            <div class="speaker-info">
+              <div id="speaker-name" class="sp-name">Дядя Дима</div>
+              <div id="speaker-role" class="sp-role">1-я линия · Уч. 7 · Старожил</div>
+              <div id="speaker-quote" class="sp-quote">«Заходи в чат — у нас на 4-й линии опять чудеса!»</div>
+              <div class="radio-row">
+                <span id="radio-label">📻 Радио «Родничок»</span>
+                <span id="radio-track-name" class="r-track">FM-01</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div id="chat-feed" aria-live="polite"></div>
+
+        <div id="chat-poll" class="hidden"></div>
+
+        <div id="chat-foot">
+          <button id="btn-ping-goal" class="foot-btn primary">📍 К цели на карте</button>
+          <button id="btn-say-hi" class="foot-btn">👋 Отметиться в чате</button>
+        </div>
+      </aside>
+      <div id="sidebar-backdrop" class="hidden"></div>
+    </div>
+
+    <!-- СТАРТОВЫЙ ЭКРАН -->
+    <div id="start-overlay" class="modal-backdrop">
+      <div class="start-card">
+        <canvas id="logo-canvas" width="520" height="292"></canvas>
+        <p class="start-lead">
+          Массив «Поги», А-120 и река Винокурка. Днём — уютная дача, рассада и вертолёты Василия; ночью и в блэкауты — хоррор-выживание <b>«...ДНИЧОК»</b>, Чёрный дачник и Чудище с плотины.
+        </p>
+
+        <div class="hero-picker">
+          <button class="hero-opt selected" data-hero="male" id="pick-male">
+            <canvas id="pick-male-cam" width="96" height="96"></canvas>
+            <div>
+              <b>Новый дачник</b>
+              <span>Участок № 13 · В кепке с саженцем</span>
+            </div>
+          </button>
+          <button class="hero-opt" data-hero="female" id="pick-female">
+            <canvas id="pick-female-cam" width="96" height="96"></canvas>
+            <div>
+              <b>Новая дачница</b>
+              <span>Участок № 13 · В козырьке с томатами</span>
+            </div>
+          </button>
+        </div>
+
+        <div class="start-actions">
+          <button id="btn-continue" class="cta-btn secondary hidden">▶ ПРОДОЛЖИТЬ ИГРУ</button>
+          <button id="btn-start-new" class="cta-btn primary">🌱 НАЧАТЬ НА УЧАСТКЕ № 13</button>
+        </div>
+
+        <div class="start-footer">
+          <button id="btn-open-credits" class="link-btn">Об авторах</button>
+          <span>·</span>
+          <a href="privacy.html" class="link-btn">Конфиденциальность</a>
+          <span>·</span>
+          <span class="ver-tag">v1.0.0 · Offline</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- МОДАЛЬНОЕ ОКНО: УЧАСТОК № 13, ГАРАЖ И КУРС RDC -->
+    <div id="shop-overlay" class="modal-backdrop hidden">
+      <div class="dialog-card wide">
+        <div class="dialog-head">
+          <h2>🏡 Участок № 13, транспорт и «РодниКоины»</h2>
+          <button class="close-btn" data-close="shop-overlay">✕</button>
+        </div>
+        <div class="shop-summary">
+          <div>Баланс: <b id="shop-rubles">500 ₽</b></div>
+          <div>Коля-биржа: <b id="shop-rdc">12 RDC</b> (<span id="shop-rate">1 RDC = 35 ₽</span>)</div>
+          <div class="rdc-btns">
+            <button id="btn-buy-rdc" class="mini-btn">+5 RDC</button>
+            <button id="btn-sell-rdc" class="mini-btn">Продать 5 RDC</button>
+          </div>
+        </div>
+        <div id="shop-grid" class="shop-grid"></div>
+      </div>
+    </div>
+
+    <!-- МОДАЛЬНОЕ ОКНО: БЕСТИАРИЙ И СЮЖЕТНЫЕ УЛИКИ -->
+    <div id="bestiary-overlay" class="modal-backdrop hidden">
+      <div class="dialog-card wide">
+        <div class="dialog-head">
+          <h2>📖 Бестиарий «...Дничка» и Книга СНТ</h2>
+          <button class="close-btn" data-close="bestiary-overlay">✕</button>
+        </div>
+        <div id="bestiary-content" class="bestiary-grid"></div>
+      </div>
+    </div>
+
+    <!-- ПРОСМОТР НОЧНЫХ ФОТО-УЛИК ИЗ ЧАТА -->
+    <div id="photo-overlay" class="modal-backdrop hidden">
+      <div class="dialog-card photo-card">
+        <div class="dialog-head">
+          <h2 id="photo-title">📷 IMG_0214.jpg</h2>
+          <button class="close-btn" data-close="photo-overlay">✕</button>
+        </div>
+        <div class="photo-frame">
+          <img id="photo-img" src="" alt="Ночное фото из чата СНТ" />
+          <div id="photo-loading" class="photo-loading">Загрузка фото (сельский 4G · 1 палка)...</div>
+        </div>
+        <p id="photo-caption" class="photo-cap"></p>
+      </div>
+    </div>
+
+    <!-- ПАУЗА -->
+    <div id="pause-overlay" class="modal-backdrop hidden">
+      <div class="dialog-card">
+        <div class="dialog-head">
+          <h2>⏸ Пауза · СНТ «Родничок»</h2>
+          <button class="close-btn" data-close="pause-overlay">✕</button>
+        </div>
+        <div class="pause-list">
+          <button id="btn-resume" class="cta-btn primary">▶ Вернуться в СНТ</button>
+          <button id="btn-toggle-sfx" class="cta-btn secondary">🔊 Звуки: ВКЛ</button>
+          <button id="btn-toggle-music" class="cta-btn secondary">🎵 Музыка: ВКЛ</button>
+          <button id="btn-pause-credits" class="cta-btn secondary">ℹ Об авторах и управление</button>
+          <button id="btn-reset-save" class="cta-btn danger">✕ СБРОС ПРОГРЕССА</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ОБ АВТОРАХ И УПРАВЛЕНИЕ -->
+    <div id="credits-overlay" class="modal-backdrop hidden">
+      <div class="dialog-card">
+        <div class="dialog-head">
+          <h2>ℹ Об авторах и управление</h2>
+          <button class="close-btn" data-close="credits-overlay">✕</button>
+        </div>
+        <div class="credits-body">
+          <p><b>СНТ «Родничок»</b> (<code>ru.dimaa.rodnichok</code>) — юмористический дачный симулятор и ночной хоррор-режим «...Дничок».</p>
+          <ul>
+            <li><b>Разработчик:</b> Дмитрий Антонов</li>
+            <li><b>Программист:</b> <code>AICoder_Alfa</code></li>
+            <li><b>Поддержка:</b> <a href="mailto:dimaa@dimaa.ru">dimaa@dimaa.ru</a></li>
+            <li><b>Конфиденциальность:</b> <a href="privacy.html">privacy.html</a> (100% офлайн, без сбора данных)</li>
+          </ul>
+          <div class="controls-box">
+            <b>Управление (ПК / Телефон):</b><br/>
+            <code>WASD</code> / <code>Стрелки</code> (или джойстик) — ходьба и езда<br/>
+            <code>E</code> / <code>Пробел</code> — полив, ремонт, клаксон, сбор грузов и котов<br/>
+            <code>F</code> — фонарик и фотосъёмка (<code>📷</code>) тварей в режиме «...ДНИЧОК»<br/>
+            <code>Q</code> — рубильник «РОДНИЧОК ↔ ...ДНИЧОК» · <code>B</code> — Участок № 13
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/audio.js?v=1"></script>
+  <script src="js/world.js?v=1"></script>
+  <script src="js/game.js?v=1"></script>
+</body>
+</html>

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.Rodnichok" parent="Theme.AppCompat.NoActionBar">
+        <item name="android:windowBackground">@color/rodnichok_bg</item>
+        <item name="android:colorBackground">@color/rodnichok_bg</item>
+        <item name="android:statusBarColor">@color/rodnichok_bg</item>
+        <item name="android:navigationBarColor">@color/rodnichok_bg</item>
+        <item name="android:windowFullscreen">true</item>
+    </style>
+</resources>
