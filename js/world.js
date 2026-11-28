@@ -13,6 +13,7 @@ window.RODNICHOK.World = (function () {
       icon: '🌱',
       grass: '#4c703c',
       grassAlt: '#436535',
+      tint: 'rgba(110, 178, 76, 0.14)',
       road: '#8a7658',
       roadMud: '#5e4b34',
       asphalt: '#3e4247',
@@ -32,6 +33,7 @@ window.RODNICHOK.World = (function () {
       icon: '☀',
       grass: '#4e823b',
       grassAlt: '#457634',
+      tint: 'rgba(255, 232, 130, 0.04)',
       road: '#c2a67a',
       roadMud: '#9c835c',
       asphalt: '#42464c',
@@ -51,6 +53,7 @@ window.RODNICHOK.World = (function () {
       icon: '🍂',
       grass: '#6b6a35',
       grassAlt: '#5d5c2d',
+      tint: 'rgba(182, 108, 32, 0.28)',
       road: '#80694a',
       roadMud: '#52402b',
       asphalt: '#373b40',
@@ -70,6 +73,7 @@ window.RODNICHOK.World = (function () {
       icon: '❄',
       grass: '#dce7ef',
       grassAlt: '#ccd9e4',
+      tint: 'rgba(222, 236, 247, 0.72)',
       road: '#b9cad7',
       roadMud: '#96acbd',
       asphalt: '#505861',
@@ -83,6 +87,38 @@ window.RODNICHOK.World = (function () {
       blackoutRate: 0.85,
       nightAmbient: 'rgba(8, 14, 26, 0.85)'
     }
+  };
+
+  // Координаты спрайтов в assets/world_atlas.webp
+  const ATLAS_META = {
+    gh_big: [4, 4, 240, 189],
+    gh_big_night: [250, 4, 240, 197],
+    plot13_new: [496, 4, 202, 173],
+    plot13_new_night: [704, 4, 183, 173],
+    dam_ruins: [4, 207, 240, 145],
+    board: [250, 207, 110, 139],
+    bed_veg: [366, 207, 176, 136],
+    shop: [548, 207, 126, 115],
+    house_3: [680, 207, 83, 104],
+    puhto: [769, 207, 100, 104],
+    kpp: [4, 358, 240, 101],
+    house_2: [250, 358, 82, 103],
+    house_8: [338, 358, 84, 103],
+    pond: [428, 358, 130, 100],
+    tree_pine: [564, 358, 71, 100],
+    house_5: [641, 358, 69, 99],
+    plot13_old: [716, 358, 91, 98],
+    tractor: [813, 358, 162, 98],
+    house_1: [4, 467, 76, 97],
+    house_6: [86, 467, 69, 95],
+    tree_birch: [161, 467, 69, 95],
+    house_7: [236, 467, 74, 94],
+    house_4: [316, 467, 70, 93],
+    tp63: [392, 467, 66, 93],
+    bridge: [464, 467, 103, 86],
+    sign_rod: [573, 467, 165, 69],
+    well: [744, 467, 53, 57],
+    gh_arch: [803, 467, 49, 49]
   };
 
   // 8 линий с запада на восток
@@ -110,31 +146,58 @@ window.RODNICHOK.World = (function () {
     { id: 'spring0', name: 'Замурованный Родник (Уч. 0)', x: 500, y: 260, r: 85, tag: '📍 Тропа за 1-й линией' }
   ];
 
-  // Препятствия (дома, будки, пруд — без блокировки дорог!)
+  // Препятствия + привязка спрайтов из атласа
   const SOLIDS = [
-    { x: 540, y: 1380, w: 96, h: 74, label: 'Уч. 13', plot: 'player' },
-    { x: 830, y: 1120, w: 120, h: 80, label: 'МАГАЗИН', color: '#2b6b6b', roof: '#1d4f4f' },
-    { x: 1110, y: 1120, w: 124, h: 80, label: 'ПРАВЛЕНИЕ', color: '#8f6038', roof: '#85382a' },
-    { x: 1425, y: 1420, w: 74, h: 66, label: 'ТП-63', color: '#7b858e', roof: '#4e565e', isTP: true },
-    { x: 1690, y: 1430, w: 105, h: 52, label: 'ПУХТО', color: '#2d6e3e', roof: '#21542f' },
-    { x: 1125, y: 1720, w: 46, h: 46, label: 'КПП', color: '#9c7853', roof: '#6b3629' },
-    // Соседские дома
-    { x: 265, y: 740, w: 84, h: 66, label: 'Уч.7', color: '#2c7a5b', roof: '#1e5741' },
-    { x: 545, y: 670, w: 84, h: 66, label: 'Уч.18', color: '#b5563b', roof: '#7d3623' },
-    { x: 545, y: 920, w: 80, h: 62, label: 'Уч.19', color: '#8c7a52', roof: '#635435' },
-    { x: 825, y: 670, w: 86, h: 66, label: 'Уч.31', color: '#b83c35', roof: '#7a221d' },
-    { x: 1105, y: 670, w: 88, h: 68, label: 'Уч.44', color: '#515e73', roof: '#343e4f', isKolya: true },
-    { x: 1385, y: 670, w: 84, h: 66, label: 'Уч.52', color: '#396f8f', roof: '#244b63' },
-    { x: 1665, y: 670, w: 84, h: 66, label: 'Уч.62', color: '#6b623b', roof: '#4a4326' },
-    { x: 1945, y: 740, w: 86, h: 68, label: 'Уч.74', color: '#8f4d6e', roof: '#613049' },
-    { x: 2225, y: 840, w: 84, h: 66, label: 'Уч.88', color: '#427078', roof: '#2a4c52' },
-    { x: 265, y: 980, w: 84, h: 64, label: 'Уч.10', color: '#c4973b', roof: '#8c6922' },
-    { x: 825, y: 920, w: 80, h: 62, label: 'Уч.22', color: '#2b7a5d', roof: '#1c5440' },
-    { x: 1945, y: 980, w: 82, h: 62, label: 'Уч.73', color: '#786858', roof: '#52463a' }
+    { x: 525, y: 1368, w: 112, h: 88, label: 'Участок № 13', plot: 'player', sprite: 'plot13_old', scaleW: 136, scaleH: 126, windows: [[0.28, 0.62], [0.68, 0.62]] },
+    { x: 822, y: 1108, w: 132, h: 92, label: 'МАГАЗИН', sprite: 'shop', scaleW: 158, scaleH: 142, color: '#2b6b6b', roof: '#1d4f4f', windows: [[0.24, 0.64], [0.76, 0.64]] },
+    { x: 1106, y: 1106, w: 128, h: 96, label: 'ПРАВЛЕНИЕ', sprite: 'board', scaleW: 136, scaleH: 156, color: '#8f6038', roof: '#85382a', windows: [[0.50, 0.35]] },
+    { x: 1424, y: 1418, w: 76, h: 72, label: 'ТП-63', sprite: 'tp63', scaleW: 88, scaleH: 116, color: '#7b858e', roof: '#4e565e', isTP: true },
+    { x: 1685, y: 1422, w: 112, h: 64, label: 'ПУХТО', sprite: 'puhto', scaleW: 122, scaleH: 118, color: '#2d6e3e', roof: '#21542f' },
+    { x: 1252, y: 1712, w: 56, h: 56, label: 'КПП', color: '#9c7853', roof: '#6b3629', skipDraw: true },
+    // Дома соседей по 1-8 линиям
+    { x: 256, y: 730, w: 92, h: 76, label: 'Уч.7 · Д. Дима', sprite: 'house_1', scaleW: 108, scaleH: 124, color: '#2c7a5b', roof: '#1e5741', windows: [[0.34, 0.68], [0.68, 0.68]] },
+    { x: 536, y: 660, w: 92, h: 76, label: 'Уч.18 · Кеша', sprite: 'house_2', scaleW: 108, scaleH: 124, color: '#b5563b', roof: '#7d3623', windows: [[0.34, 0.68], [0.68, 0.68]] },
+    { x: 536, y: 915, w: 86, h: 72, label: 'Уч.19 · Семён', sprite: 'house_7', scaleW: 104, scaleH: 118, color: '#8c7a52', roof: '#635435', windows: [[0.34, 0.68], [0.68, 0.68]] },
+    { x: 816, y: 660, w: 94, h: 76, label: 'Уч.31 · Юра', sprite: 'house_4', scaleW: 108, scaleH: 124, color: '#b83c35', roof: '#7a221d', windows: [[0.34, 0.68], [0.68, 0.68]] },
+    { x: 1098, y: 660, w: 94, h: 78, label: 'Уч.44 · Коля', sprite: 'house_5', scaleW: 108, scaleH: 126, color: '#515e73', roof: '#343e4f', isKolya: true, windows: [[0.34, 0.68], [0.68, 0.68]] },
+    { x: 1378, y: 660, w: 92, h: 76, label: 'Уч.52 · Василий', sprite: 'house_3', scaleW: 108, scaleH: 124, color: '#396f8f', roof: '#244b63', windows: [[0.34, 0.68], [0.68, 0.68]] },
+    { x: 1658, y: 660, w: 92, h: 76, label: 'Уч.62 · Андрей', sprite: 'house_7', scaleW: 108, scaleH: 122, color: '#6b623b', roof: '#4a4326', windows: [[0.34, 0.68], [0.68, 0.68]] },
+    { x: 1938, y: 730, w: 92, h: 78, label: 'Уч.74 · Б. Зина', sprite: 'house_8', scaleW: 110, scaleH: 126, color: '#8f4d6e', roof: '#613049', windows: [[0.34, 0.68], [0.68, 0.68]] },
+    { x: 2218, y: 830, w: 92, h: 76, label: 'Уч.88 · Оля', sprite: 'house_6', scaleW: 108, scaleH: 122, color: '#427078', roof: '#2a4c52', windows: [[0.34, 0.68], [0.68, 0.68]] },
+    { x: 256, y: 968, w: 90, h: 74, label: 'Уч.10', sprite: 'house_4', scaleW: 102, scaleH: 118, color: '#c4973b', roof: '#8c6922', windows: [[0.34, 0.68], [0.68, 0.68]] },
+    { x: 816, y: 912, w: 88, h: 72, label: 'Уч.22 · Елена', sprite: 'house_1', scaleW: 102, scaleH: 118, color: '#2b7a5d', roof: '#1c5440', windows: [[0.34, 0.68], [0.68, 0.68]] },
+    { x: 1938, y: 968, w: 88, h: 72, label: 'Уч.73 · Т. Люда', sprite: 'house_2', scaleW: 102, scaleH: 118, color: '#786858', roof: '#52463a', windows: [[0.34, 0.68], [0.68, 0.68]] }
   ];
 
-  // Точки пруда и русла реки Винокурки
-  const POND_RECT = { x: 1410, y: 1125, w: 136, h: 110 };
+  const POND_RECT = { x: 1406, y: 1118, w: 148, h: 120 };
+
+  let cacheCanvas = null;
+  let cacheKey = '';
+  let sprites = null;
+  let atlasImg = null;
+  let grassTile = null;
+  let roadTile = null;
+  let assetsLoaded = 0;
+  let readyCallback = null;
+
+  if (typeof Image !== 'undefined') {
+    const onLoadOne = () => {
+      assetsLoaded++;
+      cacheKey = ''; // перерисовать кэш карты с реальными спрайтами
+      if (readyCallback) readyCallback();
+    };
+    atlasImg = new Image();
+    atlasImg.onload = onLoadOne;
+    atlasImg.src = 'assets/world_atlas.webp';
+
+    grassTile = new Image();
+    grassTile.onload = onLoadOne;
+    grassTile.src = 'assets/tile_grass.webp';
+
+    roadTile = new Image();
+    roadTile.onload = onLoadOne;
+    roadTile.src = 'assets/tile_road.webp';
+  }
 
   function makeGlowSprite(r, g, b, size) {
     if (typeof document === 'undefined') return null;
@@ -152,10 +215,6 @@ window.RODNICHOK.World = (function () {
     return c;
   }
 
-  let cacheCanvas = null;
-  let cacheKey = '';
-  let sprites = null;
-
   function ensureSprites() {
     if (sprites || typeof document === 'undefined') return sprites;
     sprites = {
@@ -168,7 +227,14 @@ window.RODNICHOK.World = (function () {
     return sprites;
   }
 
-  // Координата центра реки Винокурки (извилистая дуга сверху-справа)
+  function drawAtlas(c, key, dx, dy, dw, dh) {
+    if (!atlasImg || !atlasImg.complete || !atlasImg.naturalWidth) return false;
+    const m = ATLAS_META[key];
+    if (!m) return false;
+    c.drawImage(atlasImg, m[0], m[1], m[2], m[3], dx, dy, dw, dh);
+    return true;
+  }
+
   function riverCenterY(x) {
     if (x < 980) return -180;
     const t = (x - 980) / (W - 980);
@@ -178,8 +244,7 @@ window.RODNICHOK.World = (function () {
   function isInRiver(x, y) {
     if (x < 1020) return false;
     const cy = riverCenterY(x);
-    // Мостик в районе x=1920..2000 пропускает игрока
-    if (Math.abs(x - 1960) < 36 && Math.abs(y - cy) < 62) return false;
+    if (Math.abs(x - 1960) < 38 && Math.abs(y - cy) < 65) return false;
     return Math.abs(y - cy) < 42;
   }
 
@@ -190,7 +255,6 @@ window.RODNICHOK.World = (function () {
     );
   }
 
-  // Детерминированное дерево по индексу
   const TREES = [];
   (function initTrees() {
     let seed = 4219;
@@ -198,34 +262,32 @@ window.RODNICHOK.World = (function () {
       seed = (seed * 1664525 + 1013904223) >>> 0;
       return seed / 4294967296;
     }
-    // Лес по северному и восточному периметру + берёзы на участках
     for (let i = 0; i < 165; i++) {
       const zone = i % 3;
       let tx, ty;
       if (zone === 0) {
         tx = 60 + rnd() * 2680;
-        ty = 40 + rnd() * 260;
+        ty = 40 + rnd() * 250;
       } else if (zone === 1) {
-        tx = 2480 + rnd() * 280;
+        tx = 2470 + rnd() * 280;
         ty = 260 + rnd() * 1450;
       } else {
-        tx = 40 + rnd() * 190;
+        tx = 35 + rnd() * 195;
         ty = 260 + rnd() * 1450;
       }
-      if (Math.abs(tx - 500) < 75 && Math.abs(ty - 260) < 75) continue; // Поляна Родника
-      if (isInRiver(tx, ty) || Math.abs(ty - riverCenterY(tx)) < 68) continue;
+      if (Math.abs(tx - 500) < 85 && Math.abs(ty - 260) < 85) continue;
+      if (isInRiver(tx, ty) || Math.abs(ty - riverCenterY(tx)) < 72) continue;
       TREES.push({
         x: tx,
         y: ty,
-        r: 18 + rnd() * 14,
-        birch: rnd() > 0.55
+        r: 20 + rnd() * 15,
+        birch: rnd() > 0.52
       });
     }
   })();
 
   function getGroundType(x, y) {
     if (y >= 1825) return 'asphalt';
-    // Главная поперечная аллея (y = 1040, y = 1320, y = 1600)
     if (Math.abs(y - 1040) < 32 || Math.abs(y - 1320) < 32 || Math.abs(y - 1600) < 34) {
       return 'road';
     }
@@ -234,9 +296,7 @@ window.RODNICHOK.World = (function () {
         return 'road';
       }
     }
-    // Тропа к мосту через Винокурку
     if (Math.abs(x - 1960) < 28 && y >= 240 && y <= 520) return 'road';
-    // Дренажные канавы у 2-й, 5-й, 8-й линий
     if (Math.abs(y - 1680) < 16 && x > 220 && x < 2440 && Math.abs(x - 1200) > 48 && Math.abs(x - 640) > 40) {
       return 'ditch';
     }
@@ -247,7 +307,6 @@ window.RODNICHOK.World = (function () {
     if (x < 32 || x > W - 32 || y < 32 || y > H - 24) return true;
     if (isInPond(x, y)) return true;
     if (isInRiver(x, y)) return true;
-    // Забор вдоль А-120 (проход через КПП на x=1200)
     if (Math.abs(y - 1785) < rad + 6 && Math.abs(x - 1200) > 58) return true;
     for (let i = 0; i < SOLIDS.length; i++) {
       const s = SOLIDS[i];
@@ -266,10 +325,53 @@ window.RODNICHOK.World = (function () {
     if (!isBlocked(ent.x, ny, ent.r)) ent.y = ny;
   }
 
-  // Строим статичный фон карты 1 раз при смене сезона/режима
+  function drawFenceRect(c, x, y, w, h, skipSouthGap) {
+    c.strokeStyle = '#6f4a27';
+    c.lineWidth = 3;
+    c.beginPath();
+    c.moveTo(x, y); c.lineTo(x + w, y);
+    c.lineTo(x + w, y + h);
+    if (skipSouthGap) {
+      c.lineTo(x + w * 0.68, y + h);
+      c.moveTo(x + w * 0.32, y + h);
+      c.lineTo(x, y + h);
+    } else {
+      c.lineTo(x, y + h);
+    }
+    c.lineTo(x, y);
+    c.stroke();
+
+    c.fillStyle = '#996a3d';
+    for (let px = x; px <= x + w; px += 28) {
+      if (skipSouthGap && px > x + w * 0.34 && px < x + w * 0.66) continue;
+      c.fillRect(px - 2, y - 3, 4, 6);
+      c.fillRect(px - 2, y + h - 3, 4, 6);
+    }
+  }
+
+  function drawWoodenSign(c, x, y, text) {
+    c.fillStyle = 'rgba(0,0,0,0.28)';
+    c.fillRect(x - 2, y + 8, 6, 18);
+    c.fillStyle = '#5c391c';
+    c.fillRect(x - 3, y, 6, 24);
+    c.fillStyle = '#8b572a';
+    c.strokeStyle = '#3f240e';
+    c.lineWidth = 1.5;
+    c.fillRect(x - 34, y - 16, 68, 20);
+    c.strokeRect(x - 34, y - 16, 68, 20);
+    c.fillStyle = '#fff3d6';
+    c.font = 'bold 10px sans-serif';
+    c.textAlign = 'center';
+    c.fillText(text, x, y - 2);
+  }
+
   function buildCache(seasonId, isNight, upgrades) {
     if (typeof document === 'undefined') return null;
-    const key = `${seasonId}|${isNight ? 1 : 0}|${JSON.stringify(upgrades || {})}`;
+    const up = upgrades || {};
+    const readyTag = (atlasImg && atlasImg.complete && atlasImg.naturalWidth ? 1 : 0) +
+      (grassTile && grassTile.complete && grassTile.naturalWidth ? 2 : 0) +
+      (roadTile && roadTile.complete && roadTile.naturalWidth ? 4 : 0);
+    const key = `${seasonId}|${isNight ? 1 : 0}|${readyTag}|${JSON.stringify(up)}`;
     if (cacheCanvas && cacheKey === key) return cacheCanvas;
     cacheKey = key;
 
@@ -281,40 +383,72 @@ window.RODNICHOK.World = (function () {
     const c = cacheCanvas.getContext('2d');
     const pal = SEASONS[seasonId] || SEASONS.summer;
 
-    // 1. Земля и клеточная сетка участков
-    c.fillStyle = pal.grass;
-    c.fillRect(0, 0, W, H);
+    // 1. Живая текстура травы + сезонный оттенок
+    if (grassTile && grassTile.complete && grassTile.naturalWidth) {
+      const pat = c.createPattern(grassTile, 'repeat');
+      c.fillStyle = pat || pal.grass;
+      c.fillRect(0, 0, W, H);
+      c.fillStyle = pal.tint;
+      c.fillRect(0, 0, W, H);
+    } else {
+      c.fillStyle = pal.grass;
+      c.fillRect(0, 0, W, H);
+    }
 
-    c.fillStyle = pal.grassAlt;
-    for (let gx = 220; gx < 2450; gx += 280) {
-      for (let gy = 480; gy < 1760; gy += 280) {
-        c.fillRect(gx + 10, gy + 10, 240, 230);
+    // Деревянные заборчики и садовые участки (как на map_rodnichok_v2!)
+    for (let gx = 225; gx < 2440; gx += 280) {
+      for (let gy = 540; gy < 1720; gy += 280) {
+        if (gx === 1065 && gy === 1100) continue; // Центр без забора
+        if (gx === 1345 && gy === 1100) continue; // Пожарный пруд
+        c.fillStyle = pal.snowFactor > 0.5 ? 'rgba(255,255,255,0.22)' : 'rgba(20, 40, 14, 0.14)';
+        c.fillRect(gx + 16, gy + 16, 224, 214);
+        drawFenceRect(c, gx + 16, gy + 16, 224, 214, true);
       }
     }
 
     // 2. Дренажная канава вдоль А-120
+    c.fillStyle = '#3b4a33';
+    c.fillRect(210, 1666, 2240, 30);
     c.fillStyle = pal.water;
-    c.fillRect(220, 1672, 2220, 18);
+    c.fillRect(216, 1672, 2228, 18);
 
-    // 3. Дороги и линии СНТ (1–8)
-    c.fillStyle = pal.road;
-    c.fillRect(280, 1012, 2140, 56);
-    c.fillRect(280, 1292, 2140, 56);
-    c.fillRect(280, 1572, 2140, 62);
-    for (let i = 0; i < LANE_XS.length; i++) {
-      c.fillRect(LANE_XS[i] - 26, 480, 52, 1345);
+    // 3. Гравийные дороги СНТ (1–8 линии и проезды)
+    c.save();
+    if (roadTile && roadTile.complete && roadTile.naturalWidth) {
+      c.fillStyle = c.createPattern(roadTile, 'repeat') || pal.road;
+    } else {
+      c.fillStyle = pal.road;
     }
-    // Тропа к мосту через Винокурку
-    c.fillRect(1934, 240, 52, 260);
-    // Тропа к Роднику (Уч. 0)
-    c.fillStyle = pal.roadMud;
+    c.fillRect(276, 1010, 2150, 60);
+    c.fillRect(276, 1290, 2150, 60);
+    c.fillRect(276, 1568, 2150, 68);
+    for (let i = 0; i < LANE_XS.length; i++) {
+      c.fillRect(LANE_XS[i] - 28, 480, 56, 1345);
+    }
+    c.fillRect(1932, 240, 56, 260);
     c.fillRect(475, 250, 44, 260);
+    c.restore();
 
-    // Мостики через канаву
-    c.fillStyle = '#735032';
-    c.fillRect(600, 1664, 80, 34);
-    c.fillRect(1148, 1664, 104, 34);
-    c.fillRect(1720, 1664, 80, 34);
+    if (pal.snowFactor > 0.5) {
+      c.fillStyle = 'rgba(220, 236, 248, 0.58)';
+      c.fillRect(276, 1010, 2150, 60);
+      c.fillRect(276, 1290, 2150, 60);
+      c.fillRect(276, 1568, 2150, 68);
+      for (let i = 0; i < LANE_XS.length; i++) {
+        c.fillRect(LANE_XS[i] - 28, 480, 56, 1345);
+      }
+    }
+
+    // Деревянные мостки через канаву
+    [640, 1200, 1760].forEach(bx => {
+      c.fillStyle = '#734b28';
+      c.fillRect(bx - 44, 1662, 88, 38);
+      c.strokeStyle = '#3f2711';
+      c.lineWidth = 2;
+      for (let py = 1666; py < 1698; py += 7) {
+        c.beginPath(); c.moveTo(bx - 42, py); c.lineTo(bx + 42, py); c.stroke();
+      }
+    });
 
     // Грязные лужи (весна/осень) или сугробы (зима)
     if (pal.mudFactor > 0.3) {
@@ -323,6 +457,23 @@ window.RODNICHOK.World = (function () {
         c.beginPath();
         c.ellipse(LANE_XS[i], 880 + (i * 55) % 420, 22, 13, 0.2, 0, Math.PI * 2);
         c.fill();
+      }
+    } else if (pal.snowFactor > 0.5) {
+      c.fillStyle = '#eef7ff';
+      for (let i = 0; i < 24; i++) {
+        const sx = 240 + (i * 213) % 2180;
+        const sy = 560 + (i * 157) % 1160;
+        c.beginPath();
+        c.ellipse(sx, sy, 28, 15, 0, 0, Math.PI * 2);
+        c.fill();
+      }
+    }
+
+    // Осенние опавшие листья
+    if (seasonId === 'autumn') {
+      for (let i = 0; i < 80; i++) {
+        c.fillStyle = i % 2 ? '#d97b24' : '#e0aa2b';
+        c.fillRect(220 + (i * 197) % 2300, 480 + (i * 131) % 1260, 5, 4);
       }
     }
 
@@ -338,15 +489,23 @@ window.RODNICHOK.World = (function () {
     c.stroke();
     c.setLineDash([]);
 
-    // Забор вдоль А-120 и КПП
+    // Забор вдоль А-120 + КПП + вывеска «СНТ РОДНИЧОК»
     c.fillStyle = '#57412c';
-    c.fillRect(0, 1780, 1140, 10);
-    c.fillRect(1260, 1780, W - 1260, 10);
+    c.fillRect(0, 1780, 1110, 10);
+    c.fillRect(1290, 1780, W - 1290, 10);
+    if (!drawAtlas(c, 'kpp', 1076, 1692, 270, 116)) {
+      c.fillStyle = '#9c7853';
+      c.fillRect(1135, 1720, 130, 50);
+    }
+    if (!drawAtlas(c, 'sign_rod', 780, 1712, 210, 88)) {
+      c.fillStyle = '#253827';
+      c.fillRect(800, 1730, 180, 56);
+    }
 
     // 5. Река Винокурка + мостик + плотина 1862 г.
     c.lineCap = 'round';
     c.strokeStyle = pal.waterEdge;
-    c.lineWidth = 98;
+    c.lineWidth = 104;
     c.beginPath();
     for (let rx = 1000; rx <= W + 40; rx += 40) {
       const ry = riverCenterY(rx);
@@ -356,7 +515,7 @@ window.RODNICHOK.World = (function () {
     c.stroke();
 
     c.strokeStyle = pal.water;
-    c.lineWidth = 76;
+    c.lineWidth = 78;
     c.beginPath();
     for (let rx = 1000; rx <= W + 40; rx += 40) {
       const ry = riverCenterY(rx);
@@ -367,29 +526,23 @@ window.RODNICHOK.World = (function () {
 
     // Мостик через Винокурку
     const bridgeY = riverCenterY(1960);
-    c.fillStyle = '#855832';
-    c.fillRect(1928, bridgeY - 56, 64, 112);
-    c.strokeStyle = '#4f3117';
-    c.lineWidth = 4;
-    c.strokeRect(1928, bridgeY - 56, 64, 112);
+    if (!drawAtlas(c, 'bridge', 1906, bridgeY - 58, 116, 98)) {
+      c.fillStyle = '#855832';
+      c.fillRect(1928, bridgeY - 56, 64, 112);
+    }
 
-    // Старая каменная плотина (1862)
+    // Старая каменная плотина 1862 г. с водопадами
     const damY = riverCenterY(2290);
-    c.fillStyle = '#6c756d';
-    c.fillRect(2235, damY - 48, 110, 38);
-    c.fillStyle = '#4e594f';
-    c.fillRect(2250, damY - 36, 30, 26);
-    c.fillRect(2305, damY - 36, 26, 26);
-    c.fillStyle = '#e4f0f5';
-    c.fillRect(2284, damY - 20, 16, 28);
+    if (!drawAtlas(c, 'dam_ruins', 2162, damY - 120, 260, 158)) {
+      c.fillStyle = '#6c756d';
+      c.fillRect(2235, damY - 48, 110, 38);
+    }
 
-    // 6. Пожарный пруд
-    c.fillStyle = pal.waterEdge;
-    c.fillRect(POND_RECT.x - 6, POND_RECT.y - 6, POND_RECT.w + 12, POND_RECT.h + 12);
-    c.fillStyle = pal.water;
-    c.fillRect(POND_RECT.x, POND_RECT.y, POND_RECT.w, POND_RECT.h);
-    c.fillStyle = '#7d532d';
-    c.fillRect(POND_RECT.x + 12, POND_RECT.y + 38, 36, 24);
+    // 6. Пожарный пруд (спрайт с мостками и кувшинками)
+    if (!drawAtlas(c, 'pond', POND_RECT.x - 10, POND_RECT.y - 10, POND_RECT.w + 20, POND_RECT.h + 20)) {
+      c.fillStyle = pal.water;
+      c.fillRect(POND_RECT.x, POND_RECT.y, POND_RECT.w, POND_RECT.h);
+    }
 
     // 7. Замурованный старый Родник (Уч. 0)
     c.fillStyle = '#5d6b61';
@@ -401,105 +554,143 @@ window.RODNICHOK.World = (function () {
     c.arc(500, 250, 17, 0, Math.PI * 2);
     c.fill();
 
-    // 8. Поляны и разметка Участка № 13
-    const up = upgrades || {};
-    c.strokeStyle = up.fence ? '#8c99a6' : '#856542';
-    c.lineWidth = up.fence ? 5 : 3;
-    c.strokeRect(510, 1348, 224, 214);
+    // 8. Участок № 13 — грядки, постройки, теплица, колодец!
+    drawFenceRect(c, 500, 1348, 254, 218, true);
+    drawAtlas(c, 'bed_veg', 514, 1456, 116, 92);
     if (up.greenhouse) {
-      c.fillStyle = 'rgba(175, 232, 245, 0.72)';
-      c.fillRect(654, 1368, 62, 92);
-      c.strokeStyle = '#d7f4fa';
-      c.lineWidth = 2;
-      c.strokeRect(654, 1368, 62, 92);
+      drawAtlas(c, isNight ? 'gh_big_night' : 'gh_big', 642, 1362, 116, 96);
     }
     if (up.well) {
-      c.fillStyle = '#62737d';
-      c.beginPath();
-      c.arc(548, 1510, 16, 0, Math.PI * 2);
-      c.fill();
-      c.fillStyle = pal.water;
-      c.beginPath();
-      c.arc(548, 1510, 10, 0, Math.PI * 2);
-      c.fill();
+      drawAtlas(c, 'well', 516, 1496, 46, 50);
     }
     if (up.generator) {
       c.fillStyle = '#d9822b';
-      c.fillRect(674, 1484, 34, 26);
+      c.fillRect(680, 1492, 34, 24);
+      c.strokeStyle = '#332211';
+      c.lineWidth = 2;
+      c.strokeRect(680, 1492, 34, 24);
     }
     if (up.banya) {
       c.fillStyle = '#9c6838';
-      c.fillRect(590, 1486, 56, 44);
+      c.fillRect(622, 1494, 52, 42);
       c.fillStyle = '#6e3b25';
-      c.fillRect(586, 1480, 64, 12);
+      c.fillRect(618, 1488, 60, 12);
     }
 
-    // 9. Все домики и объекты
+    // Небольшие теплицы и грядки на соседских участках + трактор у Магазина
+    for (let i = 0; i < 6; i++) {
+      drawAtlas(c, 'gh_arch', 320 + i * 280, 825 + (i % 2) * 35, 52, 52);
+    }
+    drawAtlas(c, 'tractor', 972, 1146, 98, 60);
+
+    // 9. Все домики и строения из атласа + ночной свет окон + зимние сугробы на крышах
     c.font = 'bold 11px sans-serif';
     c.textAlign = 'center';
     for (let i = 0; i < SOLIDS.length; i++) {
       const s = SOLIDS[i];
-      let bodyCol = s.color || '#6a5b4a';
-      let roofCol = s.roof || '#4d3e31';
-      if (s.plot === 'player') {
-        bodyCol = up.house ? '#d99e5b' : '#736556';
-        roofCol = up.house ? '#b83c2a' : '#4a433b';
+      if (s.skipDraw) continue;
+
+      let spriteKey = s.sprite;
+      let sw = s.scaleW || s.w;
+      let sh = s.scaleH || s.h;
+      if (s.plot === 'player' && up.house) {
+        spriteKey = isNight ? 'plot13_new_night' : 'plot13_new';
+        sw = 138;
+        sh = 122;
       }
-      // Тень
-      c.fillStyle = 'rgba(0,0,0,0.28)';
-      c.fillRect(s.x + 5, s.y + 6, s.w, s.h);
-      // Стены
-      c.fillStyle = bodyCol;
-      c.fillRect(s.x, s.y, s.w, s.h);
-      // Крыша (у Коли зимой растаявший кусок крыши!)
-      if (pal.snowFactor > 0.5 && !s.isKolya) {
-        c.fillStyle = '#e8f1f5';
-      } else {
-        c.fillStyle = roofCol;
+
+      const drawX = s.x + s.w / 2 - sw / 2;
+      const drawY = s.y + s.h - sh + 6;
+
+      // Мягкая тень на земле
+      c.fillStyle = 'rgba(0,0,0,0.26)';
+      c.beginPath();
+      c.ellipse(s.x + s.w / 2 + 4, s.y + s.h - 4, sw * 0.44, 14, 0, 0, Math.PI * 2);
+      c.fill();
+
+      const drew = spriteKey && drawAtlas(c, spriteKey, drawX, drawY, sw, sh);
+      if (!drew) {
+        c.fillStyle = s.color || '#6a5b4a';
+        c.fillRect(s.x, s.y, s.w, s.h);
+        c.fillStyle = s.roof || '#4d3e31';
+        c.fillRect(s.x - 4, s.y - 6, s.w + 8, s.h * 0.6);
       }
-      c.fillRect(s.x - 4, s.y - 6, s.w + 8, s.h * 0.62);
-      if (s.isKolya && pal.snowFactor > 0.5) {
-        // Комичная проталина на сарае Коли!
-        c.fillStyle = '#4e5a6b';
-        c.fillRect(s.x + 12, s.y + 4, s.w - 24, 26);
+
+      // Светящиеся янтарные окошки ночью (кроме уже светящегося plot13_new_night)
+      if (isNight && s.windows && !(s.plot === 'player' && up.house)) {
+        for (let w = 0; w < s.windows.length; w++) {
+          const wx = drawX + sw * s.windows[w][0];
+          const wy = drawY + sh * s.windows[w][1];
+          c.fillStyle = 'rgba(255, 200, 88, 0.88)';
+          c.fillRect(wx - 5, wy - 5, 10, 10);
+        }
       }
-      c.strokeStyle = 'rgba(0,0,0,0.45)';
-      c.lineWidth = 2;
-      c.strokeRect(s.x, s.y, s.w, s.h);
-      // Подпись
-      c.fillStyle = '#ffffff';
-      c.fillText(s.label, s.x + s.w / 2, s.y + s.h + 13);
+
+      // Зимние шапки снега на крышах (у Коли — комичная проталина!)
+      if (pal.snowFactor > 0.5 && spriteKey && !s.isTP) {
+        c.fillStyle = 'rgba(236, 246, 255, 0.86)';
+        c.beginPath();
+        c.ellipse(s.x + s.w / 2, drawY + sh * 0.24, sw * 0.34, sh * 0.16, 0, 0, Math.PI * 2);
+        c.fill();
+        if (s.isKolya) {
+          c.fillStyle = '#4e5a6b';
+          c.beginPath();
+          c.ellipse(s.x + s.w / 2 + 8, drawY + sh * 0.25, 14, 10, 0, 0, Math.PI * 2);
+          c.fill();
+        }
+      }
+
+      // Читаемая подпись-шильдик
+      const tw = Math.max(66, s.label.length * 6.5 + 12);
+      c.fillStyle = 'rgba(22, 16, 10, 0.72)';
+      c.fillRect(s.x + s.w / 2 - tw / 2, s.y + s.h + 2, tw, 16);
+      c.fillStyle = '#fff3d1';
+      c.fillText(s.label, s.x + s.w / 2, s.y + s.h + 14);
     }
 
-    // Номера линий на перекрёстках
+    // Деревянные указатели в стиле макета
+    drawWoodenSign(c, 748, 1525, 'Усадьба');
+    drawWoodenSign(c, 1378, 1215, 'Пруд');
+    drawWoodenSign(c, 1898, 520, 'Река →');
+
+    // Номера линий на перекрёстках (1-8)
     c.font = 'bold 13px sans-serif';
     for (let i = 0; i < LANE_XS.length; i++) {
       const lx = LANE_XS[i];
-      c.fillStyle = '#253528';
+      c.fillStyle = '#fffdf5';
       c.beginPath();
       c.arc(lx, 515, 13, 0, Math.PI * 2);
       c.fill();
-      c.fillStyle = '#f6c445';
+      c.strokeStyle = '#3b2b18';
+      c.lineWidth = 2;
+      c.stroke();
+      c.fillStyle = '#1f291c';
       c.fillText(String(i + 1), lx, 520);
     }
 
-    // 10. Деревья и берёзки
+    // 10. Деревья (нарисованные сосны и берёзки из атласа!)
     for (let i = 0; i < TREES.length; i++) {
       const t = TREES[i];
-      c.fillStyle = 'rgba(0,0,0,0.22)';
-      c.beginPath();
-      c.arc(t.x + 4, t.y + 5, t.r, 0, Math.PI * 2);
-      c.fill();
-
-      c.fillStyle = t.birch ? pal.leafAlt : pal.forest;
-      c.beginPath();
-      c.arc(t.x, t.y, t.r, 0, Math.PI * 2);
-      c.fill();
-
-      c.fillStyle = t.birch ? '#eef3ee' : '#3e2d1d';
-      c.beginPath();
-      c.arc(t.x, t.y, t.r * 0.24, 0, Math.PI * 2);
-      c.fill();
+      const spKey = t.birch ? 'tree_birch' : 'tree_pine';
+      const tw = t.r * 2.5;
+      const th = t.r * 3.3;
+      if (!drawAtlas(c, spKey, t.x - tw / 2, t.y - th * 0.75, tw, th)) {
+        c.fillStyle = t.birch ? pal.leafAlt : pal.forest;
+        c.beginPath();
+        c.arc(t.x, t.y, t.r, 0, Math.PI * 2);
+        c.fill();
+      }
+      if (pal.snowFactor > 0.5) {
+        c.fillStyle = 'rgba(236, 246, 255, 0.72)';
+        c.beginPath();
+        c.arc(t.x, t.y - t.r * 0.4, t.r * 0.62, 0, Math.PI * 2);
+        c.fill();
+      } else if (seasonId === 'autumn' && t.birch) {
+        c.fillStyle = 'rgba(220, 145, 32, 0.36)';
+        c.beginPath();
+        c.arc(t.x, t.y - t.r * 0.25, t.r * 0.75, 0, Math.PI * 2);
+        c.fill();
+      }
     }
 
     return cacheCanvas;
@@ -513,7 +704,11 @@ window.RODNICHOK.World = (function () {
     LANDMARKS,
     SOLIDS,
     POND_RECT,
+    ATLAS_META,
     ensureSprites,
+    drawAtlas,
+    onReady(fn) { readyCallback = fn; },
+    invalidate() { cacheKey = ''; },
     riverCenterY,
     isInRiver,
     isInPond,

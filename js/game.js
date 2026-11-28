@@ -104,7 +104,19 @@
     speakerName: $('speaker-name'),
     speakerRole: $('speaker-role'),
     speakerQuote: $('speaker-quote'),
+    radioLabel: $('radio-label'),
+    radioTrackSub: $('radio-track-sub'),
     radioTrackName: $('radio-track-name'),
+    sbTitle: $('sb-title'),
+    sbSubtitle: $('sb-subtitle'),
+    btnRadioToggle: $('btn-radio-toggle'),
+    btnSayHi: $('btn-say-hi'),
+    btnPingGoal: $('btn-ping-goal'),
+    btnRadioNext: $('btn-radio-next'),
+    mobPortraitCam: $('mob-portrait-cam'),
+    mobSpName: $('mob-sp-name'),
+    mobSpText: $('mob-sp-text'),
+    mobModeTag: $('mob-mode-tag'),
     chatFeed: $('chat-feed'),
     chatPoll: $('chat-poll'),
     sidebar: $('sidebar'),
@@ -135,6 +147,7 @@
   const ctx = el.canvas.getContext('2d');
   const miniCtx = el.minimap.getContext('2d');
   const camCtx = el.portraitCam.getContext('2d');
+  const mobCamCtx = el.mobPortraitCam.getContext('2d');
   const heroMiniCtx = el.heroMiniCam.getContext('2d');
   const lightCanvas = document.createElement('canvas');
   const lightCtx = lightCanvas.getContext('2d');
@@ -236,17 +249,37 @@
     if (night) {
       el.signRo.textContent = 'СНТ РО';
       el.signRest.textContent = '...ДНИЧОК';
+      el.sbTitle.textContent = 'ДАЧНЫЙ ЧАТ';
+      el.sbSubtitle.textContent = 'СБОЙ СЕТИ · ...ДНИЧОК';
+      el.radioLabel.textContent = 'Рация «...Дничок»';
+      el.btnSayHi.textContent = '✉ Отправить SOS';
+      el.btnPingGoal.textContent = '📍 Позвать соседей';
+      el.btnRadioNext.textContent = '📻 Слушать рацию';
+      el.mobModeTag.textContent = 'СБОЙ СЕТИ';
       if (AudioFX.getTrack().style !== 'horror') {
         AudioFX.setTrack(TRACK_AUTO_NIGHT);
       }
     } else {
       el.signRo.textContent = 'СНТ РО';
       el.signRest.textContent = 'ДНИЧОК';
+      el.sbTitle.textContent = 'Дачный чат';
+      el.sbSubtitle.textContent = 'и Радио соседей 🌿';
+      el.radioLabel.textContent = 'Радио «Родничок»';
+      el.btnSayHi.textContent = '✉ Написать сообщение';
+      el.btnPingGoal.textContent = '📍 Позвать соседа';
+      el.btnRadioNext.textContent = '📻 Слушать радио';
+      el.mobModeTag.textContent = 'ЧАТ СНТ';
       if (AudioFX.getTrack().style === 'horror') {
         AudioFX.setTrack(TRACK_AUTO_DAY);
       }
     }
-    el.radioTrackName.textContent = AudioFX.getTrack().code;
+    const tr = AudioFX.getTrack();
+    el.radioTrackName.textContent = tr.code;
+    if (el.radioTrackSub) {
+      el.radioTrackSub.innerHTML = `Волна <b id="radio-track-name">${tr.code}</b> · ${tr.name}`;
+      el.radioTrackName = $('radio-track-name');
+    }
+    el.btnRadioToggle.classList.toggle('on', AudioFX.isMusic());
   }
 
   function fmtTime(mins) {
@@ -274,6 +307,8 @@
     el.speakerName.textContent = c.name;
     el.speakerRole.textContent = c.role;
     el.speakerQuote.textContent = quote;
+    el.mobSpName.textContent = c.name;
+    el.mobSpText.textContent = quote;
   }
 
   function addChatMessage(opts) {
@@ -1016,72 +1051,184 @@
 
     // 2. Урожай на Участке № 13
     if (harvestReady) {
-      ctx.fillStyle = '#e53e3e';
       for (let i = 0; i < 4; i++) {
+        const tx = 548 + (i % 2) * 34;
+        const ty = 1492 + Math.floor(i / 2) * 20;
+        ctx.fillStyle = '#2f855a';
         ctx.beginPath();
-        ctx.arc(616 + (i % 2) * 26, 1495 + Math.floor(i / 2) * 18, 6, 0, Math.PI * 2);
+        ctx.arc(tx, ty, 7, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#e53e3e';
+        ctx.beginPath();
+        ctx.arc(tx - 2, ty - 1, 3.2, 0, Math.PI * 2);
+        ctx.arc(tx + 3, ty + 2, 2.8, 0, Math.PI * 2);
         ctx.fill();
       }
-      ctx.fillStyle = '#ffe28a';
-      ctx.font = 'bold 11px sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText('🍅 Урожай!', 632, 1482);
     }
+
+    // Парящие круглые маркеры-пины как на макетах UI
+    const pins = [
+      { x: 888, y: 1110, ico: '🛒', col: '#38a169' },
+      { x: 1170, y: 1106, ico: '🏠', col: '#d69e2e' },
+      { x: 1480, y: 1138, ico: '🐟', col: '#3182ce' }
+    ];
+    if (harvestReady) pins.push({ x: 572, y: 1440, ico: '💧', col: '#3182ce' });
+    if (state.blackout) pins.push({ x: 1462, y: 1400, ico: '⚡', col: '#e53e3e' });
+    pins.forEach((p, idx) => {
+      const bob = Math.sin(elapsed * 3.6 + idx) * 4;
+      const py = p.y + bob;
+      ctx.fillStyle = 'rgba(0,0,0,0.3)';
+      ctx.beginPath();
+      ctx.ellipse(p.x, p.y + 16, 9, 4, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#fff9eb';
+      ctx.strokeStyle = p.col;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(p.x, py, 14, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(p.x - 5, py + 12);
+      ctx.lineTo(p.x, py + 18);
+      ctx.lineTo(p.x + 5, py + 12);
+      ctx.fillStyle = p.col;
+      ctx.fill();
+      ctx.font = '13px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(p.ico, p.x, py + 4.5);
+    });
 
     // 3. Буквы Р / О
     if (!state.lettersFound.o) {
       ctx.fillStyle = '#f6c445';
-      ctx.font = 'bold 18px sans-serif';
+      ctx.font = 'bold 20px sans-serif';
       ctx.textAlign = 'center';
       ctx.fillText('О', 2290, 315 + Math.sin(elapsed * 4) * 4);
     }
     if (!state.lettersFound.r) {
       ctx.fillStyle = '#f6c445';
-      ctx.font = 'bold 18px sans-serif';
+      ctx.font = 'bold 20px sans-serif';
       ctx.textAlign = 'center';
       ctx.fillText('Р', 500, 260 + Math.cos(elapsed * 4) * 4);
     }
 
-    // 4. Пожары
+    // 4. Пожары (бочка с живым пламенем и дымом)
+    const sp = WorldMod.ensureSprites();
     entities.fires.forEach(f => {
-      ctx.fillStyle = Math.sin(elapsed * 16) > 0 ? '#ff6b35' : '#ffd166';
+      if (sp && sp.glowAmber) {
+        ctx.drawImage(sp.glowAmber, f.x - 36, f.y - 36, 72, 72);
+      }
+      ctx.fillStyle = '#4a3525';
+      ctx.fillRect(f.x - 10, f.y - 6, 20, 18);
+      ctx.fillStyle = '#2d3748';
+      ctx.fillRect(f.x - 10, f.y - 2, 20, 3);
+      const flick = Math.sin(elapsed * 18) * 3;
+      ctx.fillStyle = '#ff6b35';
       ctx.beginPath();
-      ctx.arc(f.x, f.y, 13 + Math.sin(elapsed * 12) * 3, 0, Math.PI * 2);
+      ctx.moveTo(f.x - 10, f.y - 5);
+      ctx.quadraticCurveTo(f.x - 3, f.y - 24 - flick, f.x, f.y - 26 + flick);
+      ctx.quadraticCurveTo(f.x + 5, f.y - 22 + flick, f.x + 10, f.y - 5);
+      ctx.fill();
+      ctx.fillStyle = '#ffd166';
+      ctx.beginPath();
+      ctx.arc(f.x, f.y - 10, 6 + flick * 0.4, 0, Math.PI * 2);
       ctx.fill();
     });
 
-    // 5. Ящики Василия
+    // 5. Армейские ящики Василия с парашютом
     entities.crates.forEach(c => {
-      ctx.fillStyle = '#d69e2e';
-      ctx.fillRect(c.x - 13, c.y - 13, 26, 26);
-      ctx.strokeStyle = '#48bb78';
+      ctx.fillStyle = 'rgba(0,0,0,0.32)';
+      ctx.beginPath();
+      ctx.ellipse(c.x + 2, c.y + 13, 18, 7, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#ecf4f8';
+      ctx.beginPath();
+      ctx.ellipse(c.x - 12, c.y + 4, 10, 6, -0.4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#4f6338';
+      ctx.strokeStyle = '#28361a';
       ctx.lineWidth = 2;
-      ctx.strokeRect(c.x - 15, c.y - 15, 30, 30);
+      ctx.fillRect(c.x - 13, c.y - 12, 26, 24);
+      ctx.strokeRect(c.x - 13, c.y - 12, 26, 24);
+      ctx.fillStyle = '#f6c445';
+      ctx.font = 'bold 12px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('★', c.x, c.y + 4);
     });
 
-    // 6. Коты Бабы Зины
+    // 6. Рыжие коты Бабы Зины с ушками и хвостом
     entities.cats.forEach(c => {
+      const wag = Math.sin(elapsed * 10 + c.x) * 4;
+      ctx.strokeStyle = '#dd6b20';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(c.x - 6, c.y + 3);
+      ctx.quadraticCurveTo(c.x - 15, c.y - 4 + wag, c.x - 13, c.y - 10);
+      ctx.stroke();
       ctx.fillStyle = '#ed8936';
       ctx.beginPath();
-      ctx.arc(c.x, c.y, 8, 0, Math.PI * 2);
+      ctx.ellipse(c.x, c.y + 2, 10, 7, 0, 0, Math.PI * 2);
       ctx.fill();
-      ctx.fillStyle = '#fff';
-      ctx.font = 'bold 10px sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText('🐱', c.x, c.y - 11);
+      ctx.beginPath();
+      ctx.arc(c.x + 6, c.y - 4, 6.5, 0, Math.PI * 2);
+      ctx.fill();
+      // Ушки
+      ctx.beginPath();
+      ctx.moveTo(c.x + 2, c.y - 9); ctx.lineTo(c.x + 4, c.y - 15); ctx.lineTo(c.x + 7, c.y - 9);
+      ctx.moveTo(c.x + 6, c.y - 9); ctx.lineTo(c.x + 10, c.y - 15); ctx.lineTo(c.x + 11, c.y - 8);
+      ctx.fill();
+      ctx.fillStyle = '#1a202c';
+      ctx.fillRect(c.x + 5, c.y - 5, 1.8, 1.8);
+      ctx.fillRect(c.x + 9, c.y - 5, 1.8, 1.8);
     });
 
-    // 7. Монстр / Легенда в режиме «...ДНИЧОК»
+    // 7. Монстры / Легенды режима «...ДНИЧОК» (детализированные силуэты!)
     if (entities.monster) {
       const m = entities.monster;
-      ctx.fillStyle = m.kind === 'chernyi' ? '#1a202c' : '#594228';
-      ctx.beginPath();
-      ctx.arc(m.x, m.y, 16, 0, Math.PI * 2);
-      ctx.fill();
+      const sway = Math.sin(elapsed * 4) * 2.5;
+      if (m.kind === 'chernyi') {
+        if (sp && sp.glowCool) ctx.drawImage(sp.glowCool, m.x - 36, m.y - 36, 72, 72);
+        // Длинный чёрный плащ + шляпа + ржавая лейка
+        ctx.fillStyle = 'rgba(0,0,0,0.45)';
+        ctx.beginPath();
+        ctx.ellipse(m.x, m.y + 18, 16, 7, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#10151c';
+        ctx.beginPath();
+        ctx.moveTo(m.x - 16, m.y + 18);
+        ctx.lineTo(m.x - 10, m.y - 14);
+        ctx.lineTo(m.x + 10, m.y - 14);
+        ctx.lineTo(m.x + 16, m.y + 18);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = '#090c10';
+        ctx.beginPath();
+        ctx.arc(m.x, m.y - 16 + sway * 0.3, 10, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillRect(m.x - 14, m.y - 22 + sway * 0.3, 28, 4);
+      } else {
+        if (sp && sp.glowAmber) ctx.drawImage(sp.glowAmber, m.x - 40, m.y - 40, 80, 80);
+        // Рогатое речное чудище Винокурки в тине
+        ctx.fillStyle = 'rgba(20, 48, 36, 0.45)';
+        ctx.beginPath();
+        ctx.ellipse(m.x, m.y + 15, 22, 9, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#3d311f';
+        ctx.beginPath();
+        ctx.ellipse(m.x, m.y + 2, 18, 15, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#6b5539';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(m.x - 8, m.y - 8); ctx.lineTo(m.x - 18, m.y - 24 + sway);
+        ctx.moveTo(m.x + 8, m.y - 8); ctx.lineTo(m.x + 18, m.y - 24 - sway);
+        ctx.stroke();
+      }
       ctx.fillStyle = m.kind === 'chernyi' ? '#63b3ed' : '#ffae42';
       ctx.beginPath();
-      ctx.arc(m.x - 5, m.y - 3, 3.2, 0, Math.PI * 2);
-      ctx.arc(m.x + 5, m.y - 3, 3.2, 0, Math.PI * 2);
+      ctx.arc(m.x - 4.5, m.y - 14, 3, 0, Math.PI * 2);
+      ctx.arc(m.x + 4.5, m.y - 14, 3, 0, Math.PI * 2);
       ctx.fill();
     }
 
@@ -1091,18 +1238,33 @@
     // 9. Пролетающий вертолёт Василия
     if (entities.heli) {
       const h = entities.heli;
-      ctx.fillStyle = 'rgba(0,0,0,0.28)';
+      ctx.fillStyle = 'rgba(0,0,0,0.32)';
       ctx.beginPath();
-      ctx.ellipse(h.x + 26, h.y + 42, 30, 14, 0, 0, Math.PI * 2);
+      ctx.ellipse(h.x + 28, h.y + 44, 34, 15, 0, 0, Math.PI * 2);
       ctx.fill();
+      // Хвост
+      ctx.fillStyle = '#1e4e8c';
+      ctx.fillRect(h.x - 42, h.y - 4, 24, 8);
+      ctx.fillStyle = '#f6c445';
+      ctx.fillRect(h.x - 44, h.y - 8, 5, 16);
+      // Фюзеляж
       ctx.fillStyle = '#2b6cb0';
-      ctx.fillRect(h.x - 22, h.y - 11, 44, 22);
-      ctx.strokeStyle = '#e2e8f0';
-      ctx.lineWidth = 3;
-      const rot = elapsed * 24;
       ctx.beginPath();
-      ctx.moveTo(h.x + Math.cos(rot) * 34, h.y + Math.sin(rot) * 34);
-      ctx.lineTo(h.x - Math.cos(rot) * 34, h.y - Math.sin(rot) * 34);
+      ctx.ellipse(h.x, h.y, 24, 13, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#90cdf4';
+      ctx.beginPath();
+      ctx.ellipse(h.x + 10, h.y, 10, 8, 0, 0, Math.PI * 2);
+      ctx.fill();
+      // Вращающийся винт
+      ctx.strokeStyle = 'rgba(240, 248, 255, 0.85)';
+      ctx.lineWidth = 3;
+      const rot = elapsed * 26;
+      ctx.beginPath();
+      ctx.moveTo(h.x + Math.cos(rot) * 38, h.y + Math.sin(rot) * 38);
+      ctx.lineTo(h.x - Math.cos(rot) * 38, h.y - Math.sin(rot) * 38);
+      ctx.moveTo(h.x + Math.cos(rot + Math.PI / 2) * 38, h.y + Math.sin(rot + Math.PI / 2) * 38);
+      ctx.lineTo(h.x - Math.cos(rot + Math.PI / 2) * 38, h.y - Math.sin(rot + Math.PI / 2) * 38);
       ctx.stroke();
     }
 
@@ -1179,33 +1341,116 @@
   }
 
   function drawPlayerVehicle(c) {
+    const isFem = state.heroGender === 'female';
+    const jacket = isFem ? '#c53030' : '#2b6cb0';
+    const hatCol = isFem ? '#fbd38d' : '#2f855a';
+    const step = player.speed > 5 ? Math.sin(elapsed * 12) * 2.5 : 0;
+
     c.save();
     c.translate(player.x, player.y);
+    // Мягкая тень
+    c.fillStyle = 'rgba(0,0,0,0.28)';
+    c.beginPath();
+    c.ellipse(2, 4, state.vehicleIdx === 2 ? 24 : 15, state.vehicleIdx === 2 ? 14 : 10, 0, 0, Math.PI * 2);
+    c.fill();
+
     c.rotate(player.angle);
     if (state.vehicleIdx === 0) {
-      // Тачка
-      c.fillStyle = '#38a169';
-      c.fillRect(-10, -8, 16, 16);
-      c.fillStyle = '#f6c445';
+      // Садовая тачка впереди + дачник/дачница сзади
+      c.strokeStyle = '#6b4226';
+      c.lineWidth = 2.5;
       c.beginPath();
-      c.arc(-4, 0, 7, 0, Math.PI * 2);
+      c.moveTo(-2, -6); c.lineTo(10, -7);
+      c.moveTo(-2, 6); c.lineTo(10, 7);
+      c.stroke();
+      // Корыто тачки
+      c.fillStyle = '#38a169';
+      c.strokeStyle = '#1c4532';
+      c.lineWidth = 1.5;
+      c.fillRect(6, -8, 15, 16);
+      c.strokeRect(6, -8, 15, 16);
+      c.fillStyle = '#e53e3e';
+      c.beginPath();
+      c.arc(13, -2, 3, 0, Math.PI * 2);
+      c.arc(14, 3, 3, 0, Math.PI * 2);
       c.fill();
-    } else if (state.vehicleIdx === 1) {
-      // Мотоблок
-      c.fillStyle = '#dd6b20';
-      c.fillRect(-14, -10, 26, 20);
+      // Колесо спереди
       c.fillStyle = '#1a202c';
-      c.fillRect(-8, -13, 10, 3);
-      c.fillRect(-8, 10, 10, 3);
-    } else {
-      // Лифтованная Нива с отвалом!
+      c.fillRect(20, -3, 5, 6);
+      // Дачник (плечи + голова + кепка/шляпа)
+      c.fillStyle = jacket;
+      c.beginPath();
+      c.ellipse(-6 + step * 0.3, 0, 7, 10, 0, 0, Math.PI * 2);
+      c.fill();
+      c.fillStyle = '#fbd38d';
+      c.beginPath();
+      c.arc(-5, 0, 5.5, 0, Math.PI * 2);
+      c.fill();
+      c.fillStyle = hatCol;
+      c.beginPath();
+      c.arc(-5, 0, 5.6, -Math.PI * 0.7, Math.PI * 0.7);
+      c.fill();
+      c.fillRect(-1, -4, 4, 8);
+    } else if (state.vehicleIdx === 1) {
+      // Оранжевый мотоблок с колёсами и рулём
+      c.fillStyle = '#1a202c';
+      c.fillRect(4, -14, 11, 4);
+      c.fillRect(4, 10, 11, 4);
+      c.fillStyle = '#dd6b20';
+      c.strokeStyle = '#7b341e';
+      c.lineWidth = 1.8;
+      c.fillRect(-2, -10, 22, 20);
+      c.strokeRect(-2, -10, 22, 20);
       c.fillStyle = '#e2e8f0';
-      c.fillRect(-20, -12, 38, 24);
+      c.fillRect(14, -5, 6, 10);
+      // Руль
+      c.strokeStyle = '#cbd5e0';
+      c.lineWidth = 2.5;
+      c.beginPath();
+      c.moveTo(2, 0); c.lineTo(-9, -8);
+      c.moveTo(2, 0); c.lineTo(-9, 8);
+      c.stroke();
+      // Герой
+      c.fillStyle = jacket;
+      c.beginPath();
+      c.ellipse(-11, 0, 6.5, 9, 0, 0, Math.PI * 2);
+      c.fill();
+      c.fillStyle = hatCol;
+      c.beginPath();
+      c.arc(-10, 0, 5.5, 0, Math.PI * 2);
+      c.fill();
+    } else {
+      // Лифтованная «Нива» с багажником на крыше, фарами и жёлтым отвалом!
+      c.fillStyle = '#edf2f7';
+      c.strokeStyle = '#2d3748';
+      c.lineWidth = 2;
+      c.fillRect(-22, -13, 40, 26);
+      c.strokeRect(-22, -13, 40, 26);
+      // Лобовое и заднее стёкла
       c.fillStyle = '#2b6cb0';
-      c.fillRect(-8, -9, 14, 18);
+      c.fillRect(3, -10, 8, 20);
+      c.fillRect(-19, -10, 5, 20);
+      // Багажник и запаска
+      c.strokeStyle = '#4a5568';
+      c.lineWidth = 1.5;
+      c.strokeRect(-13, -9, 14, 18);
+      c.fillStyle = '#1a202c';
+      c.beginPath();
+      c.arc(-6, 0, 4.5, 0, Math.PI * 2);
+      c.fill();
       // Жёлтый снегоотвал спереди
       c.fillStyle = '#f6c445';
-      c.fillRect(17, -15, 6, 30);
+      c.strokeStyle = '#975a16';
+      c.lineWidth = 1.5;
+      c.fillRect(18, -17, 7, 34);
+      c.strokeRect(18, -17, 7, 34);
+      // Фары / стопы
+      c.fillStyle = '#ffe58f';
+      c.fillRect(16, -11, 3, 5);
+      c.fillRect(16, 6, 3, 5);
+      c.fillStyle = '#f56565';
+      c.fillRect(-23, -11, 2.5, 5);
+      c.fillRect(-23, 6, 2.5, 5);
     }
     c.restore();
   }
@@ -1331,8 +1576,10 @@
     const im = imgs[speaker.id];
     const fIdx = Math.min(c.frames - 1, Math.max(0, speaker.frame));
     camCtx.clearRect(0, 0, 112, 112);
+    mobCamCtx.clearRect(0, 0, 64, 64);
     if (im && im.complete && im.naturalWidth > 0) {
       camCtx.drawImage(im, fIdx * 192, 0, 192, 192, 0, 0, 112, 112);
+      mobCamCtx.drawImage(im, fIdx * 192, 0, 192, 192, 0, 0, 64, 64);
     }
 
     // Мини-портрет игрока в верхнем HUD
@@ -1719,11 +1966,26 @@
       b.addEventListener('click', () => setSeason(b.getAttribute('data-season')));
     });
 
-    $('btn-audio-track').addEventListener('click', () => {
+    const cycleRadioTrack = () => {
       AudioFX.unlock();
       const tr = AudioFX.nextTrack();
       el.radioTrackName.textContent = tr.code;
+      if (el.radioTrackSub) {
+        el.radioTrackSub.innerHTML = `Волна <b id="radio-track-name">${tr.code}</b> · ${tr.name}`;
+        el.radioTrackName = $('radio-track-name');
+      }
       floatText(player.x, player.y - 26, `📻 ${tr.name}`, '#ffcf6e');
+    };
+    $('btn-audio-track').addEventListener('click', cycleRadioTrack);
+    $('btn-mob-radio').addEventListener('click', cycleRadioTrack);
+    el.btnRadioNext.addEventListener('click', cycleRadioTrack);
+
+    el.btnRadioToggle.addEventListener('click', () => {
+      AudioFX.unlock();
+      const nextOn = !AudioFX.isMusic();
+      AudioFX.setMusic(nextOn);
+      el.btnRadioToggle.classList.toggle('on', nextOn);
+      el.btnToggleMusic.textContent = `🎵 Музыка: ${nextOn ? 'ВКЛ' : 'ВЫКЛ'}`;
     });
 
     $('btn-shop').addEventListener('click', openShop);
@@ -1750,13 +2012,15 @@
       }
     });
 
-    // Мобильный чат
-    $('btn-mobile-chat').addEventListener('click', () => {
+    // Мобильный чат и мини-плашка
+    const openMobileChat = () => {
       el.sidebar.classList.add('open');
       el.sidebarBackdrop.classList.remove('hidden');
       unreadCount = 0;
       el.chatUnread.classList.add('hidden');
-    });
+    };
+    $('btn-mobile-chat').addEventListener('click', openMobileChat);
+    $('btn-mob-open-chat').addEventListener('click', openMobileChat);
     $('btn-close-chat').addEventListener('click', closeMobileChat);
     el.sidebarBackdrop.addEventListener('click', closeMobileChat);
 
@@ -1804,6 +2068,7 @@
     el.btnToggleMusic.addEventListener('click', () => {
       AudioFX.setMusic(!AudioFX.isMusic());
       el.btnToggleMusic.textContent = `🎵 Музыка: ${AudioFX.isMusic() ? 'ВКЛ' : 'ВЫКЛ'}`;
+      el.btnRadioToggle.classList.toggle('on', AudioFX.isMusic());
     });
 
     $('btn-open-credits').addEventListener('click', () => el.creditsOverlay.classList.remove('hidden'));
@@ -1864,6 +2129,9 @@
   }
 
   // ==================== ИНИЦИАЛИЗАЦИЯ ====================
+  WorldMod.onReady(() => {
+    if (state.started) renderWorld();
+  });
   bindEvents();
   resize();
   if (localStorage.getItem(SAVE_KEY)) {

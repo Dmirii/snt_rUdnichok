@@ -5,11 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>СНТ «Родничок» — Дача и Ночной Блэкаут</title>
   <link rel="icon" type="image/svg+xml" href="favicon.svg" />
-  <link rel="stylesheet" href="css/style.css?v=1" />
+  <link rel="stylesheet" href="css/style.css?v=2" />
 </head>
 <body data-mode="day" data-season="summer">
   <div id="app">
-    <!-- ВЕРХНЯЯ ПАНЕЛЬ HUD (РОДНИЧОК ↔ ...ДНИЧОК) -->
+    <!-- ВЕРХНЯЯ ПАНЕЛЬ HUD (РЕЗНОЕ ДЕРЕВО ДНЁМ ↔ РЖАВЫЙ CRT-МЕТАЛЛ НОЧЬЮ) -->
     <header id="hud-top">
       <div class="hud-left">
         <button id="btn-hero-badge" class="hud-pill hero-pill" title="Профиль Участка № 13">
@@ -31,25 +31,27 @@
             <span id="val-sec" class="g-txt">100%</span>
           </div>
         </div>
-        <div id="hud-vehicle" class="hud-pill compact-hide">🚜 Тачка</div>
+        <div id="hud-vehicle" class="hud-pill compact-hide">🛞 Тачка</div>
       </div>
 
       <div class="hud-center">
         <div id="hud-sign" class="sign-badge" title="Нажмите, чтобы переключить день / блэкаут">
           <span class="sign-ro" id="sign-ro">СНТ РО</span><span class="sign-rest" id="sign-rest">ДНИЧОК</span>
-          <span id="sign-sub" class="sign-sub">День 1 · 10:20 · Солнечно</span>
+          <span id="sign-sub" class="sign-sub">День 1 · 10:20 · Лето</span>
         </div>
-        <div class="season-strip" role="group" aria-label="Времена года">
-          <button class="s-pill" data-season="spring" title="Весна: распутица и половодье">🌱 Весна</button>
-          <button class="s-pill active" data-season="summer" title="Лето: триммеры и вертолёты">☀ Лето</button>
-          <button class="s-pill" data-season="autumn" title="Осень: блэкауты ТП-63">🍂 Осень</button>
-          <button class="s-pill" data-season="winter" title="Зима: сугробы и печка">❄ Зима</button>
+        <div class="weather-clock-box">
+          <div class="season-strip" role="group" aria-label="Времена года">
+            <button class="s-pill" data-season="spring" title="Весна: распутица и половодье">🌱 <span class="s-lbl">Весна</span></button>
+            <button class="s-pill active" data-season="summer" title="Лето: триммеры и вертолёты">☀ <span class="s-lbl">Лето</span></button>
+            <button class="s-pill" data-season="autumn" title="Осень: блэкауты ТП-63">🍂 <span class="s-lbl">Осень</span></button>
+            <button class="s-pill" data-season="winter" title="Зима: сугробы и печка">❄ <span class="s-lbl">Зима</span></button>
+          </div>
         </div>
       </div>
 
       <div class="hud-right">
         <button id="btn-toggle-mode" class="hud-btn warn" title="Переключить режим РОДНИЧОК / ...ДНИЧОК [Q]">⚡</button>
-        <button id="btn-audio-track" class="hud-btn" title="Музыка / Трек">🎵</button>
+        <button id="btn-audio-track" class="hud-btn" title="Музыка / Радио">📻</button>
         <button id="btn-shop" class="hud-btn accent" title="Участок № 13, гараж и курс RDC [B]">🏡</button>
         <button id="btn-bestiary" class="hud-btn" title="Бестиарий и карта жителей">📖</button>
         <button id="btn-mobile-chat" class="hud-btn mobile-only" title="Открыть чат СНТ">💬<span id="chat-unread" class="badge-dot hidden">!</span></button>
@@ -61,6 +63,23 @@
     <div id="workspace">
       <main id="stage-wrap">
         <canvas id="game-canvas"></canvas>
+
+        <!-- МОБИЛЬНАЯ МИНИ-ПЛАШКА ЖИВОГО ПОРТРЕТА И ЧАТА (ТОЛЬКО <= 920px) -->
+        <div id="mobile-mini-bar" class="mobile-only-bar">
+          <button id="btn-mob-open-chat" class="mob-mini-tap" type="button">
+            <div class="mob-ava-wrap">
+              <canvas id="mob-portrait-cam" width="64" height="64"></canvas>
+            </div>
+            <div class="mob-mini-txt">
+              <div class="mob-mini-head">
+                <b id="mob-sp-name">Дядя Дима</b>
+                <span id="mob-mode-tag" class="mob-tag">ЧАТ СНТ</span>
+              </div>
+              <div id="mob-sp-text" class="mob-mini-msg">«Заходи в чат — у нас на 4-й линии чудеса!»</div>
+            </div>
+          </button>
+          <button id="btn-mob-radio" class="mob-mini-radio" type="button" title="Переключить волну радио">📻</button>
+        </div>
 
         <!-- ПЛАВАЮЩАЯ МИНИКАРТА (ПК) -->
         <div id="minimap-wrap">
@@ -89,13 +108,17 @@
         </div>
       </main>
 
-      <!-- ПРАВАЯ ПАНЕЛЬ: ПОРТРЕТ-КАМЕРА И ЖИВОЙ ЧАТ СНТ -->
+      <!-- ПРАВАЯ ПАНЕЛЬ: ДЕРЕВЯННЫЙ / CRT-ЧАТ С ПОРТРЕТОМ И ТУМБЛЕРОМ РАДИО -->
       <aside id="sidebar">
         <div id="sidebar-head">
           <div class="sb-title-row">
-            <span id="sb-title">Дачный чат · СНТ «Родничок»</span>
+            <div class="sb-titles">
+              <div id="sb-title">Дачный чат</div>
+              <div id="sb-subtitle">и Радио соседей 🌿</div>
+            </div>
             <button id="btn-close-chat" class="mobile-only close-x">✕</button>
           </div>
+
           <div id="portrait-card">
             <div class="cam-frame">
               <canvas id="portrait-cam" width="112" height="112"></canvas>
@@ -105,10 +128,6 @@
               <div id="speaker-name" class="sp-name">Дядя Дима</div>
               <div id="speaker-role" class="sp-role">1-я линия · Уч. 7 · Старожил</div>
               <div id="speaker-quote" class="sp-quote">«Заходи в чат — у нас на 4-й линии опять чудеса!»</div>
-              <div class="radio-row">
-                <span id="radio-label">📻 Радио «Родничок»</span>
-                <span id="radio-track-name" class="r-track">FM-01</span>
-              </div>
             </div>
           </div>
         </div>
@@ -117,9 +136,24 @@
 
         <div id="chat-poll" class="hidden"></div>
 
+        <!-- БЛОК РАДИО / РАЦИИ ИЗ МАКЕТА -->
+        <div id="radio-card">
+          <div class="rc-left">
+            <span class="rc-ico">🔊</span>
+            <div>
+              <div id="radio-label" class="rc-title">Радио «Родничок»</div>
+              <div id="radio-track-sub" class="rc-sub">Волна <b id="radio-track-name">FM-01</b> · Дачное утро</div>
+            </div>
+          </div>
+          <button id="btn-radio-toggle" class="rc-switch on" type="button">
+            <span class="sw-on">ВКЛ</span><span class="sw-off">ВЫКЛ</span>
+          </button>
+        </div>
+
         <div id="chat-foot">
-          <button id="btn-ping-goal" class="foot-btn primary">📍 К цели на карте</button>
-          <button id="btn-say-hi" class="foot-btn">👋 Отметиться в чате</button>
+          <button id="btn-say-hi" class="foot-btn primary">✉ Написать сообщение</button>
+          <button id="btn-ping-goal" class="foot-btn">📍 Позвать соседа / Цель</button>
+          <button id="btn-radio-next" class="foot-btn">📻 Слушать радио</button>
         </div>
       </aside>
       <div id="sidebar-backdrop" class="hidden"></div>
@@ -254,8 +288,8 @@
     </div>
   </div>
 
-  <script src="js/audio.js?v=1"></script>
-  <script src="js/world.js?v=1"></script>
-  <script src="js/game.js?v=1"></script>
+  <script src="js/audio.js?v=2"></script>
+  <script src="js/world.js?v=2"></script>
+  <script src="js/game.js?v=2"></script>
 </body>
 </html>
