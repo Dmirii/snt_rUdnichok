@@ -130,6 +130,20 @@ window.RODNICHOK.World = (function () {
     well: [457, 888, 80, 108]
   };
 
+  const VEH_ATLAS_META = {
+    car_taxi: [8, 8, 250, 140],
+    car_red: [266, 8, 250, 137],
+    car_gazelle: [524, 8, 250, 136],
+    car_lada: [8, 156, 250, 132],
+    pet_cat: [266, 156, 190, 130],
+    veh_niva: [464, 156, 280, 126],
+    car_dps: [8, 296, 270, 118],
+    veh_wheelbarrow: [286, 296, 220, 113],
+    pet_dog: [514, 296, 210, 111],
+    veh_motoblock: [732, 296, 260, 100],
+    heli: [8, 422, 280, 99]
+  };
+
   const LANE_XS = [360, 640, 920, 1200, 1480, 1760, 2040, 2320];
 
   const LANDMARKS = [
@@ -183,6 +197,7 @@ window.RODNICHOK.World = (function () {
   let activeUpgrades = {};
   let sprites = null;
   let atlasImg = null;
+  let vehAtlasImg = null;
   let grassTile = null;
   let roadTile = null;
   let waterTile = null;
@@ -197,6 +212,10 @@ window.RODNICHOK.World = (function () {
     atlasImg = new Image();
     atlasImg.onload = onLoadOne;
     atlasImg.src = 'assets/world_atlas.webp?v=7';
+
+    vehAtlasImg = new Image();
+    vehAtlasImg.onload = onLoadOne;
+    vehAtlasImg.src = 'assets/vehicles_atlas.webp?v=9';
 
     grassTile = new Image();
     grassTile.onload = onLoadOne;
@@ -236,7 +255,8 @@ window.RODNICHOK.World = (function () {
     sprites = {
       glowWarm: makeGlowSprite(255, 214, 130, 64),
       glowCool: makeGlowSprite(130, 210, 255, 64),
-      glowRed: makeGlowSprite(255, 92, 72, 64),
+      glowRed: makeGlowSprite(255, 72, 62, 64),
+      glowBlue: makeGlowSprite(64, 155, 255, 64),
       glowAmber: makeGlowSprite(255, 168, 46, 64),
       smoke: makeGlowSprite(230, 238, 244, 64)
     };
@@ -1447,8 +1467,21 @@ window.RODNICHOK.World = (function () {
     SOLIDS,
     POND_RECT,
     ATLAS_META,
+    VEH_ATLAS_META,
     ensureSprites,
     drawAtlas,
+    drawVehicleSprite(c, key, cx, cy, w, h, angle, flipX) {
+      if (!vehAtlasImg || !vehAtlasImg.complete || !vehAtlasImg.naturalWidth) return false;
+      const m = VEH_ATLAS_META[key];
+      if (!m) return false;
+      c.save();
+      c.translate(cx, cy);
+      if (angle) c.rotate(angle);
+      if (flipX) c.scale(-1, 1);
+      c.drawImage(vehAtlasImg, m[0], m[1], m[2], m[3], -w / 2, -h / 2, w, h);
+      c.restore();
+      return true;
+    },
     onReady(fn) { readyCallback = fn; },
     invalidate() { cacheKey = ''; },
     riverCenterY,

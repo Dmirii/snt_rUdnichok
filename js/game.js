@@ -25,22 +25,29 @@
     chudishe:      { name: 'Чудище Винокурки', role: 'Старая плотина 1862 г. · Клептоман', sheet: 'assets/chars/chudishe_vinokurki.jpg', frames: 3, color: '#f6ad55' }
   };
 
-  // 14 второстепенных жителей СНТ с векторными круглыми аватарками
+  // Живые жители СНТ в дачном чате (персонажи + соседи из реального чата СНТ «Родничок»)
   const SECONDARY_CAST = [
-    { id: 'semyon',   name: 'Дед Семён',          plot: '2-я, уч. 19',  ini: 'ДС', bg: '#744210' },
-    { id: 'tanya',    name: 'Тётя Таня',          plot: '1-я, уч. 4',   ini: 'ТТ', bg: '#2f855a' },
-    { id: 'lyoha',    name: 'Лёха «Болгарка»',    plot: '4-я, уч. 41',  ini: 'ЛБ', bg: '#9c4221' },
-    { id: 'petrovich',name: 'Охранник Петрович',  plot: 'КПП А-120',    ini: 'ОП', bg: '#2b6cb0' },
-    { id: 'tolik',    name: 'Толик «Газель»',     plot: 'Поги-щебень',  ini: 'ТГ', bg: '#5a67d8' },
-    { id: 'olya',     name: 'Оля «Тайга»',        plot: '8-я, уч. 88',  ini: 'ОТ', bg: '#285e61' },
-    { id: 'sveta',    name: 'Мама Света',         plot: 'Площадка',     ini: 'МС', bg: '#b83280' },
-    { id: 'grisha',   name: 'Гриша-Рыбак',        plot: 'р. Винокурка', ini: 'ГР', bg: '#2c5282' },
-    { id: 'vadim',    name: 'Скептик Вадим',      plot: '3-я, уч. 33',  ini: 'СВ', bg: '#4a5568' },
-    { id: 'lyuda',    name: 'Тётя Люда',          plot: '7-я, уч. 73',  ini: 'ТЛ', bg: '#975a16' },
-    { id: 'puhtomen', name: 'Водитель ПУХТО',     plot: 'Вывоз ТКО',    ini: 'ТК', bg: '#276749' },
-    { id: 'rosreestr',name: 'Дрон Росреестра',    plot: 'Надзор',       ini: 'ДР', bg: '#c53030' },
-    { id: 'boris',    name: 'Радист Борис',       plot: '5-я, уч. 55',  ini: 'РБ', bg: '#4c51bf' },
-    { id: 'ghost0',   name: 'Уч. № 0 (1992 г.)',  plot: 'Вне реестра',  ini: '№0', bg: '#1a202c' }
+    { id: 'ivan',        name: 'Иван · Правление',       plot: 'СНТ · ТП и перепуск', ini: 'ИВ', bg: '#2f855a' },
+    { id: 'kofal',       name: 'Кофаль',                 plot: '8-я линия · Ревизия', ini: 'КФ', bg: '#2b6cb0' },
+    { id: 'sergey486',   name: 'Сергей Сосед 486',       plot: '4-я · «Патриот»',     ini: 'С4', bg: '#319795' },
+    { id: 'vyacheslav',  name: 'Виктор Вячеславович',    plot: 'Садовод · Сбор яблок',ini: 'ВВ', bg: '#744210' },
+    { id: 'bogdanov',    name: 'Сергей Богданов',        plot: '3-я · Косилка',       ini: 'СБ', bg: '#9c4221' },
+    { id: 'ahmatov',     name: 'Эдуард Ахматов',         plot: '6-я · Бак бани 80л',  ini: 'ЭА', bg: '#5a67d8' },
+    { id: 'dmitry_gl',   name: 'Дмитрий',                plot: 'Водосток Grand Line', ini: 'ДМ', bg: '#4a5568' },
+    { id: 'vika_b',      name: 'Вика Белоколенко',       plot: 'Центральная · Потеряшка', ini: 'ВБ', bg: '#b83280' },
+    { id: 'lyusya',      name: 'Люся Родничок',          plot: 'Уч. 244 · Котики',    ini: 'ЛР', bg: '#d69e2e' },
+    { id: 'nikolay_spil',name: 'Николай Спил Деревьев',  plot: 'Форносово · ДПС',     ini: 'НС', bg: '#276749' },
+    { id: 'sergey_dps',  name: 'Сергей',                 plot: 'У тюрьмы · А-120',    ini: 'СР', bg: '#1e4e8c' },
+    { id: 'alla',        name: 'Алла',                   plot: 'Торф в биг-бэгах',    ini: 'АЛ', bg: '#38a169' },
+    { id: 'larisa',      name: 'Лариса',                 plot: 'Электричка Новолисино',ini: 'ЛС', bg: '#805ad5' },
+    { id: 'olesya',      name: 'Олеся',                  plot: 'Такси в СНТ',         ini: 'ОЛ', bg: '#dd6b20' },
+    { id: 'semyon',      name: 'Дед Семён',              plot: '2-я, уч. 19',         ini: 'ДС', bg: '#744210' },
+    { id: 'olya',        name: 'Оля «Тайга»',            plot: '8-я, уч. 88',         ini: 'ОТ', bg: '#285e61' },
+    { id: 'grisha',      name: 'Гриша-Рыбак',            plot: 'р. Винокурка',        ini: 'ГР', bg: '#2c5282' },
+    { id: 'petrovich',   name: 'Охранник Петрович',      plot: 'КПП А-120',           ini: 'ОП', bg: '#2b6cb0' },
+    { id: 'puhtomen',    name: 'Водитель ПУХТО',         plot: 'Вывоз ТКО',           ini: 'ТК', bg: '#276749' },
+    { id: 'boris',       name: 'Радист Борис',           plot: '5-я, уч. 55',         ini: 'РБ', bg: '#4c51bf' },
+    { id: 'ghost0',      name: 'Уч. № 0 (1992 г.)',      plot: 'Вне реестра',         ini: '№0', bg: '#1a202c' }
   ];
 
   const EVIDENCE = {
@@ -183,6 +190,110 @@
     }
   ];
 
+  const TOOLS_UPGRADES = [
+    {
+      id: 'trimmer',
+      stage: 'Инструмент',
+      name: 'Бензокоса «Патриот»',
+      img: 'assets/shop/trimmer.webp?v=9',
+      desc: 'Как у Сергея 486 — 5 лет пашет! Защита Дзена от триммера Деда Семёна и +40 ₽ к урожаю.',
+      cost: 190
+    },
+    {
+      id: 'powerbank',
+      stage: 'Электрика',
+      name: 'Станция «226 В» + Прожектор',
+      img: 'assets/shop/powerbank.webp?v=9',
+      desc: 'Заряжен к плановым отключениям Россетей: вдвое экономит батарею и +35% к дальности луча!',
+      cost: 240
+    },
+    {
+      id: 'drainage',
+      stage: 'Дренаж',
+      name: 'Насос и жёлоб Grand Line',
+      img: 'assets/shop/drainage.webp?v=9',
+      desc: 'Коричневый водосток и насос от потопов на Средней линии: +60 ₽ к урожаю и +80 ₽ в день!',
+      cost: 290
+    },
+    {
+      id: 'rdcfarm',
+      stage: 'Крипта СНТ',
+      name: 'Ферма RDC в сарае',
+      img: 'assets/shop/rdcfarm.webp?v=9',
+      desc: 'Тайный риг Коли в сарае: майнит +3 RDC каждое утро и поддерживает высокий курс биржи!',
+      cost: 500
+    }
+  ];
+
+  const NEIGHBOR_ORDERS = [
+    {
+      id: 'apples',
+      itemName: 'Ящики яблок и груш',
+      sender: 'Виктор Вячеславович',
+      ini: 'ВВ', bg: '#744210',
+      askText: 'Соседи, доброго вечера! Если у кого есть яблоки и груши в большом кол-ве — маякните, можно с самосбором)) Заберу с 4-й линии!',
+      doneText: 'Вот это урожай!! Спасибо, сосед — варенья и сидра теперь до зимы хватит!',
+      pickX: 500, pickY: 1495, pickPrompt: '[E] Собрать ящики яблок/груш на Уч. 13',
+      dropX: 781, dropY: 1170, dropPrompt: '[E] Отдать яблоки Виктору Вячеславовичу (+230 ₽)',
+      reward: 230
+    },
+    {
+      id: 'hose',
+      itemName: 'Бензиновый шланг 15–20 см',
+      sender: 'Сергей Богданов',
+      ini: 'СБ', bg: '#9c4221',
+      askText: 'Соседи, добрый день! Может у кого есть шланг бензиновый 15-20 см (диаметр 1 см) для газонокосилки? Мой потрескался в хлам!',
+      doneText: 'Выручил на все сто! Поставил шланг, «Патриот» снова заурчал с пол-оборота!',
+      pickX: 525, pickY: 720, pickPrompt: '[E] Взять кусок шланга в мастерской Кеши (Уч. 18)',
+      dropX: 805, dropY: 720, dropPrompt: '[E] Занести бензошланг Сергею на 3-ю линию (+210 ₽)',
+      reward: 210
+    },
+    {
+      id: 'banya_tank',
+      itemName: 'Запаянный бак бани 80 л',
+      sender: 'Эдуард Ахматов',
+      ini: 'ЭА', bg: '#5a67d8',
+      askText: 'Всем добра! Подскажите, кто запаяет/залудит бак для бани 80 л? На 6-й линии магазинная версия потекла!',
+      doneText: 'Шов как заводской! Вечером заходите в баньку на 6-й линии, с меня веник!',
+      pickX: 525, pickY: 720, pickPrompt: '[E] Запаять бак 80 л сваркой у Кеши (Уч. 18)',
+      dropX: 1645, dropY: 720, dropPrompt: '[E] Доставить бак 80 л на 6-ю линию (+250 ₽)',
+      reward: 250
+    },
+    {
+      id: 'gutter',
+      itemName: 'Водосток Grand Line 1,5 м',
+      sender: 'Дмитрий и Виктор',
+      ini: 'ДМ', bg: '#4a5568',
+      askText: 'Остался обрезок трубы Grand Line 50 см у Правления, а Виктору нужен коричневый жёлоб метра полтора — кто подвезёт?',
+      doneText: 'Идеально состыковалось! Цвет даже коричневый в тему, выручили по-соседски!',
+      pickX: 781, pickY: 1170, pickPrompt: '[E] Забрать жёлоб Grand Line у Магазина',
+      dropX: 1085, dropY: 720, dropPrompt: '[E] Привезти водосток на 4-ю линию (+220 ₽)',
+      reward: 220
+    },
+    {
+      id: 'strawberry',
+      itemName: 'Усы клубники (8 шт.)',
+      sender: 'Сергей Сосед 486',
+      ini: 'С4', bg: '#319795',
+      askText: 'Добрый вечер! Может у кого есть усы клубники — нужно ровно 8 шт. к 18:40, пока въезжаю в ворота!',
+      doneText: 'Отличные розеточки! Клубничная плантация на 486-м спасена, спасибо!',
+      pickX: 500, pickY: 1495, pickPrompt: '[E] Накопать 8 усов клубники на Уч. 13',
+      dropX: 1085, dropY: 720, dropPrompt: '[E] Передать усы клубники Сергею 486 (+190 ₽)',
+      reward: 190
+    },
+    {
+      id: 'peat',
+      itemName: 'Биг-бэг торфа из Форносово',
+      sender: 'Алла',
+      ini: 'АЛ', bg: '#38a169',
+      askText: 'Соседи, где в Форносово взять торф в больших мешках? Нам биг-бэг на грядки у КПП надо подбросить!',
+      doneText: 'Вот это доставка! Прям с Форносовской базы к грядкам — огромный плюс к карме!',
+      pickX: 1200, pickY: 1760, pickPrompt: '[E] Забрать биг-бэг торфа с доставки у КПП А-120',
+      dropX: 728, dropY: 945, dropPrompt: '[E] Завезти торф на Уч. 22 к Алле (+240 ₽)',
+      reward: 240
+    }
+  ];
+
   // ==================== РЕСУРСЫ ИЗОБРАЖЕНИЙ ====================
   const imgs = {};
   function loadImg(key, src) {
@@ -290,6 +401,7 @@
     battery: 100,
     rep: 15,
     vehicleIdx: 0,
+    ownedVehicles: [true, false, false],
     upgrades: {
       cleared: false,
       clearedSteps: 0,
@@ -303,11 +415,20 @@
       well: false,
       banya: false
     },
+    tools: {
+      trimmer: false,
+      powerbank: false,
+      drainage: false,
+      rdcfarm: false
+    },
     blackout: false,
     manualNight: false,
     flashlightOn: true,
     lettersFound: { r: false, o: false, springKey: false },
     bestiary: { chernyi: false, chudishe: false },
+    story: { blackDachnik: 0, vinokurka: 0 },
+    stats: { ordersDone: 0, floodsCleared: 0, petsSaved: 0, firesPutOut: 0, dpsChecked: 0 },
+    activeOrder: null,
     snappedPhotos: 0
   };
 
@@ -349,7 +470,11 @@
     heli: null,         // пролетающий вертолёт Василия
     crates: [],         // парашютные ящики
     fires: [],          // искры сухой травы / бочки
-    cats: [],           // сбежавшие коты Бабы Зины
+    cats: [],           // сбежавшие коты Бабы Зины и котик у ПУХТО
+    dog: null,          // большая чёрная собака без фосфора на центральной линии
+    floods: [],         // потоп на Средней дороге (перепуск воды!)
+    traffic: [],        // гражданский трафик на бетонке А-120
+    dpsPost: null,      // патруль ДПС Форносово / у тюрьмы на А-120
     drone: null,        // дрон Росреестра
     monster: null,      // Чёрный дачник или Чудище Винокурки
     floatTexts: [],
@@ -609,15 +734,61 @@
         urgent: true
       });
     }
+    for (let i = 0; i < entities.floods.length; i++) {
+      const fl = entities.floods[i];
+      goals.push({
+        id: 'flood_' + i,
+        icon: '🌊',
+        label: 'Перепуск воды на Средней дороге',
+        x: fl.x,
+        y: fl.y,
+        followRef: fl,
+        urgent: true
+      });
+    }
+    if (entities.dog) {
+      goals.push({
+        id: 'dog',
+        icon: '🐕',
+        label: 'Большая чёрная собака-потеряшка',
+        x: entities.dog.x,
+        y: entities.dog.y,
+        followRef: entities.dog,
+        urgent: false
+      });
+    }
     for (let i = 0; i < entities.cats.length; i++) {
       const c = entities.cats[i];
       goals.push({
         id: 'cat_' + i,
         icon: '🐈',
-        label: 'Кот Бабы Зины',
+        label: c.label || 'Кот Бабы Зины',
         x: c.x,
         y: c.y,
         followRef: c,
+        urgent: false
+      });
+    }
+    if (state.activeOrder) {
+      const ord = state.activeOrder;
+      goals.push({
+        id: 'order',
+        icon: ord.picked ? '📬' : '🧺',
+        label: ord.picked ? `Отнести: ${ord.itemName}` : `Забрать: ${ord.itemName}`,
+        x: ord.picked ? ord.dropX : ord.pickX,
+        y: ord.picked ? ord.dropY : ord.pickY,
+        followRef: null,
+        urgent: false
+      });
+    }
+    if (entities.dpsPost) {
+      goals.push({
+        id: 'dps',
+        icon: '🚓',
+        label: 'Пост ДПС у Форносово (А-120)',
+        x: entities.dpsPost.x,
+        y: entities.dpsPost.y,
+        followRef: entities.dpsPost,
         urgent: false
       });
     }
@@ -672,6 +843,26 @@
         followRef: null,
         urgent: false
       });
+    } else if (state.story.blackDachnik >= 3 && state.story.blackDachnik < 4) {
+      goals.push({
+        id: 'story_8line',
+        icon: '💡',
+        label: 'Включить свет 8-й линии (финал Уч. № 0)',
+        x: 2320,
+        y: 860,
+        followRef: null,
+        urgent: false
+      });
+    } else if (state.lettersFound.r && state.lettersFound.o && state.story.vinokurka >= 3 && state.story.vinokurka < 4) {
+      goals.push({
+        id: 'story_dam',
+        icon: '🏆',
+        label: 'Закрепить вывеску СНТ у плотины (финал)',
+        x: 2290,
+        y: 310,
+        followRef: null,
+        urgent: false
+      });
     }
     return goals;
   }
@@ -681,6 +872,9 @@
     return entities.fires.includes(ref) ||
       entities.crates.includes(ref) ||
       entities.cats.includes(ref) ||
+      entities.floods.includes(ref) ||
+      entities.dog === ref ||
+      entities.dpsPost === ref ||
       entities.monster === ref;
   }
 
@@ -782,11 +976,24 @@
     addChatMessage({
       charId: 'kolya',
       sender: CAST.kolya.name,
-      text: reason || 'Упс... На ТП-63 опять выбило фазу! Пойду проверю, у меня просто... чайник грелся...',
+      text: reason || 'Упс... На ТП-1372/ТП-63 опять выбило фазу! Пойду проверю, у меня просто... чайник грелся...',
       target: { x: 1341, y: 1455, label: 'Блэкаут: рубильник ТП-63!', tagLabel: '⚡ К трансформатору ТП-63', icon: '⚡', urgent: true },
       type: 'alert',
       specialFrame: 2
     });
+    // Живая перекличка по линиям из реального чата!
+    setTimeout(() => {
+      if (!state.blackout) return;
+      addChatMessage({ ini: 'ЭА', bg: '#5a67d8', sender: 'Эдуард Ахматов', text: 'На 6 линии свет пропал. Кто в курсе? Заявку в Электру подавали?' });
+    }, 1100);
+    setTimeout(() => {
+      if (!state.blackout) return;
+      addChatMessage({ ini: 'КФ', bg: '#2b6cb0', sender: 'Кофаль', text: 'На 5 и 4 есть 1 фаза, 8 линия — ждём 10 минут, потом звоним диспетчеру!' });
+    }, 2300);
+    setTimeout(() => {
+      if (!state.blackout) return;
+      addChatMessage({ ini: 'ВВ', bg: '#744210', sender: 'Виктор Вячеславович', text: 'Соседи, скидывайте номер диспетчера вместе с смс о свете — коллективный звонок быстрее сработает!' });
+    }, 3500);
     spawnNightLegend();
   }
 
@@ -800,9 +1007,10 @@
       state.zen = Math.min(100, state.zen + 10);
       floatText(player.x, player.y - 24, '+140 ₽ Свет в СНТ!', '#68d391');
       addChatMessage({
-        charId: 'vitalich',
-        sender: CAST.vitalich.name,
-        text: 'Молодец, сосед с 13-го! Рубильник на ТП-63 поднят, свет по линиям пошёл!',
+        ini: 'С4',
+        bg: '#319795',
+        sender: 'Сергей Сосед 486',
+        text: 'Ура!! ТП починили! Сейчас 226 Вт по всем фазам, вечером нас ждёт сюрприз! ⚡',
         specialFrame: 4
       });
       AudioFX.playCoin();
@@ -815,6 +1023,212 @@
       focusNextGoal(true);
     }
     saveGame();
+  }
+
+  const TRAFFIC_TYPES = [
+    { key: 'car_taxi', label: 'Такси (Форносово)', w: 68, h: 38, speed: 155 },
+    { key: 'car_lada', label: 'Жигули (дачник)', w: 68, h: 36, speed: 132 },
+    { key: 'car_gazelle', label: 'Газель (доставка)', w: 74, h: 40, speed: 118 },
+    { key: 'car_red', label: 'Хэтчбек', w: 66, h: 36, speed: 148 }
+  ];
+
+  function initTraffic() {
+    if (entities.traffic.length > 0) return;
+    const specs = [
+      { lane: 0, x: 320, type: 0 },
+      { lane: 0, x: 1150, type: 2 },
+      { lane: 0, x: 2060, type: 3 },
+      { lane: 1, x: 560, type: 1 },
+      { lane: 1, x: 1620, type: 0 },
+      { lane: 1, x: 2440, type: 2 }
+    ];
+    for (let i = 0; i < specs.length; i++) {
+      const sp = specs[i];
+      const t = TRAFFIC_TYPES[sp.type];
+      const dir = sp.lane === 0 ? -1 : 1; // верхняя полоса <- (налево), нижняя -> (направо)
+      const laneY = sp.lane === 0 ? 1864 : 1956;
+      entities.traffic.push({
+        key: t.key,
+        x: sp.x,
+        y: laneY,
+        laneY,
+        dir,
+        angle: dir > 0 ? 0 : Math.PI,
+        baseSpeed: t.speed,
+        speed: t.speed,
+        w: t.w,
+        h: t.h,
+        isDps: false
+      });
+    }
+  }
+
+  function updateTraffic(dt) {
+    if (!entities.traffic.length) initTraffic();
+    for (let i = 0; i < entities.traffic.length; i++) {
+      const c = entities.traffic[i];
+      let targetSpd = c.baseSpeed;
+
+      // Притормаживаем перед впередиидущей машиной в своей полосе
+      for (let j = 0; j < entities.traffic.length; j++) {
+        if (i === j) continue;
+        const o = entities.traffic[j];
+        if (Math.abs(o.laneY - c.laneY) > 20) continue;
+        const ahead = (o.x - c.x) * c.dir;
+        if (ahead > 0 && ahead < 130) {
+          targetSpd = Math.min(targetSpd, Math.max(0, o.speed * 0.85));
+        }
+      }
+
+      // Притормаживаем перед игроком на полосе
+      if (Math.abs(player.y - c.laneY) < 36) {
+        const aheadP = (player.x - c.x) * c.dir;
+        if (aheadP > 0 && aheadP < 120) {
+          targetSpd = 0;
+        }
+      }
+
+      c.speed += (targetSpd - c.speed) * Math.min(1, dt * 6);
+      c.x += c.dir * c.speed * dt;
+      if (c.dir > 0 && c.x > WorldMod.W + 140) c.x = -140;
+      if (c.dir < 0 && c.x < -140) c.x = WorldMod.W + 140;
+    }
+
+    // Стоящий пост ДПС
+    if (entities.dpsPost) {
+      entities.dpsPost.ttl -= dt;
+      if (entities.dpsPost.ttl <= 0) {
+        entities.dpsPost = null;
+      }
+    }
+  }
+
+  function spawnDpsRaid() {
+    if (entities.dpsPost) return;
+    const spots = [
+      { x: 1440, y: 1842, label: 'ДПС Форносово · поворот к А-120', msg1: 'ДПС Форносово! На А-120 тормозят всех подряд — пристёгиваемся и включаем свет!', who1: 'Николай Спил Деревьев', ini1: 'НС', bg1: '#276749' },
+      { x: 940, y: 1842, label: 'У тюрьмы ДПС 🚓 (трасса А-120)', msg1: 'У тюрьмы дпс 🚓 Стоят на обочине у поворота!', who1: 'Сергей', ini1: 'СР', bg1: '#1e4e8c' }
+    ];
+    const sp = spots[Math.floor(Math.random() * spots.length)];
+    entities.dpsPost = {
+      x: sp.x,
+      y: sp.y,
+      r: 28,
+      checked: false,
+      label: sp.label,
+      ttl: 44
+    };
+    addChatMessage({
+      ini: sp.ini1,
+      bg: sp.bg1,
+      sender: sp.who1,
+      text: sp.msg1,
+      target: { x: sp.x, y: sp.y, label: sp.label, tagLabel: '🚓 Пост ДПС на трассе', icon: '🚓', followRef: entities.dpsPost, urgent: false },
+      type: 'alert'
+    });
+    if (!entities.traffic.some(t => t.isDps)) {
+      entities.traffic.push({
+        key: 'car_dps',
+        x: -120,
+        y: 1956,
+        laneY: 1956,
+        dir: 1,
+        angle: 0,
+        baseSpeed: 165,
+        speed: 165,
+        w: 72,
+        h: 34,
+        isDps: true
+      });
+    }
+  }
+
+  function spawnFlood() {
+    if (entities.floods.length >= 1) return;
+    const fObj = { x: 1480, y: 1040, r: 46, label: 'Средняя дорога (затопление)' };
+    entities.floods.push(fObj);
+    setPing(fObj.x, fObj.y, 'Перепуск воды на Средней дороге', 95, '🌊', fObj, true);
+    addChatMessage({
+      ini: 'ИВ',
+      bg: '#2f855a',
+      sender: 'Иван · Правление',
+      text: 'По затоплению: Средняя дорога срабатывает как дамба — нет водоотведения через неё! Срочно нужен перепуск воды на 5-й/средней!',
+      target: { x: fObj.x, y: fObj.y, label: 'Перепуск воды (Средняя дорога)', tagLabel: '🌊 К затору на Средней', icon: '🌊', followRef: fObj, urgent: true },
+      type: 'alert'
+    });
+  }
+
+  function spawnDog() {
+    if (entities.dog) return;
+    const p = WorldMod.findSafePoint(1160, 1040, 16);
+    entities.dog = { x: p.x, y: p.y, r: 16, vx: 42, vy: 10 };
+    if (!pingTarget || !pingTarget.urgent) {
+      setPing(p.x, p.y, 'Чёрная собака на Центральной', 85, '🐕', entities.dog, false);
+    }
+    addChatMessage({
+      ini: 'ВБ',
+      bg: '#b83280',
+      sender: 'Вика Белоколенко',
+      text: 'Добрый день! По центральной линии бегает собака чёрная большая с коротким хвостиком, похожа на дога. Наверное чья-то потеряшка!',
+      target: { x: p.x, y: p.y, label: 'Большая чёрная собака', tagLabel: '🐕 Найти потеряшку', icon: '🐕', followRef: entities.dog, urgent: false }
+    });
+    setTimeout(() => {
+      addChatMessage({
+        charId: 'andrey',
+        sender: CAST.andrey.name,
+        text: 'Если морда фосфором не намазана, то ничего страшного 😂 Заодно глянь ошейник — вдруг со старого Участка № 0!',
+        specialFrame: 5
+      });
+    }, 1150);
+  }
+
+  function spawnTrashCat() {
+    if (entities.cats.length >= 2) return;
+    const p = WorldMod.findSafePoint(1622, 1525, 14);
+    const catObj = { x: p.x, y: p.y, r: 14, vx: -34, vy: 22, label: 'Рыжий котик у ПУХТО' };
+    entities.cats.push(catObj);
+    AudioFX.playMeow();
+    if (!pingTarget || !pingTarget.urgent) {
+      setPing(catObj.x, catObj.y, 'Рыжий котик у помойки (ПУХТО)', 75, '🐈', catObj, false);
+    }
+    addChatMessage({
+      ini: 'ЛР',
+      bg: '#d69e2e',
+      sender: 'Люся Родничок',
+      text: 'Здравствуйте! Видела рыжего котика у помойки (ПУХТО), никто не терял? Сидит у контейнеров, мурлычет!',
+      target: { x: catObj.x, y: catObj.y, label: 'Рыжий котик у ПУХТО', tagLabel: '🐈 К контейнерам ПУХТО', icon: '🐈', followRef: catObj, urgent: false }
+    });
+  }
+
+  function spawnNeighborOrder() {
+    if (state.activeOrder) return;
+    const tmpl = NEIGHBOR_ORDERS[Math.floor(Math.random() * NEIGHBOR_ORDERS.length)];
+    state.activeOrder = {
+      id: tmpl.id,
+      itemName: tmpl.itemName,
+      sender: tmpl.sender,
+      ini: tmpl.ini,
+      bg: tmpl.bg,
+      doneText: tmpl.doneText,
+      pickX: tmpl.pickX,
+      pickY: tmpl.pickY,
+      pickPrompt: tmpl.pickPrompt,
+      dropX: tmpl.dropX,
+      dropY: tmpl.dropY,
+      dropPrompt: tmpl.dropPrompt,
+      reward: tmpl.reward,
+      picked: false
+    };
+    if (!pingTarget || !pingTarget.urgent) {
+      setPing(tmpl.pickX, tmpl.pickY, `Забрать: ${tmpl.itemName}`, 95, '🧺', null, false);
+    }
+    addChatMessage({
+      ini: tmpl.ini,
+      bg: tmpl.bg,
+      sender: tmpl.sender,
+      text: tmpl.askText,
+      target: { x: tmpl.pickX, y: tmpl.pickY, label: `Забрать: ${tmpl.itemName}`, tagLabel: `🧺 Помочь (${tmpl.itemName})`, icon: '🧺', urgent: false }
+    });
   }
 
   function spawnNightLegend() {
@@ -947,13 +1361,18 @@
   function triggerRandomChatOrEvent() {
     const night = isNightMode();
     if (night) {
-      if (!entities.monster && Math.random() < 0.72) {
+      if (!entities.monster && Math.random() < 0.65) {
         spawnNightLegend();
         return;
       }
+      if (!entities.dog && state.story.blackDachnik >= 1 && state.story.blackDachnik < 2 && Math.random() < 0.75) {
+        spawnDog();
+        return;
+      }
       const nLines = [
-        { ini: 'ОТ', bg: '#285e61', sender: 'Оля «Тайга»', text: 'На 8-й линии кто-то зашуршал за сараем! Сфоткала — смотрите!', landmarkId: 'lane8', evidenceId: 'img_0214' },
+        { ini: 'ОТ', bg: '#285e61', sender: 'Оля «Тайга»', text: 'На 8-й линии кто-то зашуршал за сараем! Уличного света от средней к лесу нет, сфоткала — смотрите!', landmarkId: 'lane8', evidenceId: 'img_0214' },
         { ini: 'ОТ', bg: '#285e61', sender: 'Оля «Тайга»', text: 'Чья тачка валяется на 4-й в луже? Там следы С ЛАПОЙ В ПОЛКОЛЕСА!', landmarkId: 'kolya', evidenceId: 'img_0227', type: 'legend' },
+        { ini: 'КФ', bg: '#2b6cb0', sender: 'Кофаль', text: 'По 8 линии от средней дороги к лесу освещение пока отсутствует — в работе у Россетей. Будьте внимательны!' },
         { charId: 'vitalich', sender: CAST.vitalich.name, text: 'Без паники! Это не монстр, просто кто-то из должников свет с фонарём ворует!', specialFrame: 2 },
         { ini: 'РБ', bg: '#4c51bf', sender: 'Радист Борис', text: 'На частоте треск, как в 92-м. И экипаж ДПС стоит у колонии в Форносово!' }
       ];
@@ -961,24 +1380,33 @@
       return;
     }
 
-    // Дневные события и байки
+    // Дневные события и живой чат СНТ «Родничок»
     const r = Math.random();
-    if (r < 0.24) {
+    if (r < 0.16) {
       spawnHelicopter();
-    } else if (r < 0.44) {
+    } else if (r < 0.28) {
       spawnFire();
+    } else if (r < 0.40) {
+      if (Math.random() < 0.5) spawnCat();
+      else spawnTrashCat();
+    } else if (r < 0.52) {
+      spawnFlood();
     } else if (r < 0.64) {
-      spawnCat();
-    } else if (r < 0.80 && !activePoll) {
-      showPoll('Опрос правления: что чиним первым?', [
+      spawnDog();
+    } else if (r < 0.76) {
+      spawnDpsRaid();
+    } else if (r < 0.88 && !state.activeOrder) {
+      spawnNeighborOrder();
+    } else if (r < 0.93 && !activePoll) {
+      showPoll('Опрос правления и ревизионной комиссии:', [
         {
-          label: 'Скинуться по 100 ₽ на щебень (Почёт и +15% Дзен)',
+          label: 'Скинуться по 100 ₽ на щебень и перепуск воды (+Почёт, +15% Дзен)',
           onPick: () => {
             if (state.rubles >= 100) {
               state.rubles -= 100;
               state.rep += 12;
               state.zen = Math.min(100, state.zen + 15);
-              addChatMessage({ charId: 'buhgalter', sender: CAST.buhgalter.name, text: 'Спасибо, сосед! Смета сошлась до копеечки, пени списаны 😉', specialFrame: 5 });
+              addChatMessage({ charId: 'buhgalter', sender: CAST.buhgalter.name, text: 'Спасибо, сосед! Ревизионная комиссия проверила смету — всё до копеечки сходится 😉', specialFrame: 5 });
               setTimeout(() => addChatMessage({ charId: 'andrey', sender: CAST.andrey.name, text: 'Елена Сергеевна, я уже несу вам свежие розы с 6-й линии!! 🌹', specialFrame: 5 }), 1100);
             } else {
               addChatMessage({ charId: 'buhgalter', sender: CAST.buhgalter.name, text: 'А где квитанция?! Сначала заработайте 100 ₽ на урожае!', specialFrame: 2 });
@@ -986,9 +1414,9 @@
           }
         },
         {
-          label: 'Запустить кешину сварку бесплатно (-Дзен, +60 ₽ за металл)',
+          label: 'Починить сваркой у Кеши бесплатно (-Дзен, +70 ₽)',
           onPick: () => {
-            state.rubles += 60;
+            state.rubles += 70;
             state.zen = Math.max(10, state.zen - 8);
             AudioFX.playWeld();
             addChatMessage({ charId: 'kesha', sender: CAST.kesha.name, text: 'Прихватил на века! Дымит немного, но держится намертво!', specialFrame: 5 });
@@ -997,12 +1425,17 @@
       ]);
     } else {
       const chatter = [
+        { ini: 'КФ', bg: '#2b6cb0', sender: 'Кофаль', text: '✅ Информация от АО ВАД: основной проезд у трассы будет открыт с 6:00!', landmarkId: 'kpp' },
+        { ini: 'КФ', bg: '#2b6cb0', sender: 'Кофаль', text: '✅ Сегодня Россети планируют работы на ТП 1372/1373 с 10:00 до 17:00. Зарядите телефоны и повербанки!', landmarkId: 'tp63' },
+        { ini: 'КФ', bg: '#2b6cb0', sender: 'Кофаль', text: 'Пусть это событие принесёт индивидуальный эмоциональный оттенок зримого удовольствия, при приезде. ))' },
+        { ini: 'ИВ', bg: '#2f855a', sender: 'Иван · Правление', text: 'По вывозу мусора ПУХТО — оператором нарушен график, жалоба уже в правительстве ЛО!', landmarkId: 'puhto' },
+        { ini: 'С4', bg: '#319795', sender: 'Сергей Сосед 486', text: 'У меня бензокоса ПАТРИОТ уже 5 лет пашет, не нарадуюсь! Въезжать в СНТ буду в 18:40.' },
+        { ini: 'ЛР', bg: '#d69e2e', sender: 'Люся Родничок', text: 'Здравствуйте, подымлю немного мангалом на участке 244, спасибо за понимание! 🌿' },
+        { ini: 'ЛС', bg: '#805ad5', sender: 'Лариса', text: 'Соседи! Подскажите, кто знает, актуальное расписание электричек от Новолисино на завтрашнее утро?' },
+        { ini: 'ОЛ', bg: '#dd6b20', sender: 'Олеся', text: 'Скиньте пожалуйста номер такси до КПП «Родничок»! Застряла с пакетами рассады!' },
         { ini: 'ДС', bg: '#744210', sender: 'Дед Семён', text: '07:05 утра — отличное время покосить одуванчики бензотриммером! Вжжжжж!!', landmarkId: 'semyon' },
         { charId: 'dyadya_dima', sender: CAST.dyadya_dima.name, text: 'Старожилы говорят, буквы «Р» и «О» утащила нечисть за старую плотину на Винокурке...', landmarkId: 'dam', specialFrame: 5 },
-        { ini: 'ОП', bg: '#2b6cb0', sender: 'Охранник Петрович', text: 'У шлагбаума А-120 опять кто-то застрял без карты! И у тюрьмы в Форносово стоят ДПС!', landmarkId: 'kpp' },
-        { ini: 'ТК', bg: '#276749', sender: 'Водитель ПУХТО', text: 'Если к ПУХТО не уберут синюю «девятку» — мусор не вывезу до среды!', landmarkId: 'puhto' },
-        { ini: 'ТТ', bg: '#2f855a', sender: 'Тётя Таня', text: 'Свежие огурчики по 60 ₽! Кому занести на 13-й участок?', landmarkId: 'shop' },
-        { charId: 'kolya', sender: CAST.kolya.name, text: `Курс «РодниКоина» сейчас ${state.rdcRate} ₽ за 1 RDC! Кто закупается на ферме?`, specialFrame: 4 }
+        { charId: 'kolya', sender: CAST.kolya.name, text: `Курс «РодниКоина» сейчас ${state.rdcRate} ₽ за 1 RDC! Кто ставит риг в сарае?`, specialFrame: 4 }
       ];
       addChatMessage(chatter[Math.floor(Math.random() * chatter.length)]);
     }
@@ -1033,6 +1466,14 @@
       let mult = 1.0;
       if (g === 'grass') mult = 0.86;
       else if (g === 'ditch') mult = 0.62;
+      if (!state.tools.drainage) {
+        for (let i = 0; i < entities.floods.length; i++) {
+          if (Math.hypot(player.x - entities.floods[i].x, player.y - entities.floods[i].y) < 75) {
+            mult *= 0.48;
+            break;
+          }
+        }
+      }
       if (pal.mudFactor > 0.45 && g === 'road') mult *= veh.mudPenalty;
       if (pal.snowFactor > 0.5 && g !== 'asphalt') mult *= veh.snowPenalty;
 
@@ -1043,6 +1484,29 @@
     } else {
       player.speed = 0;
       AudioFX.updateEngine(0, state.vehicleIdx > 0);
+    }
+
+    // Лёгкое физическое отталкивание от машин на трассе А-120 и поста ДПС
+    for (let i = 0; i < entities.traffic.length; i++) {
+      const c = entities.traffic[i];
+      const hw = c.w * 0.48 + player.r;
+      const hh = c.h * 0.48 + player.r;
+      const dx = player.x - c.x;
+      const dy = player.y - c.y;
+      if (Math.abs(dx) < hw && Math.abs(dy) < hh) {
+        const py = dy >= 0 ? c.y + hh : c.y - hh;
+        if (!WorldMod.isBlocked(player.x, py, player.r)) player.y = py;
+      }
+    }
+    if (entities.dpsPost) {
+      const d = entities.dpsPost;
+      const dx = player.x - d.x, dy = player.y - d.y;
+      const dist = Math.hypot(dx, dy) || 1;
+      const minD = d.r + player.r;
+      if (dist < minD) {
+        const push = (minD - dist) + 1;
+        WorldMod.resolveMove(player, (dx / dist) * push, (dy / dist) * push);
+      }
     }
 
     // Плавная камера
@@ -1076,6 +1540,14 @@
         state.rubles += 60;
         floatText(player.x, player.y - 46, '+60 ₽ Фруктовый сад', '#f6c445');
       }
+      if (state.tools.drainage) {
+        state.rubles += 80;
+        floatText(player.x, player.y - 60, '+80 ₽ Насос и дренаж', '#63b3ed');
+      }
+      if (state.tools.rdcfarm) {
+        state.rdc += 3;
+        floatText(player.x, player.y - 74, '+3 RDC Ферма в сарае', '#90cdf4');
+      }
     }
 
     const night = isNightMode();
@@ -1083,7 +1555,8 @@
 
     // Батарея фонарика / Тепло зимой
     if (night && state.flashlightOn) {
-      const genSave = (state.upgrades.electric || state.upgrades.generator) ? 0.35 : 1.0;
+      let genSave = (state.upgrades.electric || state.upgrades.generator) ? 0.45 : 1.0;
+      if (state.tools.powerbank) genSave *= 0.45;
       state.battery = Math.max(5, state.battery - dt * 1.4 * genSave);
     } else {
       state.battery = Math.min(100, state.battery + dt * 4.2);
@@ -1102,12 +1575,24 @@
       state.heat = 100;
     }
 
-    // Шум от триммера Деда Семёна на 2-й линии днём
-    if (!night && state.season === 'summer') {
+    // Шум от триммера Деда Семёна на 2-й линии днём (бензокоса «Патриот» защищает Дзен!)
+    if (!night && state.season === 'summer' && !state.tools.trimmer) {
       const distSemyon = Math.hypot(player.x - 502, player.y - 910);
       if (distSemyon < 170) {
         state.zen = Math.max(15, state.zen - dt * 3.5);
       }
+    }
+
+    // Трафик на бетонке А-120 и пост ДПС
+    updateTraffic(dt);
+
+    // Собака-потеряшка на центральной линии
+    if (entities.dog) {
+      const d = entities.dog;
+      const ox = d.x, oy = d.y;
+      WorldMod.resolveMove(d, d.vx * dt, d.vy * dt);
+      if (Math.abs(d.x - ox) < 0.05 || d.x < 680 || d.x > 1920) d.vx *= -1;
+      if (Math.abs(d.y - oy) < 0.05 || d.y < 980 || d.y > 1100) d.vy *= -1;
     }
 
     // Урожай на Участке № 13
@@ -1191,11 +1676,12 @@
       triggerRandomChatOrEvent();
     }
 
-    // Курс RDC Коли
+    // Курс RDC Коли (ферма RDC в сарае поддерживает курс выше!)
     rateTimer -= dt;
     if (rateTimer <= 0) {
       rateTimer = 25;
-      state.rdcRate = Math.max(18, Math.min(82, state.rdcRate + Math.round((Math.random() - 0.48) * 16)));
+      const drift = state.tools.rdcfarm ? -0.35 : -0.48;
+      state.rdcRate = Math.max(18, Math.min(88, state.rdcRate + Math.round((Math.random() + drift) * 16)));
     }
 
     if (pingTarget) {
@@ -1259,33 +1745,64 @@
         return { id: 'fire', idx: i, label: '[E] Потушить огонь («Жгу бочку — контроль!»)' };
       }
     }
-    // 4. Кот Бабы Зины
-    for (let i = 0; i < entities.cats.length; i++) {
-      if (Math.hypot(player.x - entities.cats[i].x, player.y - entities.cats[i].y) < 75) {
-        return { id: 'cat', idx: i, label: '[E] Поймать кота Бабы Зины (+варенье и ₽)' };
+    // 4. Перепуск воды на Средней дороге (потоп)
+    for (let i = 0; i < entities.floods.length; i++) {
+      if (Math.hypot(player.x - entities.floods[i].x, player.y - entities.floods[i].y) < 92) {
+        return { id: 'flood', idx: i, label: '[E] Прочистить перепуск воды на Средней (+180 ₽)' };
       }
     }
-    // 5. Раскорчёвка Участка № 13 (первые 4 этапа расчистки бурьяна и пней!)
+    // 5. Потерявшаяся большая чёрная собака
+    if (entities.dog && Math.hypot(player.x - entities.dog.x, player.y - entities.dog.y) < 82) {
+      return { id: 'dog', label: '[E] Успокоить большую чёрную собаку (+140 ₽)' };
+    }
+    // 6. Кот Бабы Зины или рыжий котик у ПУХТО
+    for (let i = 0; i < entities.cats.length; i++) {
+      if (Math.hypot(player.x - entities.cats[i].x, player.y - entities.cats[i].y) < 75) {
+        return { id: 'cat', idx: i, label: `[E] Погладить и вернуть котика (+110 ₽)` };
+      }
+    }
+    // 7. Заказ взаимовыручки из дачного чата
+    if (state.activeOrder) {
+      const ord = state.activeOrder;
+      if (!ord.picked && Math.hypot(player.x - ord.pickX, player.y - ord.pickY) < 115) {
+        return { id: 'order_pick', label: ord.pickPrompt };
+      }
+      if (ord.picked && Math.hypot(player.x - ord.dropX, player.y - ord.dropY) < 115) {
+        return { id: 'order_drop', label: ord.dropPrompt };
+      }
+    }
+    // 8. Пост ДПС на трассе А-120
+    if (entities.dpsPost && !entities.dpsPost.checked && Math.hypot(player.x - entities.dpsPost.x, player.y - entities.dpsPost.y) < 96) {
+      return { id: 'dps_check', label: '[E] Показать документы экипажу ДПС (+50 ₽)' };
+    }
+    // 9. Раскорчёвка Участка № 13 (первые 4 этапа расчистки бурьяна и пней!)
     if (!state.upgrades.cleared && Math.hypot(player.x - 500, player.y - 1465) < 150) {
       const step = state.upgrades.clearedSteps || 0;
       return { id: 'clear_plot', label: `[E] Раскорчевать бурьян и пни (${step}/4) (+45 ₽)` };
     }
-    // 6. Баня на Участке № 13
+    // 10. Баня на Участке № 13
     if (state.upgrades.banya && (state.zen < 96 || state.heat < 96) && Math.hypot(player.x - 555, player.y - 1522) < 82) {
       return { id: 'banya_rest', label: '[E] Затопить баньку (100% Дзен и Тепло!)' };
     }
-    // 7. Урожай на Участке № 13 (когда есть грядки, сад или теплица)
+    // 11. Урожай на Участке № 13 (когда есть грядки, сад или теплица)
     if (harvestReady && (state.upgrades.beds || state.upgrades.orchard || state.upgrades.greenhouse) && Math.hypot(player.x - 500, player.y - 1495) < 155) {
       return { id: 'harvest', label: '[E] Собрать свежий урожай (+₽)' };
     }
-    // 8. Старый Родник / Плотина (поиск букв «Р» и «О»)
+    // 12. Финал Чёрного Дачника: включение освещения 8-й линии у леса
+    if (state.story.blackDachnik >= 3 && state.story.blackDachnik < 4 && Math.hypot(player.x - 2320, player.y - 860) < 115) {
+      return { id: 'story_8line', label: '[E] Включить свет 8-й линии и закрепить табличку Уч. 0 (+400 ₽)' };
+    }
+    // 13. Старый Родник / Плотина (поиск букв «Р» и «О» + финал Чудища Винокурки)
     if (!state.lettersFound.o && Math.hypot(player.x - 2290, player.y - 310) < 95) {
       return { id: 'letter_o', label: '[E] Обыскать кладку плотины Винокурки' };
+    }
+    if (state.lettersFound.o && state.lettersFound.r && state.story.vinokurka >= 3 && state.story.vinokurka < 4 && Math.hypot(player.x - 2290, player.y - 310) < 105) {
+      return { id: 'story_dam', label: '[E] Забрать тайник плотины и закрепить вывеску СНТ (+500 ₽)' };
     }
     if (!state.lettersFound.r && Math.hypot(player.x - 500, player.y - 260) < 95) {
       return { id: 'letter_r', label: '[E] Осмотреть старый Родник (Уч. № 0)' };
     }
-    // 9. Правление / Магазин
+    // 14. Правление / Магазин
     if (Math.hypot(player.x - 1061, player.y - 1170) < 115 || Math.hypot(player.x - 781, player.y - 1170) < 115) {
       return { id: 'shop', label: '[E] Открыть Магазин и обустройство Участка (B)' };
     }
@@ -1332,30 +1849,90 @@
       const f = entities.fires.splice(act.idx, 1)[0];
       state.rubles += 160;
       state.rep += 10;
+      state.stats.firesPutOut = (state.stats.firesPutOut || 0) + 1;
       AudioFX.playWater();
       floatText(player.x, player.y - 24, '+160 ₽ Пожар потушен!', '#68d391');
       addChatMessage({ charId: 'yura', sender: CAST.yura.name, text: 'Отлично сработано! Настоящий контроль, зачёт по пожарной!', specialFrame: 4 });
       if (pingTarget && pingTarget.followRef === f) { pingTarget = null; focusNextGoal(true); }
+    } else if (act.id === 'flood') {
+      const fl = entities.floods.splice(act.idx, 1)[0];
+      state.rubles += 180;
+      state.rep += 12;
+      state.stats.floodsCleared = (state.stats.floodsCleared || 0) + 1;
+      if (state.story.vinokurka < 2) state.story.vinokurka = 2;
+      AudioFX.playWater();
+      floatText(player.x, player.y - 24, '+180 ₽ Перепуск воды открыт!', '#63b3ed');
+      addChatMessage({ ini: 'ИВ', bg: '#2f855a', sender: 'Иван · Правление', text: 'Вода пошла через Среднюю линию, труба свободна! Огромное спасибо, сосед! 🌊' });
+      if (pingTarget && pingTarget.followRef === fl) { pingTarget = null; focusNextGoal(true); }
+    } else if (act.id === 'dog') {
+      const dog = entities.dog;
+      entities.dog = null;
+      state.rubles += 140;
+      state.zen = Math.min(100, state.zen + 15);
+      state.rep += 10;
+      state.stats.petsSaved = (state.stats.petsSaved || 0) + 1;
+      if (state.story.blackDachnik < 2) state.story.blackDachnik = 2;
+      AudioFX.playCoin();
+      floatText(player.x, player.y - 24, '+140 ₽ Пёс спасён! Бирка «Уч. 0»', '#f6c445');
+      addChatMessage({ ini: 'ВБ', bg: '#b83280', sender: 'Вика Белоколенко', text: 'Собака нашлась, хозяин счастлив! А на ошейнике у него была старая бирка «Участок № 0 · 1992» — проверь Родник за 1-й линией!' });
+      if (pingTarget && pingTarget.followRef === dog) { pingTarget = null; focusNextGoal(true); }
     } else if (act.id === 'cat') {
       const cat = entities.cats.splice(act.idx, 1)[0];
       state.rubles += 110;
       state.zen = Math.min(100, state.zen + 20);
+      state.stats.petsSaved = (state.stats.petsSaved || 0) + 1;
       AudioFX.playMeow();
       floatText(player.x, player.y - 24, '+110 ₽ +20% Дзен!', '#f6ad55');
-      addChatMessage({ charId: 'baba_zina', sender: CAST.baba_zina.name, text: 'Дай бог здоровья, милок! Вот тебе баночка малинового варенья!', specialFrame: 5 });
+      if (cat.label && cat.label.indexOf('ПУХТО') >= 0) {
+        addChatMessage({ ini: 'ЛР', bg: '#d69e2e', sender: 'Люся Родничок', text: 'Рыжика у помойки подобрали и отогрели! Спасибо вам, добрые соседи! 🧡' });
+      } else {
+        addChatMessage({ charId: 'baba_zina', sender: CAST.baba_zina.name, text: 'Дай бог здоровья, милок! Вот тебе баночка малинового варенья!', specialFrame: 5 });
+      }
       if (pingTarget && pingTarget.followRef === cat) { pingTarget = null; focusNextGoal(true); }
+    } else if (act.id === 'order_pick') {
+      state.activeOrder.picked = true;
+      AudioFX.playCoin();
+      floatText(player.x, player.y - 24, `🧺 Взято: ${state.activeOrder.itemName}`, '#ffe28a');
+      setPing(state.activeOrder.dropX, state.activeOrder.dropY, `Отнести: ${state.activeOrder.itemName}`, 95, '📬', null, false);
+    } else if (act.id === 'order_drop') {
+      const ord = state.activeOrder;
+      state.activeOrder = null;
+      state.rubles += ord.reward;
+      state.rep += 12;
+      state.zen = Math.min(100, state.zen + 8);
+      state.stats.ordersDone = (state.stats.ordersDone || 0) + 1;
+      AudioFX.playCoin();
+      floatText(player.x, player.y - 24, `+${ord.reward} ₽ Помощь соседу!`, '#68d391');
+      addChatMessage({ ini: ord.ini, bg: ord.bg, sender: ord.sender, text: ord.doneText });
+      pingTarget = null;
+      focusNextGoal(true);
+    } else if (act.id === 'dps_check') {
+      entities.dpsPost.checked = true;
+      state.stats.dpsChecked = (state.stats.dpsChecked || 0) + 1;
+      if (isNightMode() && !state.flashlightOn) {
+        state.zen = Math.max(10, state.zen - 10);
+        floatText(player.x, player.y - 24, '🚓 ДПС: Включите фары/фонарик!', '#fc8181');
+      } else {
+        state.rubles += 50;
+        state.rep += 5;
+        AudioFX.playCoin();
+        floatText(player.x, player.y - 24, '+50 ₽ Документы в порядке!', '#63b3ed');
+        addChatMessage({ ini: 'СР', bg: '#1e4e8c', sender: 'Сергей', text: 'Инспектор похвалил за фары и порядок на А-120 — СНТ «Родничок» держит марку! 🚓' });
+      }
+      if (pingTarget && pingTarget.followRef === entities.dpsPost) { pingTarget = null; focusNextGoal(true); }
     } else if (act.id === 'clear_plot') {
-      const nextStep = Math.min(4, (state.upgrades.clearedSteps || 0) + 1);
+      const inc = state.tools.trimmer ? 2 : 1;
+      const nextStep = Math.min(4, (state.upgrades.clearedSteps || 0) + inc);
       state.upgrades.clearedSteps = nextStep;
       const clumpCoords = [[460, 1410], [550, 1412], [458, 1506], [552, 1506]];
       const cc = clumpCoords[nextStep - 1] || [player.x, player.y];
       spawnClearingBurst(cc[0], cc[1]);
-      state.rubles += 45;
-      state.rep += 8;
+      state.rubles += 45 * inc;
+      state.rep += 8 * inc;
       AudioFX.playWeld();
       if (nextStep >= 4) {
         state.upgrades.cleared = true;
-        floatText(player.x, player.y - 26, '🌱 Участок расчищен! +45 ₽', '#68d391');
+        floatText(player.x, player.y - 26, '🌱 Участок расчищен!', '#68d391');
         addChatMessage({
           charId: 'kesha',
           sender: CAST.kesha.name,
@@ -1364,7 +1941,7 @@
         });
         focusNextGoal(true);
       } else {
-        floatText(cc[0], cc[1] - 18, `🪓 Раскорчёвка ${nextStep}/4 (+45 ₽)`, '#ffe28a');
+        floatText(cc[0], cc[1] - 18, `🪓 Раскорчёвка ${nextStep}/4 (+${45 * inc} ₽)`, '#ffe28a');
       }
       WorldMod.invalidate();
     } else if (act.id === 'banya_rest') {
@@ -1379,25 +1956,50 @@
         (state.upgrades.beds ? 140 : 60) +
         (state.upgrades.orchard ? 90 : 0) +
         (state.upgrades.greenhouse ? 180 : 0) +
-        (state.upgrades.well ? 50 : 0);
+        (state.upgrades.well ? 50 : 0) +
+        (state.tools.trimmer ? 40 : 0) +
+        (state.tools.drainage ? 60 : 0);
       state.rubles += bonus;
       state.zen = Math.min(100, state.zen + 12);
       AudioFX.playCoin();
       floatText(player.x, player.y - 24, `+${bonus} ₽ Урожай!`, '#68d391');
     } else if (act.id === 'letter_o') {
       state.lettersFound.o = true;
+      if (state.story.vinokurka < 3) state.story.vinokurka = 3;
       state.rubles += 250;
       AudioFX.playCoin();
-      floatText(player.x, player.y - 24, 'Найдена буква «О»!', '#f6c445');
-      addChatMessage({ charId: 'dyadya_dima', sender: CAST.dyadya_dima.name, text: 'У плотины нашёл отвалившуюся букву «О» от вывески!! Загляни к старому Роднику за 1-й линией!', landmarkId: 'spring0', specialFrame: 5 });
+      floatText(player.x, player.y - 24, 'Найдена буква «О» и ключ Гриши!', '#f6c445');
+      addChatMessage({ charId: 'dyadya_dima', sender: CAST.dyadya_dima.name, text: 'У плотины нашёл отвалившуюся букву «О» и ключ на 17 Гриши-Рыбака!! Загляни к старому Роднику за 1-й линией!', landmarkId: 'spring0', specialFrame: 5 });
     } else if (act.id === 'letter_r') {
       state.lettersFound.r = true;
       state.lettersFound.springKey = true;
+      if (state.story.blackDachnik < 3) state.story.blackDachnik = 3;
       state.rubles += 350;
       state.rep += 25;
       AudioFX.playCoin();
-      floatText(player.x, player.y - 24, 'Буква «Р» и Ключ Родника!', '#68d391');
-      addChatMessage({ charId: 'vitalich', sender: CAST.vitalich.name, text: 'НЕВЕРОЯТНО!! Вывеска «СНТ РОДНИЧОК» полностью спасена! СНТ голосует за вас на следующих выборах!!', specialFrame: 5 });
+      floatText(player.x, player.y - 24, 'Буква «Р» и Реестр Уч. № 0!', '#68d391');
+      addChatMessage({ charId: 'vitalich', sender: CAST.vitalich.name, text: 'НЕВЕРОЯТНО!! На Роднике найден старый реестр Участка № 0 и буква «Р»! Осталось включить свет на 8-й линии у леса!', landmarkId: 'lane8', specialFrame: 5 });
+      focusNextGoal(true);
+    } else if (act.id === 'story_8line') {
+      state.story.blackDachnik = 4;
+      state.rubles += 400;
+      state.rep += 40;
+      state.zen = 100;
+      AudioFX.playCoin();
+      floatText(player.x, player.y - 26, '💡 Глава 4/4: Свет 8-й линии включён! +400 ₽', '#8ce6b0');
+      addChatMessage({ ini: 'КФ', bg: '#2b6cb0', sender: 'Кофаль', text: '✅ УРА!! Уличное освещение по 8-й линии от средней дороги к лесу восстановлено! Табличка Уч. № 0 установлена — дух Чёрного дачника обрёл покой!' });
+      pingTarget = null;
+      focusNextGoal(true);
+    } else if (act.id === 'story_dam') {
+      state.story.vinokurka = 4;
+      state.rubles += 500;
+      state.rdc += 10;
+      state.rep += 40;
+      AudioFX.playCoin();
+      floatText(player.x, player.y - 26, '🏆 Глава 4/4: Вывеска спасена! +500 ₽ +10 RDC', '#ffe89e');
+      addChatMessage({ charId: 'vitalich', sender: CAST.vitalich.name, text: 'СНТ «РОДНИЧОК» сияет без сбоев, а за плотиной 1862 г. найден старый сундук мельника! Слава почётному дачнику с 13-го участка!!', specialFrame: 5 });
+      pingTarget = null;
+      focusNextGoal(true);
     } else if (act.id === 'shop') {
       openShop();
     }
@@ -1419,12 +2021,18 @@
         state.rdc += 6;
         state.rep += 15;
         state.bestiary[m.kind] = true;
+        if (m.kind === 'chernyi' && state.story.blackDachnik < 1) {
+          state.story.blackDachnik = 1;
+        }
+        if (m.kind === 'chudishe' && state.story.vinokurka < 1) {
+          state.story.vinokurka = 1;
+        }
         const mName = m.kind === 'chernyi' ? 'Чёрного дачника' : 'Чудища Винокурки';
         floatText(m.x, m.y - 28, `📷 ЧЁТКИЙ КАДР! +260 ₽`, '#ffe28a');
         addChatMessage({
           charId: m.kind === 'chernyi' ? 'chernyi' : 'chudishe',
           sender: m.kind === 'chernyi' ? 'КАДР ИЗ ЧАТА' : 'СРОЧНО В ЧАТ!',
-          text: `УЧАСТОК № 13 ТОЛЬКО ЧТО СНЯЛ ${mName.toUpperCase()} ВПЛОТНУЮ!! Бестиарий открыт!`,
+          text: `УЧАСТОК № 13 ТОЛЬКО ЧТО СНЯЛ ${mName.toUpperCase()} ВПЛОТНУЮ!! Расследование перешло на следующую главу!`,
           evidenceId: m.kind === 'chernyi' ? 'img_0214' : 'img_0219',
           specialFrame: 1
         });
@@ -1432,11 +2040,16 @@
           addChatMessage({
             charId: 'andrey',
             sender: CAST.andrey.name,
-            text: 'Шляпу снимаю, сосед! Я думал у меня белка, а оно реально там ходит!',
+            text: m.kind === 'chernyi'
+              ? 'Шляпу снимаю, сосед! Поищи теперь потерявшуюся чёрную собаку с биркой и загляни к Роднику на Уч. 0!'
+              : 'Вот это кадр!! Только Чудище ветками забило трубу под Средней дорогой — скоро затопит, проверь перепуск!',
             specialFrame: 4
           });
         }, 1200);
         entities.monster = null;
+        if (m.kind === 'chudishe' && entities.floods.length === 0) spawnFlood();
+        if (m.kind === 'chernyi' && !entities.dog) spawnDog();
+        updateHud();
         saveGame();
         return;
       }
@@ -1643,31 +2256,92 @@
       ctx.fillText('★', c.x, c.y + 4);
     });
 
-    // 6. Рыжие коты Бабы Зины с ушками и хвостом
-    entities.cats.forEach(c => {
-      const wag = Math.sin(elapsed * 10 + c.x) * 4;
-      ctx.strokeStyle = '#dd6b20';
-      ctx.lineWidth = 3;
+    // 5б. Затопленная Средняя дорога (перепуск воды!)
+    entities.floods.forEach(fl => {
+      ctx.fillStyle = 'rgba(34, 96, 134, 0.56)';
       ctx.beginPath();
-      ctx.moveTo(c.x - 6, c.y + 3);
-      ctx.quadraticCurveTo(c.x - 15, c.y - 4 + wag, c.x - 13, c.y - 10);
+      ctx.ellipse(fl.x, fl.y, 64 + Math.sin(elapsed * 2) * 4, 34 + Math.cos(elapsed * 2) * 3, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(138, 214, 245, 0.72)';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.ellipse(fl.x, fl.y, 44 + Math.sin(elapsed * 4) * 5, 22, 0, 0, Math.PI * 2);
       ctx.stroke();
-      ctx.fillStyle = '#ed8936';
-      ctx.beginPath();
-      ctx.ellipse(c.x, c.y + 2, 10, 7, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.beginPath();
-      ctx.arc(c.x + 6, c.y - 4, 6.5, 0, Math.PI * 2);
-      ctx.fill();
-      // Ушки
-      ctx.beginPath();
-      ctx.moveTo(c.x + 2, c.y - 9); ctx.lineTo(c.x + 4, c.y - 15); ctx.lineTo(c.x + 7, c.y - 9);
-      ctx.moveTo(c.x + 6, c.y - 9); ctx.lineTo(c.x + 10, c.y - 15); ctx.lineTo(c.x + 11, c.y - 8);
-      ctx.fill();
-      ctx.fillStyle = '#1a202c';
-      ctx.fillRect(c.x + 5, c.y - 5, 1.8, 1.8);
-      ctx.fillRect(c.x + 9, c.y - 5, 1.8, 1.8);
+      ctx.fillStyle = '#fff5cf';
+      ctx.font = 'bold 11px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('🌊 ЗАТОПЛЕНИЕ · [E] Перепуск', fl.x, fl.y - 38);
     });
+
+    // 5в. Гражданские машины трассы А-120 + Патруль ДПС (Форносово / у тюрьмы)
+    entities.traffic.forEach(car => {
+      ctx.fillStyle = 'rgba(0,0,0,0.28)';
+      ctx.beginPath();
+      ctx.ellipse(car.x + 2, car.y + 4, car.w * 0.44, car.h * 0.44, 0, 0, Math.PI * 2);
+      ctx.fill();
+      if (!WorldMod.drawVehicleSprite(ctx, car.key, car.x, car.y, car.w, car.h, car.angle, false)) {
+        ctx.fillStyle = car.isDps ? '#edf2f7' : '#3182ce';
+        ctx.fillRect(car.x - car.w / 2, car.y - car.h / 2, car.w, car.h);
+      }
+      if (car.isDps) {
+        const redOn = Math.floor(elapsed * 10) % 2 === 0;
+        ctx.fillStyle = redOn ? '#ff3b30' : '#007aff';
+        ctx.beginPath();
+        ctx.arc(car.x, car.y, 7, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    });
+
+    if (entities.dpsPost) {
+      const d = entities.dpsPost;
+      ctx.fillStyle = 'rgba(0,0,0,0.32)';
+      ctx.beginPath();
+      ctx.ellipse(d.x + 2, d.y + 5, 34, 15, 0, 0, Math.PI * 2);
+      ctx.fill();
+      if (!WorldMod.drawVehicleSprite(ctx, 'car_dps', d.x, d.y, 74, 34, 0, false)) {
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(d.x - 34, d.y - 16, 68, 32);
+      }
+      const redOn = Math.floor(elapsed * 11) % 2 === 0;
+      const gx = redOn ? (sp && sp.glowRed) : (sp && sp.glowBlue);
+      if (gx) ctx.drawImage(gx, d.x - 32, d.y - 32, 64, 64);
+      ctx.fillStyle = redOn ? '#ff3b30' : '#1e90ff';
+      ctx.beginPath();
+      ctx.arc(d.x, d.y, 5.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#ffe89e';
+      ctx.font = 'bold 11px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('🚓 Пост ДПС', d.x, d.y - 23);
+    }
+
+    // 6. Рыжие коты (Бабы Зины и ПУХТО) + Большая чёрная собака без фосфора
+    entities.cats.forEach(c => {
+      ctx.fillStyle = 'rgba(0,0,0,0.22)';
+      ctx.beginPath();
+      ctx.ellipse(c.x, c.y + 8, 12, 5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      if (!WorldMod.drawVehicleSprite(ctx, 'pet_cat', c.x, c.y, 40, 27, 0, c.vx < 0)) {
+        ctx.fillStyle = '#ed8936';
+        ctx.beginPath();
+        ctx.ellipse(c.x, c.y + 2, 10, 7, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    });
+
+    if (entities.dog) {
+      const dg = entities.dog;
+      ctx.fillStyle = 'rgba(0,0,0,0.26)';
+      ctx.beginPath();
+      ctx.ellipse(dg.x, dg.y + 9, 17, 7, 0, 0, Math.PI * 2);
+      ctx.fill();
+      if (!WorldMod.drawVehicleSprite(ctx, 'pet_dog', dg.x, dg.y, 48, 26, 0, dg.vx < 0)) {
+        ctx.fillStyle = '#1a202c';
+        ctx.beginPath();
+        ctx.ellipse(dg.x, dg.y, 14, 9, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
 
     // 7. Монстры / Легенды режима «...ДНИЧОК» (детализированные силуэты!)
     if (entities.monster) {
@@ -1721,36 +2395,29 @@
     // 8. Игрок и транспорт
     drawPlayerVehicle(ctx);
 
-    // 9. Пролетающий вертолёт Василия
+    // 9. Пролетающий вертолёт Василия (спрайт + вращающийся винт)
     if (entities.heli) {
       const h = entities.heli;
-      ctx.fillStyle = 'rgba(0,0,0,0.32)';
+      ctx.fillStyle = 'rgba(0,0,0,0.30)';
       ctx.beginPath();
-      ctx.ellipse(h.x + 28, h.y + 44, 34, 15, 0, 0, Math.PI * 2);
+      ctx.ellipse(h.x + 28, h.y + 44, 38, 16, 0, 0, Math.PI * 2);
       ctx.fill();
-      // Хвост
-      ctx.fillStyle = '#1e4e8c';
-      ctx.fillRect(h.x - 42, h.y - 4, 24, 8);
-      ctx.fillStyle = '#f6c445';
-      ctx.fillRect(h.x - 44, h.y - 8, 5, 16);
-      // Фюзеляж
-      ctx.fillStyle = '#2b6cb0';
-      ctx.beginPath();
-      ctx.ellipse(h.x, h.y, 24, 13, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = '#90cdf4';
-      ctx.beginPath();
-      ctx.ellipse(h.x + 10, h.y, 10, 8, 0, 0, Math.PI * 2);
-      ctx.fill();
-      // Вращающийся винт
-      ctx.strokeStyle = 'rgba(240, 248, 255, 0.85)';
+      if (!WorldMod.drawVehicleSprite(ctx, 'heli', h.x, h.y, 106, 38, 0, false)) {
+        ctx.fillStyle = '#2b6cb0';
+        ctx.beginPath();
+        ctx.ellipse(h.x, h.y, 24, 13, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      // Вращающийся винт поверх втулки
+      const hubX = h.x + 14;
+      const rot = elapsed * 28;
+      ctx.strokeStyle = 'rgba(240, 248, 255, 0.80)';
       ctx.lineWidth = 3;
-      const rot = elapsed * 26;
       ctx.beginPath();
-      ctx.moveTo(h.x + Math.cos(rot) * 38, h.y + Math.sin(rot) * 38);
-      ctx.lineTo(h.x - Math.cos(rot) * 38, h.y - Math.sin(rot) * 38);
-      ctx.moveTo(h.x + Math.cos(rot + Math.PI / 2) * 38, h.y + Math.sin(rot + Math.PI / 2) * 38);
-      ctx.lineTo(h.x - Math.cos(rot + Math.PI / 2) * 38, h.y - Math.sin(rot + Math.PI / 2) * 38);
+      ctx.moveTo(hubX + Math.cos(rot) * 44, h.y + Math.sin(rot) * 44);
+      ctx.lineTo(hubX - Math.cos(rot) * 44, h.y - Math.sin(rot) * 44);
+      ctx.moveTo(hubX + Math.cos(rot + Math.PI / 2) * 44, h.y + Math.sin(rot + Math.PI / 2) * 44);
+      ctx.lineTo(hubX - Math.cos(rot + Math.PI / 2) * 44, h.y - Math.sin(rot + Math.PI / 2) * 44);
       ctx.stroke();
     }
 
@@ -1956,101 +2623,43 @@
 
     c.rotate(player.angle);
     if (state.vehicleIdx === 0) {
-      // Садовая тачка впереди + дачник/дачница сзади
-      c.strokeStyle = '#6b4226';
-      c.lineWidth = 2.5;
-      c.beginPath();
-      c.moveTo(-2, -6); c.lineTo(10, -7);
-      c.moveTo(-2, 6); c.lineTo(10, 7);
-      c.stroke();
-      // Корыто тачки
-      c.fillStyle = '#38a169';
-      c.strokeStyle = '#1c4532';
-      c.lineWidth = 1.5;
-      c.fillRect(6, -8, 15, 16);
-      c.strokeRect(6, -8, 15, 16);
-      c.fillStyle = '#e53e3e';
-      c.beginPath();
-      c.arc(13, -2, 3, 0, Math.PI * 2);
-      c.arc(14, 3, 3, 0, Math.PI * 2);
-      c.fill();
-      // Колесо спереди
-      c.fillStyle = '#1a202c';
-      c.fillRect(20, -3, 5, 6);
-      // Дачник (плечи + голова + кепка/шляпа)
+      if (!WorldMod.drawVehicleSprite(c, 'veh_wheelbarrow', 11, 0, 38, 20, 0, false)) {
+        c.fillStyle = '#38a169';
+        c.fillRect(4, -8, 16, 16);
+      }
+      // Дачник/дачница за ручками тачки
       c.fillStyle = jacket;
       c.beginPath();
-      c.ellipse(-6 + step * 0.3, 0, 7, 10, 0, 0, Math.PI * 2);
+      c.ellipse(-8 + step * 0.3, 0, 7, 10, 0, 0, Math.PI * 2);
       c.fill();
       c.fillStyle = '#fbd38d';
       c.beginPath();
-      c.arc(-5, 0, 5.5, 0, Math.PI * 2);
+      c.arc(-7, 0, 5.5, 0, Math.PI * 2);
       c.fill();
       c.fillStyle = hatCol;
       c.beginPath();
-      c.arc(-5, 0, 5.6, -Math.PI * 0.7, Math.PI * 0.7);
+      c.arc(-7, 0, 5.6, -Math.PI * 0.7, Math.PI * 0.7);
       c.fill();
-      c.fillRect(-1, -4, 4, 8);
+      c.fillRect(-3, -4, 4, 8);
     } else if (state.vehicleIdx === 1) {
-      // Оранжевый мотоблок с колёсами и рулём
-      c.fillStyle = '#1a202c';
-      c.fillRect(4, -14, 11, 4);
-      c.fillRect(4, 10, 11, 4);
-      c.fillStyle = '#dd6b20';
-      c.strokeStyle = '#7b341e';
-      c.lineWidth = 1.8;
-      c.fillRect(-2, -10, 22, 20);
-      c.strokeRect(-2, -10, 22, 20);
-      c.fillStyle = '#e2e8f0';
-      c.fillRect(14, -5, 6, 10);
-      // Руль
-      c.strokeStyle = '#cbd5e0';
-      c.lineWidth = 2.5;
-      c.beginPath();
-      c.moveTo(2, 0); c.lineTo(-9, -8);
-      c.moveTo(2, 0); c.lineTo(-9, 8);
-      c.stroke();
-      // Герой
+      if (!WorldMod.drawVehicleSprite(c, 'veh_motoblock', 4, 0, 56, 22, 0, false)) {
+        c.fillStyle = '#dd6b20';
+        c.fillRect(-4, -10, 24, 20);
+      }
+      // Водитель верхом на сиденье/прицепе
       c.fillStyle = jacket;
       c.beginPath();
-      c.ellipse(-11, 0, 6.5, 9, 0, 0, Math.PI * 2);
+      c.ellipse(-12, 0, 6.5, 9, 0, 0, Math.PI * 2);
       c.fill();
       c.fillStyle = hatCol;
       c.beginPath();
-      c.arc(-10, 0, 5.5, 0, Math.PI * 2);
+      c.arc(-11, 0, 5.5, 0, Math.PI * 2);
       c.fill();
     } else {
-      // Лифтованная «Нива» с багажником на крыше, фарами и жёлтым отвалом!
-      c.fillStyle = '#edf2f7';
-      c.strokeStyle = '#2d3748';
-      c.lineWidth = 2;
-      c.fillRect(-22, -13, 40, 26);
-      c.strokeRect(-22, -13, 40, 26);
-      // Лобовое и заднее стёкла
-      c.fillStyle = '#2b6cb0';
-      c.fillRect(3, -10, 8, 20);
-      c.fillRect(-19, -10, 5, 20);
-      // Багажник и запаска
-      c.strokeStyle = '#4a5568';
-      c.lineWidth = 1.5;
-      c.strokeRect(-13, -9, 14, 18);
-      c.fillStyle = '#1a202c';
-      c.beginPath();
-      c.arc(-6, 0, 4.5, 0, Math.PI * 2);
-      c.fill();
-      // Жёлтый снегоотвал спереди
-      c.fillStyle = '#f6c445';
-      c.strokeStyle = '#975a16';
-      c.lineWidth = 1.5;
-      c.fillRect(18, -17, 7, 34);
-      c.strokeRect(18, -17, 7, 34);
-      // Фары / стопы
-      c.fillStyle = '#ffe58f';
-      c.fillRect(16, -11, 3, 5);
-      c.fillRect(16, 6, 3, 5);
-      c.fillStyle = '#f56565';
-      c.fillRect(-23, -11, 2.5, 5);
-      c.fillRect(-23, 6, 2.5, 5);
+      if (!WorldMod.drawVehicleSprite(c, 'veh_niva', 2, 0, 64, 30, 0, false)) {
+        c.fillStyle = '#edf2f7';
+        c.fillRect(-22, -13, 40, 26);
+      }
     }
     c.restore();
   }
@@ -2081,7 +2690,8 @@
     // Конус фар / фонарика
     if (state.flashlightOn) {
       const veh = VEHICLES[state.vehicleIdx] || VEHICLES[0];
-      const len = veh.beamLen * (0.65 + state.battery / 280) * LIGHT_SCALE;
+      const beamMult = state.tools.powerbank ? 1.38 : 1.0;
+      const len = veh.beamLen * beamMult * (0.65 + state.battery / 280) * LIGHT_SCALE;
       lightCtx.save();
       lightCtx.translate(px, py);
       lightCtx.rotate(player.angle);
@@ -2094,7 +2704,31 @@
       lightCtx.restore();
     }
 
-    // Свет на Участке № 13 (фонарь столба 220В / бытовка / дом) + уличные фонари
+    // Конусы фар машин на А-120 и поста ДПС ночью
+    for (let i = 0; i < entities.traffic.length; i++) {
+      const car = entities.traffic[i];
+      const cx = (car.x - cam.x + viewW / 2) * LIGHT_SCALE;
+      const cy = (car.y - cam.y + viewH / 2) * LIGHT_SCALE;
+      if (cx < -120 || cx > lw + 120) continue;
+      lightCtx.save();
+      lightCtx.translate(cx, cy);
+      lightCtx.rotate(car.angle);
+      lightCtx.fillStyle = 'rgba(255,248,200,0.88)';
+      lightCtx.beginPath();
+      lightCtx.moveTo(12 * LIGHT_SCALE, 0);
+      lightCtx.arc(12 * LIGHT_SCALE, 0, 145 * LIGHT_SCALE, -0.35, 0.35);
+      lightCtx.closePath();
+      lightCtx.fill();
+      lightCtx.restore();
+    }
+    if (entities.dpsPost && sp && sp.glowWarm) {
+      const dx = (entities.dpsPost.x - cam.x + viewW / 2) * LIGHT_SCALE;
+      const dy = (entities.dpsPost.y - cam.y + viewH / 2) * LIGHT_SCALE;
+      const dr = 115 * LIGHT_SCALE;
+      lightCtx.drawImage(sp.glowWarm, dx - dr, dy - dr, dr * 2, dr * 2);
+    }
+
+    // Свет на Участке № 13 (фонарь столба 220В / бытовка / дом) + уличные фонари ТП-1372/1373 и 8-й линии
     if ((state.upgrades.electric || state.upgrades.generator) && sp && sp.glowWarm) {
       const hx = (445 - cam.x + viewW / 2) * LIGHT_SCALE;
       const hy = (1470 - cam.y + viewH / 2) * LIGHT_SCALE;
@@ -2107,7 +2741,13 @@
       lightCtx.drawImage(sp.glowWarm, hx - hr, hy - hr, hr * 2, hr * 2);
     }
     if (!state.blackout && sp && sp.glowWarm) {
-      const lamps = [[920, 1320], [1200, 1320], [1200, 1602], [640, 1320], [640, 1602]];
+      const lamps = [
+        [920, 1320], [1200, 1320], [1200, 1602], [640, 1320], [640, 1602],
+        [1480, 1040], [1760, 1040], [2040, 1040]
+      ];
+      if (state.story.blackDachnik >= 4) {
+        lamps.push([2320, 860], [2320, 1040]); // Свет по 8-й линии к лесу после 4-й главы!
+      }
       for (let i = 0; i < lamps.length; i++) {
         const lx = (lamps[i][0] - cam.x + viewW / 2) * LIGHT_SCALE;
         const ly = (lamps[i][1] - cam.y + viewH / 2) * LIGHT_SCALE;
@@ -2159,6 +2799,26 @@
     // Участок 13
     miniCtx.fillStyle = '#48bb78';
     miniCtx.fillRect(480 * sx, 1450 * sy, 6, 6);
+
+    // Потопы на Средней дороге, пост ДПС и машины на трассе А-120 на миникарте
+    for (let i = 0; i < entities.floods.length; i++) {
+      const fl = entities.floods[i];
+      miniCtx.fillStyle = '#4299e1';
+      miniCtx.beginPath();
+      miniCtx.arc(fl.x * sx, fl.y * sy, 4, 0, Math.PI * 2);
+      miniCtx.fill();
+    }
+    for (let i = 0; i < entities.traffic.length; i++) {
+      const car = entities.traffic[i];
+      miniCtx.fillStyle = car.isDps ? '#63b3ed' : '#e2e8f0';
+      miniCtx.fillRect(car.x * sx - 2, car.y * sy - 1.5, 4, 3);
+    }
+    if (entities.dpsPost) {
+      miniCtx.fillStyle = Math.floor(elapsed * 8) % 2 === 0 ? '#fc8181' : '#63b3ed';
+      miniCtx.beginPath();
+      miniCtx.arc(entities.dpsPost.x * sx, entities.dpsPost.y * sy, 4, 0, Math.PI * 2);
+      miniCtx.fill();
+    }
 
     // Пожары на миникарте
     for (let i = 0; i < entities.fires.length; i++) {
@@ -2380,21 +3040,24 @@
     plotSec.appendChild(plotCards);
     el.shopGrid.appendChild(plotSec);
 
-    // Секция 2: Транспорт и гараж
+    // Секция 2: Транспорт и гараж (можно покупать и переключаться!)
     const vehSec = document.createElement('div');
     vehSec.className = 'shop-section';
-    vehSec.innerHTML = '<div class="shop-sec-head"><h3>🚜 Гараж и дачная техника</h3><span class="shop-progress">Проходимость и фары</span></div>';
+    vehSec.innerHTML = '<div class="shop-sec-head"><h3>🚜 Гараж и дачная техника</h3><span class="shop-progress">Проходимость, переключение и фары</span></div>';
     const vehCards = document.createElement('div');
     vehCards.className = 'shop-cards-grid';
 
+    const ownedArr = Array.isArray(state.ownedVehicles) ? state.ownedVehicles : [true, state.vehicleIdx >= 1, state.vehicleIdx >= 2];
+    const maxOwnedIdx = Math.max(state.vehicleIdx, ownedArr.lastIndexOf(true));
+
     VEHICLES.forEach((v, idx) => {
-      const owned = idx <= state.vehicleIdx;
+      const owned = !!ownedArr[idx] || idx <= state.vehicleIdx;
       const isActive = idx === state.vehicleIdx;
       const card = document.createElement('div');
       card.className = 'shop-item' + (owned ? ' owned' : '');
       const badge = isActive
-        ? '<span class="shop-badge done">В гараже ★</span>'
-        : (owned ? '<span class="shop-badge done">Пройдено ✓</span>' : '<span class="shop-badge stage">Техника</span>');
+        ? '<span class="shop-badge done">За рулём ★</span>'
+        : (owned ? '<span class="shop-badge done">В гараже ✓</span>' : '<span class="shop-badge stage">Техника</span>');
 
       card.innerHTML = `
         <div class="shop-art-wrap">
@@ -2408,15 +3071,28 @@
       `;
 
       const btn = document.createElement('button');
-      btn.className = 'buy-btn';
-      if (owned) {
-        btn.textContent = isActive ? 'Используется ★' : 'Пройдено ✓';
+      if (isActive) {
+        btn.className = 'buy-btn';
+        btn.textContent = 'Используется ★';
         btn.disabled = true;
+      } else if (owned) {
+        btn.className = 'buy-btn select';
+        btn.textContent = 'Выбрать ★';
+        btn.addEventListener('click', () => {
+          state.vehicleIdx = idx;
+          AudioFX.playCoin();
+          updateHud();
+          openShop();
+          saveGame();
+        });
       } else {
+        btn.className = 'buy-btn';
         btn.textContent = `Купить · ${v.cost} ₽`;
-        btn.disabled = state.rubles < v.cost || idx > state.vehicleIdx + 1;
+        btn.disabled = state.rubles < v.cost || idx > maxOwnedIdx + 1;
         btn.addEventListener('click', () => {
           state.rubles -= v.cost;
+          state.ownedVehicles = ownedArr.slice();
+          state.ownedVehicles[idx] = true;
           state.vehicleIdx = idx;
           AudioFX.playCoin();
           updateHud();
@@ -2430,6 +3106,56 @@
     vehSec.appendChild(vehCards);
     el.shopGrid.appendChild(vehSec);
 
+    // Секция 3: Инструменты и Снаряжение СНТ
+    const toolsSec = document.createElement('div');
+    toolsSec.className = 'shop-section';
+    const toolsDone = TOOLS_UPGRADES.filter(t => !!state.tools[t.id]).length;
+    toolsSec.innerHTML = `<div class="shop-sec-head"><h3>🛠 Снаряжение и дачная смекалка</h3><span class="shop-progress">${toolsDone} / ${TOOLS_UPGRADES.length} куплено</span></div>`;
+    const toolsCards = document.createElement('div');
+    toolsCards.className = 'shop-cards-grid';
+
+    TOOLS_UPGRADES.forEach(t => {
+      const owned = !!state.tools[t.id];
+      const card = document.createElement('div');
+      card.className = 'shop-item' + (owned ? ' owned' : '');
+      const badge = owned
+        ? '<span class="shop-badge done">Куплено ✓</span>'
+        : `<span class="shop-badge stage">${t.stage}</span>`;
+      card.innerHTML = `
+        <div class="shop-art-wrap">
+          <img src="${t.img}" alt="${t.name}" loading="lazy" />
+          ${badge}
+        </div>
+        <div class="shop-body">
+          <h4>${t.name}</h4>
+          <p>${t.desc}</p>
+        </div>
+      `;
+      const btn = document.createElement('button');
+      btn.className = 'buy-btn';
+      if (owned) {
+        btn.textContent = 'Активно ✓';
+        btn.disabled = true;
+      } else {
+        btn.textContent = `Купить · ${t.cost} ₽`;
+        btn.disabled = state.rubles < t.cost;
+        btn.addEventListener('click', () => {
+          state.rubles -= t.cost;
+          state.tools[t.id] = true;
+          state.rep += 10;
+          if (t.id === 'rdcfarm') state.rdc += 5;
+          AudioFX.playCoin();
+          updateHud();
+          openShop();
+          saveGame();
+        });
+      }
+      card.appendChild(btn);
+      toolsCards.appendChild(card);
+    });
+    toolsSec.appendChild(toolsCards);
+    el.shopGrid.appendChild(toolsSec);
+
     el.shopOverlay.classList.remove('hidden');
   }
 
@@ -2437,25 +3163,66 @@
     state.paused = true;
     el.bestiaryContent.innerHTML = '';
 
+    const plotDone = PLOT_UPGRADES.filter(u => !!state.upgrades[u.id]).length;
+    const chernyiCh = state.story.blackDachnik || (state.bestiary.chernyi ? 1 : 0);
+    const vinoCh = state.story.vinokurka || (state.bestiary.chudishe ? 1 : 0);
+    const helpScore = (state.stats.ordersDone || 0) + (state.stats.floodsCleared || 0) + (state.stats.petsSaved || 0) + (state.stats.firesPutOut || 0);
+
+    const overview = document.createElement('div');
+    overview.className = 'story-overview';
+    const tracks = [
+      {
+        title: '🏡 Участок № 13',
+        val: `${plotDone}/10`,
+        pct: Math.round((plotDone / 10) * 100),
+        desc: plotDone >= 10 ? 'Усадьба мечты с баней и теплицей построена!' : 'От бурьяна (4 этапа [E]) до бани и большого дома.'
+      },
+      {
+        title: '🕯 Чёрный Дачник (Уч. № 0)',
+        val: `Гл. ${chernyiCh}/4`,
+        pct: Math.round((chernyiCh / 4) * 100),
+        desc: chernyiCh === 0 ? 'Снимите тень на 8-й линии [F].' : (chernyiCh === 1 ? 'Найдите чёрную собаку с биркой Уч. 0.' : (chernyiCh === 2 ? 'Осмотрите Родник (Уч. 0) ради буквы «Р».' : (chernyiCh === 3 ? 'Включите свет 8-й линии у леса!' : 'Свет 8-й линии горит, Уч. 0 увековечен!')))
+      },
+      {
+        title: '🌊 Чудище Винокурки',
+        val: `Гл. ${vinoCh}/4`,
+        pct: Math.round((vinoCh / 4) * 100),
+        desc: vinoCh === 0 ? 'Снимите Чудище у мостика [F].' : (vinoCh === 1 ? 'Прочистите перепуск воды на Средней дороге!' : (vinoCh === 2 ? 'Найдите букву «О» в плотине 1862 г.' : (vinoCh === 3 ? 'Соберите «Р» и «О» — и к плотине за кладом!' : 'Вывеска «СНТ РОДНИЧОК» спасена навечно!')))
+      },
+      {
+        title: '🤝 Народный садовод',
+        val: `${helpScore} дел`,
+        pct: Math.min(100, helpScore * 12),
+        desc: `Заказы: ${state.stats.ordersDone || 0} · Потопы: ${state.stats.floodsCleared || 0} · Питомцы: ${state.stats.petsSaved || 0} · ДПС: ${state.stats.dpsChecked || 0}`
+      }
+    ];
+    tracks.forEach(tr => {
+      const box = document.createElement('div');
+      box.className = 'story-pill-card';
+      box.innerHTML = `<h5><span>${tr.title}</span><span>${tr.val}</span></h5><div class="story-bar"><div class="story-fill" style="width:${tr.pct}%"></div></div><p>${tr.desc}</p>`;
+      overview.appendChild(box);
+    });
+    el.bestiaryContent.appendChild(overview);
+
     const cards = [
       {
-        title: state.bestiary.chernyi ? 'Чёрный дачник (СНЯТ!)' : 'Чёрный дачник (Уч. № 0)',
+        title: state.bestiary.chernyi ? `Чёрный дачник (Глава ${chernyiCh}/4)` : 'Чёрный дачник (Уч. № 0)',
         img: 'assets/evidence/img_0214.jpg',
         desc: state.bestiary.chernyi
-          ? 'Подтверждено! Бродит ночью по 8-й линии в плаще с керосинкой и ржавой лейкой.'
+          ? 'Снят в луч фонаря! След ведёт через потерявшуюся собаку к Роднику (Уч. № 0) и выключенному свету на 8-й линии.'
           : 'Байка старожилов. Подловите ночью в луч света на 8-й линии и нажмите [F]!'
       },
       {
-        title: state.bestiary.chudishe ? 'Чудище Винокурки (СНЯТО!)' : 'Чудище реки Винокурки',
+        title: state.bestiary.chudishe ? `Чудище Винокурки (Глава ${vinoCh}/4)` : 'Чудище реки Винокурки',
         img: 'assets/evidence/img_0219.jpg',
         desc: state.bestiary.chudishe
-          ? 'Пойман в объектив у старой плотины! Крадёт ключи и кабачки, боится гудка Нивы.'
+          ? 'Поймано в объектив! Забивает трубу под Средней дорогой, а ключ Гриши и букву «О» прячет в плотине 1862 г.'
           : 'Ищите янтарные глаза в камышах у мостика через Винокурку и снимите на [F]!'
       },
       {
         title: `Тайна вывески: Р [${state.lettersFound.r ? '✓' : '?'}] · О [${state.lettersFound.o ? '✓' : '?'}]`,
         img: 'assets/evidence/img_0227.jpg',
-        desc: `Репутация в СНТ: ${state.rep} · Снято ночных кадров: ${state.snappedPhotos}. Найдите буквы «Р» и «О» у Родника (Уч. 0) и плотины Винокурки!`
+        desc: `Репутация в СНТ: ${state.rep} · Пожаров: ${state.stats.firesPutOut || 0} · Кадров: ${state.snappedPhotos}. Найдите обе буквы, чтобы вернуть «СНТ РОДНИЧОК»!`
       }
     ];
 
@@ -2466,10 +3233,10 @@
       el.bestiaryContent.appendChild(div);
     });
 
-    // Сводка 14 жителей чата
+    // Сводка всех жителей чата СНТ «Родничок»
     const roster = document.createElement('div');
     roster.className = 'best-card';
-    roster.innerHTML = `<h4>Соседи СНТ (9 главных + ${SECONDARY_CAST.length} в чате)</h4><p>${SECONDARY_CAST.map(s => `${s.name} (${s.plot})`).join(' · ')}</p>`;
+    roster.innerHTML = `<h4>Соседи СНТ (9 главных + ${SECONDARY_CAST.length} из чата)</h4><p>${SECONDARY_CAST.map(s => `${s.name} (${s.plot})`).join(' · ')}</p>`;
     el.bestiaryContent.appendChild(roster);
 
     el.bestiaryOverlay.classList.remove('hidden');
@@ -2503,8 +3270,21 @@
       const d = JSON.parse(raw);
       if (d && d.state) {
         const baseUpgrades = Object.assign({}, state.upgrades);
+        const baseTools = Object.assign({}, state.tools);
+        const baseStory = Object.assign({}, state.story);
+        const baseStats = Object.assign({}, state.stats);
         Object.assign(state, d.state);
         state.upgrades = Object.assign(baseUpgrades, d.state.upgrades || {});
+        state.tools = Object.assign(baseTools, d.state.tools || {});
+        state.story = Object.assign(baseStory, d.state.story || {});
+        state.stats = Object.assign(baseStats, d.state.stats || {});
+        if (!Array.isArray(state.ownedVehicles)) {
+          state.ownedVehicles = [true, state.vehicleIdx >= 1, state.vehicleIdx >= 2];
+        }
+        if (state.bestiary.chernyi && state.story.blackDachnik < 1) state.story.blackDachnik = 1;
+        if (state.bestiary.chudishe && state.story.vinokurka < 1) state.story.vinokurka = 1;
+        if (state.lettersFound.r && state.story.blackDachnik < 3) state.story.blackDachnik = 3;
+        if (state.lettersFound.o && state.story.vinokurka < 3) state.story.vinokurka = 3;
         if (state.upgrades.generator && !state.upgrades.electric) {
           state.upgrades.electric = true;
         }
@@ -2534,6 +3314,7 @@
     if (resume) loadGame();
     state.started = true;
     state.paused = false;
+    initTraffic();
     el.startOverlay.classList.add('hidden');
     AudioFX.unlock();
     AudioFX.setGameActive(true);

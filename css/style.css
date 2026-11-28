@@ -1064,6 +1064,47 @@ body[data-mode="night"] .foot-btn.primary {
   background: linear-gradient(180deg, #42b578 0%, #2f855a 100%);
 }
 .buy-btn:disabled { background: #26322a; color: #879c8e; cursor: default; }
+.buy-btn.select { background: linear-gradient(180deg, #3182ce 0%, #2b6cb0 100%); }
+.buy-btn.select:hover { background: linear-gradient(180deg, #4299e1 0%, #3182ce 100%); }
+
+.story-overview {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+  gap: 8px;
+  margin-bottom: 4px;
+}
+.story-pill-card {
+  background: #0f1912;
+  border: 1px solid #35503f;
+  border-radius: 10px;
+  padding: 9px 11px;
+}
+.story-pill-card h5 {
+  font-size: 12.5px;
+  color: #ffe89e;
+  margin-bottom: 4px;
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+}
+.story-pill-card p {
+  font-size: 11px;
+  color: #b4c8ba;
+  line-height: 1.35;
+}
+.story-bar {
+  height: 6px;
+  background: #203126;
+  border-radius: 99px;
+  overflow: hidden;
+  margin: 5px 0;
+}
+.story-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #48bb78, #f6c445);
+  border-radius: 99px;
+}
 
 .best-card img {
   width: 100%;
