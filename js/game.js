@@ -50,18 +50,137 @@
   };
 
   const VEHICLES = [
-    { id: 'wheelbarrow', name: 'Тачка', icon: '🛞', speed: 145, mudPenalty: 0.56, snowPenalty: 0.45, beamLen: 210, beamSpread: 0.44, cost: 0, desc: 'Скрипит, но везёт кабачки.' },
-    { id: 'motoblock',   name: 'Мотоблок', icon: '🚜', speed: 205, mudPenalty: 0.85, snowPenalty: 0.65, beamLen: 270, beamSpread: 0.48, cost: 450, desc: 'Берёт распутицу и возит щебень!' },
-    { id: 'niva',        name: '«Нива» с отвалом', icon: '🚙', speed: 272, mudPenalty: 0.96, snowPenalty: 0.95, beamLen: 360, beamSpread: 0.56, cost: 1150, desc: 'Дальний свет, гудок от тварей и отвал от сугробов!' }
+    {
+      id: 'wheelbarrow',
+      name: 'Садовая тачка',
+      icon: '🛞',
+      img: 'assets/shop/wheelbarrow.webp?v=7',
+      speed: 145,
+      mudPenalty: 0.56,
+      snowPenalty: 0.45,
+      beamLen: 210,
+      beamSpread: 0.44,
+      cost: 0,
+      desc: 'Скрипит, но бодро везёт рассаду, инструмент и свежие кабачки.'
+    },
+    {
+      id: 'motoblock',
+      name: 'Мотоблок с прицепом',
+      icon: '🚜',
+      img: 'assets/shop/motoblock.webp?v=7',
+      speed: 205,
+      mudPenalty: 0.85,
+      snowPenalty: 0.65,
+      beamLen: 270,
+      beamSpread: 0.48,
+      cost: 420,
+      desc: 'Мощный протектор берёт весеннюю распутицу и возит щебень с Поги!'
+    },
+    {
+      id: 'niva',
+      name: '«Нива» с отвалом',
+      icon: '🚙',
+      img: 'assets/shop/niva.webp?v=7',
+      speed: 272,
+      mudPenalty: 0.96,
+      snowPenalty: 0.95,
+      beamLen: 360,
+      beamSpread: 0.56,
+      cost: 1050,
+      desc: 'Дальний ксенон, отвал от зимних сугробов и гудок от лесной нечисти!'
+    }
   ];
 
   const PLOT_UPGRADES = [
-    { id: 'house',      name: 'Тёплый дом на уч. 13', desc: 'Удерживает Тепло зимой и +25 к макс. Дзену.', cost: 400 },
-    { id: 'greenhouse', name: 'Теплица из поликарбоната', desc: 'Регулярный урожай томатов и кабачков (+180 ₽).', cost: 320 },
-    { id: 'fence',      name: 'Забор и камера калитки', desc: 'Защита от налётов Чудища и бонус к свету.', cost: 360 },
-    { id: 'well',       name: 'Скважина с насосом', desc: 'Вода всегда под рукой — не нужно бегать к пруду.', cost: 300 },
-    { id: 'generator',  name: 'Генератор 5 кВт', desc: 'Даёт свет и зарядку на участке во время блэкаутов!', cost: 520 },
-    { id: 'banya',      name: 'Дачная баня', desc: 'Мгновенно восстанавливает 100% Дзен и Тепло.', cost: 680 }
+    {
+      id: 'cleared',
+      stage: 'Этап 1',
+      name: 'Раскорчёвка участка',
+      img: 'assets/shop/clearing.webp?v=7',
+      desc: 'Срубить бурьян, выкорчевать старые пни и вывезти хлам. (Бесплатно: нажмите [E] 4 раза на участке!)',
+      cost: 160
+    },
+    {
+      id: 'bytovka',
+      stage: 'Этап 2',
+      name: 'Дачная бытовка',
+      img: 'assets/shop/bytovka.webp?v=7',
+      desc: 'Уютный деревянный вагончик с крылечком для ночёвки, чая и хранения лопаты (+Тепло зимой).',
+      cost: 220,
+      req: ['cleared']
+    },
+    {
+      id: 'electric',
+      stage: 'Этап 3',
+      name: 'Электричество 220В',
+      img: 'assets/shop/electric.webp?v=7',
+      desc: 'Столб со щитком, кабель, тёплый уличный фонарь на участке и экономия батареи в блэкаут!',
+      cost: 240,
+      req: ['cleared']
+    },
+    {
+      id: 'fence',
+      stage: 'Этап 4',
+      name: 'Забор и калитка «№ 13»',
+      img: 'assets/shop/fence.webp?v=7',
+      desc: 'Свежий штакетник с калиткой на кованых петлях и фонариком — защита двора и порядок.',
+      cost: 260,
+      req: ['cleared']
+    },
+    {
+      id: 'beds',
+      stage: 'Этап 5',
+      name: 'Высокие грядки и рассада',
+      img: 'assets/shop/beds.webp?v=7',
+      desc: 'Ухоженные грядки с томатами, тыквой и кабачками — регулярный урожай (+140 ₽ за сбор)!',
+      cost: 180,
+      req: ['cleared']
+    },
+    {
+      id: 'orchard',
+      stage: 'Этап 6',
+      name: 'Плодовый сад и кусты',
+      img: 'assets/shop/orchard.webp?v=7',
+      desc: 'Яблони с румяными яблоками и цветущие ягодные кусты (+90 ₽ к урожаю и +60 ₽ в день)!',
+      cost: 240,
+      req: ['cleared']
+    },
+    {
+      id: 'house',
+      stage: 'Этап 7',
+      name: 'Большой дачный дом',
+      img: 'assets/shop/house.webp?v=7',
+      desc: 'Тёплый бревенчатый коттедж с верандой и печкой: держит Тепло зимой и даёт +25 Дзена!',
+      cost: 480,
+      req: ['bytovka']
+    },
+    {
+      id: 'greenhouse',
+      stage: 'Этап 8',
+      name: 'Теплица из поликарбоната',
+      img: 'assets/shop/greenhouse.webp?v=7',
+      desc: 'Спелые овощи круглый год, +180 ₽ к сбору и +150 ₽ пассивного дохода каждое утро!',
+      cost: 340,
+      req: ['beds']
+    },
+    {
+      id: 'well',
+      stage: 'Этап 9',
+      name: 'Колодец со срубом',
+      img: 'assets/shop/well.webp?v=7',
+      desc: 'Чистая вода прямо во дворе: полив грядок (+50 ₽ к урожаю) и быстрое умывание.',
+      cost: 280,
+      req: ['cleared']
+    },
+    {
+      id: 'banya',
+      stage: 'Этап 10',
+      name: 'Русская дачная баня',
+      img: 'assets/shop/banya.webp?v=7',
+      desc: 'Настоящий сруб с парной и дровником — можно топить баньку [E] для 100% Дзена и Тепла!',
+      cost: 600,
+      req: ['house']
+    }
   ];
 
   // ==================== РЕСУРСЫ ИЗОБРАЖЕНИЙ ====================
@@ -163,7 +282,7 @@
     season: 'summer',
     day: 1,
     timeMin: 620, // 10:20 утра
-    rubles: 520,
+    rubles: 280,
     rdc: 12,
     rdcRate: 35,
     zen: 90,
@@ -171,7 +290,19 @@
     battery: 100,
     rep: 15,
     vehicleIdx: 0,
-    upgrades: { house: false, greenhouse: false, fence: false, well: false, generator: false, banya: false },
+    upgrades: {
+      cleared: false,
+      clearedSteps: 0,
+      bytovka: false,
+      electric: false,
+      fence: false,
+      beds: false,
+      orchard: false,
+      house: false,
+      greenhouse: false,
+      well: false,
+      banya: false
+    },
     blackout: false,
     manualNight: false,
     flashlightOn: true,
@@ -490,11 +621,31 @@
         urgent: false
       });
     }
-    if (harvestReady) {
+    if (!state.upgrades.cleared) {
+      goals.push({
+        id: 'clear_plot',
+        icon: '🪓',
+        label: `Раскорчевать Уч. № 13 (${state.upgrades.clearedSteps || 0}/4)`,
+        x: 500,
+        y: 1475,
+        followRef: null,
+        urgent: false
+      });
+    } else if (harvestReady && (state.upgrades.beds || state.upgrades.orchard || state.upgrades.greenhouse)) {
       goals.push({
         id: 'harvest',
-        icon: '🌱',
-        label: 'Урожай на Участке № 13',
+        icon: '🍅',
+        label: 'Собрать урожай на Участке № 13',
+        x: 455,
+        y: 1515,
+        followRef: null,
+        urgent: false
+      });
+    } else if (!state.upgrades.bytovka || !state.upgrades.beds) {
+      goals.push({
+        id: 'build_plot',
+        icon: '🏡',
+        label: 'Поставить бытовку и свет ([B] Магазин)',
         x: 500,
         y: 1490,
         followRef: null,
@@ -919,6 +1070,10 @@
         state.rubles += 150;
         floatText(player.x, player.y - 30, '+150 ₽ Теплица', '#68d391');
       }
+      if (state.upgrades.orchard) {
+        state.rubles += 60;
+        floatText(player.x, player.y - 46, '+60 ₽ Фруктовый сад', '#f6c445');
+      }
     }
 
     const night = isNightMode();
@@ -926,7 +1081,7 @@
 
     // Батарея фонарика / Тепло зимой
     if (night && state.flashlightOn) {
-      const genSave = state.upgrades.generator ? 0.35 : 1.0;
+      const genSave = (state.upgrades.electric || state.upgrades.generator) ? 0.35 : 1.0;
       state.battery = Math.max(5, state.battery - dt * 1.4 * genSave);
     } else {
       state.battery = Math.min(100, state.battery + dt * 4.2);
@@ -936,6 +1091,8 @@
       const nearHouse = Math.hypot(player.x - 500, player.y - 1470) < 155;
       if (nearHouse && (state.upgrades.house || state.upgrades.banya)) {
         state.heat = Math.min(100, state.heat + dt * 12);
+      } else if (nearHouse && state.upgrades.bytovka) {
+        state.heat = Math.min(82, state.heat + dt * 6);
       } else {
         state.heat = Math.max(8, state.heat - dt * 0.9);
       }
@@ -1046,8 +1203,16 @@
       }
     }
 
-    // Плавающий текст и вспышка камеры
+    // Плавающий текст, частицы щепок и вспышка камеры
     if (flashAnim > 0) flashAnim = Math.max(0, flashAnim - dt * 3.5);
+    for (let i = entities.particles.length - 1; i >= 0; i--) {
+      const pt = entities.particles[i];
+      pt.x += pt.vx * dt;
+      pt.y += pt.vy * dt;
+      pt.vy += 120 * dt;
+      pt.life -= dt;
+      if (pt.life <= 0) entities.particles.splice(i, 1);
+    }
     for (let i = entities.floatTexts.length - 1; i >= 0; i--) {
       entities.floatTexts[i].y -= 28 * dt;
       entities.floatTexts[i].life -= dt;
@@ -1055,6 +1220,23 @@
     }
 
     updateContextPrompt();
+  }
+
+  function spawnClearingBurst(cx, cy) {
+    const cols = ['#8c5828', '#c68b42', '#4c9a32', '#7ed148', '#d4a656'];
+    for (let i = 0; i < 16; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const spd = 45 + Math.random() * 95;
+      entities.particles.push({
+        x: cx,
+        y: cy,
+        vx: Math.cos(a) * spd,
+        vy: Math.sin(a) * spd - 45,
+        r: 2.5 + Math.random() * 3,
+        color: cols[i % cols.length],
+        life: 0.45 + Math.random() * 0.35
+      });
+    }
   }
 
   function getNearestInteractable() {
@@ -1080,20 +1262,29 @@
         return { id: 'cat', idx: i, label: '[E] Поймать кота Бабы Зины (+варенье и ₽)' };
       }
     }
-    // 5. Урожай на Участке № 13
-    if (harvestReady && Math.hypot(player.x - 500, player.y - 1490) < 155) {
-      return { id: 'harvest', label: '[E] Собрать урожай и навести порядок (+₽)' };
+    // 5. Раскорчёвка Участка № 13 (первые 4 этапа расчистки бурьяна и пней!)
+    if (!state.upgrades.cleared && Math.hypot(player.x - 500, player.y - 1465) < 150) {
+      const step = state.upgrades.clearedSteps || 0;
+      return { id: 'clear_plot', label: `[E] Раскорчевать бурьян и пни (${step}/4) (+45 ₽)` };
     }
-    // 6. Старый Родник / Плотина (поиск букв «Р» и «О»)
+    // 6. Баня на Участке № 13
+    if (state.upgrades.banya && (state.zen < 96 || state.heat < 96) && Math.hypot(player.x - 555, player.y - 1522) < 82) {
+      return { id: 'banya_rest', label: '[E] Затопить баньку (100% Дзен и Тепло!)' };
+    }
+    // 7. Урожай на Участке № 13 (когда есть грядки, сад или теплица)
+    if (harvestReady && (state.upgrades.beds || state.upgrades.orchard || state.upgrades.greenhouse) && Math.hypot(player.x - 500, player.y - 1495) < 155) {
+      return { id: 'harvest', label: '[E] Собрать свежий урожай (+₽)' };
+    }
+    // 8. Старый Родник / Плотина (поиск букв «Р» и «О»)
     if (!state.lettersFound.o && Math.hypot(player.x - 2290, player.y - 310) < 95) {
       return { id: 'letter_o', label: '[E] Обыскать кладку плотины Винокурки' };
     }
     if (!state.lettersFound.r && Math.hypot(player.x - 500, player.y - 260) < 95) {
       return { id: 'letter_r', label: '[E] Осмотреть старый Родник (Уч. № 0)' };
     }
-    // 7. Правление / Магазин
+    // 9. Правление / Магазин
     if (Math.hypot(player.x - 1061, player.y - 1170) < 115 || Math.hypot(player.x - 781, player.y - 1170) < 115) {
-      return { id: 'shop', label: '[E] Открыть Правление / Покупки (B)' };
+      return { id: 'shop', label: '[E] Открыть Магазин и обустройство Участка (B)' };
     }
     return null;
   }
@@ -1150,10 +1341,42 @@
       floatText(player.x, player.y - 24, '+110 ₽ +20% Дзен!', '#f6ad55');
       addChatMessage({ charId: 'baba_zina', sender: CAST.baba_zina.name, text: 'Дай бог здоровья, милок! Вот тебе баночка малинового варенья!', specialFrame: 5 });
       if (pingTarget && pingTarget.followRef === cat) { pingTarget = null; focusNextGoal(true); }
+    } else if (act.id === 'clear_plot') {
+      const nextStep = Math.min(4, (state.upgrades.clearedSteps || 0) + 1);
+      state.upgrades.clearedSteps = nextStep;
+      const clumpCoords = [[460, 1410], [550, 1412], [458, 1506], [552, 1506]];
+      const cc = clumpCoords[nextStep - 1] || [player.x, player.y];
+      spawnClearingBurst(cc[0], cc[1]);
+      state.rubles += 45;
+      state.rep += 8;
+      AudioFX.playWeld();
+      if (nextStep >= 4) {
+        state.upgrades.cleared = true;
+        floatText(player.x, player.y - 26, '🌱 Участок расчищен! +45 ₽', '#68d391');
+        addChatMessage({
+          charId: 'kesha',
+          sender: CAST.kesha.name,
+          text: 'Ого, да у тебя золотые руки! Бурьян весь выкорчевал! Открывай [🏡 Магазин / B] — пора ставить бытовку и тянуть электричество!',
+          specialFrame: 5
+        });
+        focusNextGoal(true);
+      } else {
+        floatText(cc[0], cc[1] - 18, `🪓 Раскорчёвка ${nextStep}/4 (+45 ₽)`, '#ffe28a');
+      }
+      WorldMod.invalidate();
+    } else if (act.id === 'banya_rest') {
+      state.zen = 100;
+      state.heat = 100;
+      AudioFX.playWater();
+      floatText(player.x, player.y - 24, '🧖 Пара в баньке! 100% Дзен и Тепло', '#68d391');
     } else if (act.id === 'harvest') {
       harvestReady = false;
       harvestCooldown = 14;
-      const bonus = (state.upgrades.greenhouse ? 180 : 95) + (state.upgrades.well ? 35 : 0);
+      const bonus =
+        (state.upgrades.beds ? 140 : 60) +
+        (state.upgrades.orchard ? 90 : 0) +
+        (state.upgrades.greenhouse ? 180 : 0) +
+        (state.upgrades.well ? 50 : 0);
       state.rubles += bonus;
       state.zen = Math.min(100, state.zen + 12);
       AudioFX.playCoin();
@@ -1175,6 +1398,7 @@
     } else if (act.id === 'shop') {
       openShop();
     }
+    updateHud();
     saveGame();
   }
 
@@ -1263,14 +1487,24 @@
       }
     }
 
-    // Дымок из печной трубы дома № 13 (если дом построен или зима/вечер)
-    if (sp && sp.smoke && (state.upgrades.house || state.season === 'winter' || night)) {
+    // Дымок из печной трубы дома № 13 (или бытовки, когда дом ещё строится!)
+    if (sp && sp.smoke && state.upgrades.house) {
       for (let sm = 0; sm < 3; sm++) {
         const tSm = ((elapsed * 0.45 + sm * 0.33) % 1);
-        const sxm = 468 + Math.sin(elapsed * 2 + sm) * 6 + tSm * 14;
-        const sym = 1324 - tSm * 44;
+        const sxm = 466 + Math.sin(elapsed * 2 + sm) * 6 + tSm * 14;
+        const sym = 1322 - tSm * 44;
         const sr = 10 + tSm * 16;
         ctx.globalAlpha = (1 - tSm) * 0.42;
+        ctx.drawImage(sp.smoke, sxm - sr, sym - sr, sr * 2, sr * 2);
+      }
+      ctx.globalAlpha = 1;
+    } else if (sp && sp.smoke && state.upgrades.bytovka && (state.season === 'winter' || night)) {
+      for (let sm = 0; sm < 2; sm++) {
+        const tSm = ((elapsed * 0.42 + sm * 0.5) % 1);
+        const sxm = 458 + Math.sin(elapsed * 2 + sm) * 4 + tSm * 10;
+        const sym = 1428 - tSm * 32;
+        const sr = 7 + tSm * 11;
+        ctx.globalAlpha = (1 - tSm) * 0.35;
         ctx.drawImage(sp.smoke, sxm - sr, sym - sr, sr * 2, sr * 2);
       }
       ctx.globalAlpha = 1;
@@ -1286,19 +1520,28 @@
       ctx.stroke();
     }
 
-    // 2. Урожай на Участке № 13
-    if (harvestReady) {
-      for (let i = 0; i < 4; i++) {
-        const tx = 432 + (i % 2) * 32;
-        const ty = 1506 + Math.floor(i / 2) * 14;
-        ctx.fillStyle = '#2f855a';
-        ctx.beginPath();
-        ctx.arc(tx, ty, 7, 0, Math.PI * 2);
-        ctx.fill();
+    // 2. Урожай на Участке № 13 (после расчистки и постройки грядок/сада/теплицы)
+    if (harvestReady && (state.upgrades.beds || state.upgrades.orchard || state.upgrades.greenhouse)) {
+      if (state.upgrades.beds || state.upgrades.greenhouse) {
+        for (let i = 0; i < 4; i++) {
+          const tx = 432 + (i % 2) * 32;
+          const ty = 1516 + Math.floor(i / 2) * 14;
+          ctx.fillStyle = '#2f855a';
+          ctx.beginPath();
+          ctx.arc(tx, ty, 7, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#e53e3e';
+          ctx.beginPath();
+          ctx.arc(tx - 2, ty - 1, 3.2, 0, Math.PI * 2);
+          ctx.arc(tx + 3, ty + 2, 2.8, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      if (state.upgrades.orchard) {
         ctx.fillStyle = '#e53e3e';
         ctx.beginPath();
-        ctx.arc(tx - 2, ty - 1, 3.2, 0, Math.PI * 2);
-        ctx.arc(tx + 3, ty + 2, 2.8, 0, Math.PI * 2);
+        ctx.arc(572, 1456, 3.5, 0, Math.PI * 2);
+        ctx.arc(584, 1463, 3.5, 0, Math.PI * 2);
         ctx.fill();
       }
     }
@@ -1309,7 +1552,11 @@
       { x: 1061, y: 1094, ico: '🏠', col: '#d69e2e' },
       { x: 1341, y: 1134, ico: '🐟', col: '#3182ce' }
     ];
-    if (harvestReady) pins.push({ x: 500, y: 1422, ico: '💧', col: '#3182ce' });
+    if (!state.upgrades.cleared) {
+      pins.push({ x: 500, y: 1412, ico: '🪓', col: '#dd6b20' });
+    } else if (harvestReady && (state.upgrades.beds || state.upgrades.orchard || state.upgrades.greenhouse)) {
+      pins.push({ x: 454, y: 1482, ico: '🍅', col: '#e53e3e' });
+    }
     if (state.blackout) pins.push({ x: 1341, y: 1388, ico: '⚡', col: '#e53e3e' });
     pins.forEach((p, idx) => {
       const bob = Math.sin(elapsed * 3.6 + idx) * 4;
@@ -1568,7 +1815,16 @@
       }
     }
 
-    // 12. Плавающий текст
+    // 12. Частицы раскорчёвки и плавающий текст
+    entities.particles.forEach(pt => {
+      ctx.globalAlpha = Math.min(1, pt.life * 2);
+      ctx.fillStyle = pt.color;
+      ctx.beginPath();
+      ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2);
+      ctx.fill();
+    });
+    ctx.globalAlpha = 1;
+
     ctx.font = 'bold 13px sans-serif';
     ctx.textAlign = 'center';
     entities.floatTexts.forEach(ft => {
@@ -1835,11 +2091,16 @@
       lightCtx.restore();
     }
 
-    // Свет генератора на Участке № 13 + тёплые уличные фонари (если не полный блэкаут)
-    if (state.upgrades.generator && sp && sp.glowWarm) {
-      const hx = (500 - cam.x + viewW / 2) * LIGHT_SCALE;
-      const hy = (1460 - cam.y + viewH / 2) * LIGHT_SCALE;
-      const hr = 145 * LIGHT_SCALE;
+    // Свет на Участке № 13 (фонарь столба 220В / бытовка / дом) + уличные фонари
+    if ((state.upgrades.electric || state.upgrades.generator) && sp && sp.glowWarm) {
+      const hx = (445 - cam.x + viewW / 2) * LIGHT_SCALE;
+      const hy = (1470 - cam.y + viewH / 2) * LIGHT_SCALE;
+      const hr = 165 * LIGHT_SCALE;
+      lightCtx.drawImage(sp.glowWarm, hx - hr, hy - hr, hr * 2, hr * 2);
+    } else if ((state.upgrades.house || state.upgrades.bytovka) && !state.blackout && sp && sp.glowWarm) {
+      const hx = (455 - cam.x + viewW / 2) * LIGHT_SCALE;
+      const hy = (1435 - cam.y + viewH / 2) * LIGHT_SCALE;
+      const hr = 95 * LIGHT_SCALE;
       lightCtx.drawImage(sp.glowWarm, hx - hr, hy - hr, hr * 2, hr * 2);
     }
     if (!state.blackout && sp && sp.glowWarm) {
@@ -2028,16 +2289,119 @@
     el.shopRate.textContent = `1 RDC = ${state.rdcRate} ₽`;
     el.shopGrid.innerHTML = '';
 
-    // Гараж / Транспорт
-    VEHICLES.forEach((v, idx) => {
-      const owned = idx <= state.vehicleIdx;
+    const upgradeNames = {};
+    PLOT_UPGRADES.forEach(item => { upgradeNames[item.id] = item.name; });
+
+    // Секция 1: Пошаговое обустройство Участка № 13 с иллюстрациями!
+    const plotSec = document.createElement('div');
+    plotSec.className = 'shop-section';
+    const doneCount = PLOT_UPGRADES.filter(u => !!state.upgrades[u.id]).length;
+    plotSec.innerHTML = `<div class="shop-sec-head"><h3>🏡 Обустройство Участка № 13</h3><span class="shop-progress">${doneCount} / ${PLOT_UPGRADES.length} этапов</span></div>`;
+    const plotCards = document.createElement('div');
+    plotCards.className = 'shop-cards-grid';
+
+    PLOT_UPGRADES.forEach(u => {
+      const owned = !!state.upgrades[u.id];
+      const missingReq = (u.req || []).find(r => !state.upgrades[r]);
+      const locked = !owned && !!missingReq;
+      const actualCost = u.id === 'cleared'
+        ? Math.max(40, (4 - (state.upgrades.clearedSteps || 0)) * 40)
+        : u.cost;
+
       const card = document.createElement('div');
-      card.className = 'shop-item' + (owned ? ' owned' : '');
-      card.innerHTML = `<div><h4>${v.icon} ${v.name}</h4><p>${v.desc}</p></div>`;
+      card.className = 'shop-item' + (owned ? ' owned' : '') + (locked ? ' locked' : '');
+      const statusBadge = owned
+        ? '<span class="shop-badge done">Построено ✓</span>'
+        : `<span class="shop-badge stage">${u.stage}</span>`;
+      const reqNote = locked
+        ? `<div class="shop-req">🔒 Сначала: ${upgradeNames[missingReq] || missingReq}</div>`
+        : '';
+
+      card.innerHTML = `
+        <div class="shop-art-wrap">
+          <img src="${u.img}" alt="${u.name}" loading="lazy" />
+          ${statusBadge}
+        </div>
+        <div class="shop-body">
+          <h4>${u.name}</h4>
+          <p>${u.desc}</p>
+          ${reqNote}
+        </div>
+      `;
+
       const btn = document.createElement('button');
       btn.className = 'buy-btn';
       if (owned) {
-        btn.textContent = idx === state.vehicleIdx ? 'Активно' : 'Пройдено';
+        btn.textContent = u.id === 'cleared' ? 'Расчищено ✓' : 'Построено ✓';
+        btn.disabled = true;
+      } else if (locked) {
+        btn.textContent = `Нужно: ${upgradeNames[missingReq] || 'предыдущий этап'}`;
+        btn.disabled = true;
+      } else {
+        btn.textContent = u.id === 'cleared'
+          ? `Нанять бригаду · ${actualCost} ₽`
+          : `Построить · ${actualCost} ₽`;
+        btn.disabled = state.rubles < actualCost;
+        btn.addEventListener('click', () => {
+          state.rubles -= actualCost;
+          state.upgrades[u.id] = true;
+          if (u.id === 'cleared') state.upgrades.clearedSteps = 4;
+          if (u.id === 'beds' || u.id === 'orchard' || u.id === 'greenhouse') {
+            harvestReady = true;
+          }
+          if (u.id === 'banya') {
+            state.zen = 100;
+            state.heat = 100;
+          }
+          if (u.id === 'house') {
+            state.zen = Math.min(100, state.zen + 25);
+          }
+          state.rep += 12;
+          AudioFX.playWeld();
+          WorldMod.invalidate();
+          focusNextGoal(true);
+          updateHud();
+          openShop();
+          saveGame();
+        });
+      }
+      card.appendChild(btn);
+      plotCards.appendChild(card);
+    });
+    plotSec.appendChild(plotCards);
+    el.shopGrid.appendChild(plotSec);
+
+    // Секция 2: Транспорт и гараж
+    const vehSec = document.createElement('div');
+    vehSec.className = 'shop-section';
+    vehSec.innerHTML = '<div class="shop-sec-head"><h3>🚜 Гараж и дачная техника</h3><span class="shop-progress">Проходимость и фары</span></div>';
+    const vehCards = document.createElement('div');
+    vehCards.className = 'shop-cards-grid';
+
+    VEHICLES.forEach((v, idx) => {
+      const owned = idx <= state.vehicleIdx;
+      const isActive = idx === state.vehicleIdx;
+      const card = document.createElement('div');
+      card.className = 'shop-item' + (owned ? ' owned' : '');
+      const badge = isActive
+        ? '<span class="shop-badge done">В гараже ★</span>'
+        : (owned ? '<span class="shop-badge done">Пройдено ✓</span>' : '<span class="shop-badge stage">Техника</span>');
+
+      card.innerHTML = `
+        <div class="shop-art-wrap">
+          <img src="${v.img}" alt="${v.name}" loading="lazy" />
+          ${badge}
+        </div>
+        <div class="shop-body">
+          <h4>${v.icon} ${v.name}</h4>
+          <p>${v.desc}</p>
+        </div>
+      `;
+
+      const btn = document.createElement('button');
+      btn.className = 'buy-btn';
+      if (owned) {
+        btn.textContent = isActive ? 'Используется ★' : 'Пройдено ✓';
         btn.disabled = true;
       } else {
         btn.textContent = `Купить · ${v.cost} ₽`;
@@ -2046,41 +2410,16 @@
           state.rubles -= v.cost;
           state.vehicleIdx = idx;
           AudioFX.playCoin();
+          updateHud();
           openShop();
           saveGame();
         });
       }
       card.appendChild(btn);
-      el.shopGrid.appendChild(card);
+      vehCards.appendChild(card);
     });
-
-    // Постройки Участка № 13
-    PLOT_UPGRADES.forEach(u => {
-      const owned = !!state.upgrades[u.id];
-      const card = document.createElement('div');
-      card.className = 'shop-item' + (owned ? ' owned' : '');
-      card.innerHTML = `<div><h4>🏡 ${u.name}</h4><p>${u.desc}</p></div>`;
-      const btn = document.createElement('button');
-      btn.className = 'buy-btn';
-      if (owned) {
-        btn.textContent = 'Построено ✓';
-        btn.disabled = true;
-      } else {
-        btn.textContent = `Построить · ${u.cost} ₽`;
-        btn.disabled = state.rubles < u.cost;
-        btn.addEventListener('click', () => {
-          state.rubles -= u.cost;
-          state.upgrades[u.id] = true;
-          state.rep += 12;
-          if (u.id === 'banya') state.zen = 100;
-          AudioFX.playWeld();
-          openShop();
-          saveGame();
-        });
-      }
-      card.appendChild(btn);
-      el.shopGrid.appendChild(card);
-    });
+    vehSec.appendChild(vehCards);
+    el.shopGrid.appendChild(vehSec);
 
     el.shopOverlay.classList.remove('hidden');
   }
@@ -2154,7 +2493,18 @@
       if (!raw) return false;
       const d = JSON.parse(raw);
       if (d && d.state) {
+        const baseUpgrades = Object.assign({}, state.upgrades);
         Object.assign(state, d.state);
+        state.upgrades = Object.assign(baseUpgrades, d.state.upgrades || {});
+        if (state.upgrades.generator && !state.upgrades.electric) {
+          state.upgrades.electric = true;
+        }
+        if ((state.upgrades.house || state.upgrades.greenhouse || state.upgrades.well || state.upgrades.banya) && !state.upgrades.cleared) {
+          state.upgrades.cleared = true;
+          state.upgrades.clearedSteps = 4;
+          if (state.upgrades.house) state.upgrades.bytovka = true;
+          if (state.upgrades.greenhouse) state.upgrades.beds = true;
+        }
         if (d.player) {
           player.x = d.player.x;
           player.y = d.player.y;
@@ -2187,7 +2537,7 @@
       addChatMessage({
         charId: 'dyadya_dima',
         sender: CAST.dyadya_dima.name,
-        text: 'С новосельем на 13-м участке! Разбирайся с грядками [E], поглядывай на ТП-63 и жми [⚡], если хочешь проверить режим «...ДНИЧОК»!',
+        text: 'С новосельем на 13-м! Участок 30 лет пустовал и зарос бурьяном — жми [E] на месте (раскорчевать 4 раза), а потом ставь бытовку, свет, забор и дом через [🏡 Магазин / B]!',
         landmarkId: 'plot13',
         specialFrame: 5
       });
@@ -2195,7 +2545,7 @@
         addChatMessage({
           charId: heroId,
           sender: CAST[heroId].name,
-          text: 'Спасибо, соседи! Ключи от участка № 13 на руках, погнали осваивать 6 соток!',
+          text: 'Понял, соседи! Топор в руках — сейчас расчистим 6 соток и отстроим усадьбу с нуля!',
           type: 'player'
         });
       }, 900);
