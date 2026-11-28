@@ -821,12 +821,14 @@
     if (entities.monster) return;
     const isBeast = Math.random() > 0.45;
     if (isBeast) {
+      const pBeast = WorldMod.findSafePoint(2065, 275, 22);
+      const pHome = WorldMod.findSafePoint(2240, 265, 22);
       entities.monster = {
         kind: 'chudishe',
-        x: 2150,
-        y: 350,
-        homeX: 2260,
-        homeY: 320,
+        x: pBeast.x,
+        y: pBeast.y,
+        homeX: pHome.x,
+        homeY: pHome.y,
         vx: -40,
         vy: 12,
         r: 22,
@@ -846,10 +848,11 @@
         type: 'legend'
       });
     } else {
+      const pChernyi = WorldMod.findSafePoint(2320, 660, 20);
       entities.monster = {
         kind: 'chernyi',
-        x: 2290,
-        y: 660,
+        x: pChernyi.x,
+        y: pChernyi.y,
         homeX: 500,
         homeY: 260,
         vx: -32,
@@ -925,9 +928,8 @@
 
   function spawnCat() {
     if (entities.cats.length >= 2) return;
-    const cx = 1760 + Math.random() * 280;
-    const cy = 940 + Math.random() * 260;
-    const catObj = { x: cx, y: cy, r: 14, vx: 38, vy: 24 };
+    const catPos = WorldMod.findSafePoint(2040, 920 + Math.random() * 240, 14);
+    const catObj = { x: catPos.x, y: catPos.y, r: 14, vx: 38, vy: 28 };
     entities.cats.push(catObj);
     AudioFX.playMeow();
     if (!pingTarget || !pingTarget.urgent) {
@@ -1121,7 +1123,8 @@
       h.y += h.vy * dt;
       if (!h.dropped && h.x > 1420) {
         h.dropped = true;
-        const crateObj = { x: h.x, y: h.y + 40, r: 22, bonus: 220 };
+        const dropPos = WorldMod.findSafePoint(h.x, h.y + 40, 18);
+        const crateObj = { x: dropPos.x, y: dropPos.y, r: 22, bonus: 220 };
         entities.crates.push(crateObj);
         AudioFX.playHeliBlip();
         floatText(h.x, h.y + 10, '📦 Сброс Василия!', '#63b3ed');
@@ -1139,13 +1142,13 @@
       if (h.x > WorldMod.W + 180) entities.heli = null;
     }
 
-    // Коты Бабы Зины гуляют по 7-й линии
+    // Коты Бабы Зины гуляют вдоль проулков 7-й и 8-й линий, не проходя сквозь заборы и дома
     for (let i = 0; i < entities.cats.length; i++) {
       const c = entities.cats[i];
-      c.x += c.vx * dt;
-      c.y += c.vy * dt;
-      if (c.x < 1820 || c.x > 2280) c.vx *= -1;
-      if (c.y < 800 || c.y > 1350) c.vy *= -1;
+      const ox = c.x, oy = c.y;
+      WorldMod.resolveMove(c, c.vx * dt, c.vy * dt);
+      if (Math.abs(c.x - ox) < 0.05 || c.x < 1760 || c.x > 2340) c.vx *= -1;
+      if (Math.abs(c.y - oy) < 0.05 || c.y < 760 || c.y > 1360) c.vy *= -1;
     }
 
     // Ночные легенды режима «...ДНИЧОК»
@@ -2359,6 +2362,12 @@
           state.rep += 12;
           AudioFX.playWeld();
           WorldMod.invalidate();
+          WorldMod.buildCache(state.season, isNightMode(), state.upgrades);
+          if (WorldMod.isBlocked(player.x, player.y, player.r)) {
+            const safe = WorldMod.findSafePoint(player.x, player.y, player.r);
+            player.x = safe.x;
+            player.y = safe.y;
+          }
           focusNextGoal(true);
           updateHud();
           openShop();
@@ -2505,12 +2514,14 @@
           if (state.upgrades.house) state.upgrades.bytovka = true;
           if (state.upgrades.greenhouse) state.upgrades.beds = true;
         }
+        WorldMod.buildCache(state.season, isNightMode(), state.upgrades);
         if (d.player) {
           player.x = d.player.x;
           player.y = d.player.y;
           if (WorldMod.isBlocked(player.x, player.y, player.r)) {
-            player.x = 640;
-            player.y = 1510;
+            const safe = WorldMod.findSafePoint(player.x, player.y, player.r);
+            player.x = safe.x;
+            player.y = safe.y;
           }
         }
         return true;

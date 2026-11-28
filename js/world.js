@@ -265,19 +265,114 @@ window.RODNICHOK.World = (function () {
     return 90 + t * 440 + Math.sin(t * Math.PI * 2.2) * 48;
   }
 
-  function isInRiver(x, y) {
-    if (x < 1020) return false;
+  function isInRiver(x, y, rad) {
+    if (x < 990) return false;
     const cy = riverCenterY(x);
-    if (Math.abs(x - 1960) < 38 && Math.abs(y - cy) < 65) return false;
-    return Math.abs(y - cy) < 42;
+    if (x >= 1932 && x <= 1988 && Math.abs(y - cy) < 76) return false;
+    return Math.abs(y - cy) < 36 + (rad || 0) * 0.55;
   }
 
-  function isInPond(x, y) {
+  function isInPond(x, y, rad) {
+    const p = (rad || 0) * 0.45;
     return (
-      x > POND_RECT.x && x < POND_RECT.x + POND_RECT.w &&
-      y > POND_RECT.y && y < POND_RECT.y + POND_RECT.h
+      x + p > POND_RECT.x && x - p < POND_RECT.x + POND_RECT.w &&
+      y + p > POND_RECT.y && y - p < POND_RECT.y + POND_RECT.h
     );
   }
+
+  function isInDitch(x, y, rad) {
+    if (x < 224 || x > 2432) return false;
+    if (Math.abs(y - 1681) >= 11 + (rad || 0) * 0.45) return false;
+    for (let i = 0; i < LANE_XS.length; i++) {
+      if (Math.abs(x - LANE_XS[i]) < 26) return false;
+    }
+    return true;
+  }
+
+  const BLOCKS_X = [122, 400, 680, 960, 1240, 1520, 1800, 2080];
+  const ROWS_Y = [
+    { y: 540, h: 222, id: 'nt' },
+    { y: 792, h: 208, id: 'nb' },
+    { y: 1080, h: 198, id: 'mid' },
+    { y: 1360, h: 202, id: 'south' }
+  ];
+  const HOUSE_BLOCKS = new Set([
+    '0_nt', '0_nb', '1_nt', '1_nb', '2_nt', '2_nb', '3_nt', '4_nt', '5_nt', '6_nt', '6_nb', '7_nt', '7_nb'
+  ]);
+
+  const WORLD_WALLS = [];
+  const PLOT13_FENCE_WALLS = [];
+  const WORLD_CIRCLES = [];
+
+  function addFenceWalls(arr, fx, fy, fw, fh, gapMode) {
+    arr.push({ x: fx - 6, y: fy - 4, w: 12, h: fh + 8 });
+    arr.push({ x: fx + fw - 6, y: fy - 4, w: 12, h: fh + 8 });
+    if (gapMode === 'north') {
+      arr.push({ x: fx - 4, y: fy - 6, w: fw * 0.36 + 4, h: 12 });
+      arr.push({ x: fx + fw * 0.64, y: fy - 6, w: fw * 0.36 + 4, h: 12 });
+    } else {
+      arr.push({ x: fx - 4, y: fy - 6, w: fw + 8, h: 12 });
+    }
+    if (gapMode === 'south') {
+      arr.push({ x: fx - 4, y: fy + fh - 6, w: fw * 0.36 + 4, h: 12 });
+      arr.push({ x: fx + fw * 0.64, y: fy + fh - 6, w: fw * 0.36 + 4, h: 12 });
+    } else if (gapMode === 'wideSouth') {
+      arr.push({ x: fx - 4, y: fy + fh - 6, w: fw * 0.28 + 4, h: 12 });
+      arr.push({ x: fx + fw * 0.72, y: fy + fh - 6, w: fw * 0.28 + 4, h: 12 });
+    } else {
+      arr.push({ x: fx - 4, y: fy + fh - 6, w: fw + 8, h: 12 });
+    }
+  }
+
+  (function initColliders() {
+    addFenceWalls(PLOT13_FENCE_WALLS, 400, 1360, 200, 202, 'wideSouth');
+
+    for (let bi = 0; bi < BLOCKS_X.length; bi++) {
+      const bx = BLOCKS_X[bi];
+      for (let ri = 0; ri < ROWS_Y.length; ri++) {
+        const ry = ROWS_Y[ri];
+        if (bi === 1 && ry.id === 'south') continue;
+        if (bi === 2 && ry.id === 'mid') continue;
+        if (bi === 3 && ry.id === 'mid') continue;
+        if (bi === 4 && (ry.id === 'mid' || ry.id === 'south')) continue;
+        if (bi === 5 && ry.id === 'south') continue;
+        if (bi === 7 && ry.id === 'nb') continue;
+
+        const yardY = ry.y;
+        const yardH = (bi === 7 && ry.id === 'nt') ? 458 : ry.h;
+        addFenceWalls(WORLD_WALLS, bx, yardY, 200, yardH, ry.id === 'nt' ? 'north' : 'south');
+
+        const bKey = `${bi}_${ry.id}`;
+        if (HOUSE_BLOCKS.has(bKey)) {
+          WORLD_CIRCLES.push({ x: bx + 34, y: yardY + 52, r: 9 });
+        } else {
+          WORLD_WALLS.push({ x: bx + 116, y: yardY + 36, w: 66, h: 46 });
+          WORLD_CIRCLES.push({ x: bx + 54, y: yardY + 66, r: 10 });
+        }
+      }
+    }
+
+    // Периметр А-120, столбы КПП (проезд открыт на 1142..1244)
+    WORLD_WALLS.push({ x: 20, y: 1776, w: 1122, h: 16 });
+    WORLD_WALLS.push({ x: 1244, y: 1776, w: W - 1264, h: 16 });
+    WORLD_WALLS.push({ x: 1068, y: 1712, w: 70, h: 72 });
+    WORLD_WALLS.push({ x: 1246, y: 1712, w: 80, h: 72 });
+
+    // Перила деревянного моста через Винокурку (проход по настилу 1932..1988)
+    const bridgeY = riverCenterY(1960);
+    WORLD_WALLS.push({ x: 1916, y: bridgeY - 56, w: 14, h: 112 });
+    WORLD_WALLS.push({ x: 1990, y: bridgeY - 56, w: 14, h: 112 });
+
+    // Каменные руины старой плотины (1862 г.)
+    WORLD_WALLS.push({ x: 2184, y: riverCenterY(2290) - 82, w: 206, h: 68 });
+
+    // Трактор рядом с магазином, вывеска СНТ между 2-й и 3-й линиями, скамейки и колодец Родника (Уч. 0)
+    WORLD_WALLS.push({ x: 800, y: 1184, w: 94, h: 42 });
+    WORLD_WALLS.push({ x: 682, y: 1732, w: 206, h: 46 });
+    WORLD_WALLS.push({ x: 1228, y: 1192, w: 36, h: 28 });
+    WORLD_WALLS.push({ x: 964, y: 1220, w: 36, h: 28 });
+    WORLD_CIRCLES.push({ x: 500, y: 250, r: 24 });
+  })();
 
   const TREES = [];
   const DECOR = [];
@@ -301,6 +396,8 @@ window.RODNICHOK.World = (function () {
         ty = 250 + rnd() * 1470;
       }
       if (Math.abs(tx - 500) < 92 && Math.abs(ty - 260) < 92) continue;
+      if (Math.abs(tx - 1960) < 58 && ty > 200) continue;
+      if (Math.abs(tx - 2290) < 110 && ty > 220 && ty < 390) continue;
       if (isInRiver(tx, ty) || Math.abs(ty - riverCenterY(tx)) < 78) continue;
       const rRoll = rnd();
       TREES.push({
@@ -342,11 +439,17 @@ window.RODNICHOK.World = (function () {
     return 'grass';
   }
 
+  function hitsRect(x, y, rad, r) {
+    return x + rad > r.x && x - rad < r.x + r.w && y + rad > r.y && y - rad < r.y + r.h;
+  }
+
   function isBlocked(x, y, rad, ignoreHouse) {
+    const r = rad || 14;
     if (x < 32 || x > W - 32 || y < 32 || y > H - 24) return true;
-    if (isInPond(x, y)) return true;
-    if (isInRiver(x, y)) return true;
-    if (Math.abs(y - 1785) < rad + 6 && Math.abs(x - 1200) > 58) return true;
+    if (isInPond(x, y, r)) return true;
+    if (isInRiver(x, y, r)) return true;
+    if (isInDitch(x, y, r)) return true;
+
     for (let i = 0; i < SOLIDS.length; i++) {
       const s = SOLIDS[i];
       if (s.plot === 'player') {
@@ -354,22 +457,82 @@ window.RODNICHOK.World = (function () {
       } else if (ignoreHouse && s.plot === ignoreHouse) {
         continue;
       }
-      if (x + rad > s.x && x - rad < s.x + s.w && y + rad > s.y && y - rad < s.y + s.h) {
-        return true;
+      if (hitsRect(x, y, r, s)) return true;
+    }
+
+    for (let i = 0; i < WORLD_WALLS.length; i++) {
+      if (hitsRect(x, y, r, WORLD_WALLS[i])) return true;
+    }
+
+    if (ignoreHouse !== 'player') {
+      if (activeUpgrades.fence) {
+        for (let i = 0; i < PLOT13_FENCE_WALLS.length; i++) {
+          if (hitsRect(x, y, r, PLOT13_FENCE_WALLS[i])) return true;
+        }
+      }
+      if (!activeUpgrades.cleared) {
+        const steps = activeUpgrades.clearedSteps || 0;
+        const clumps = [[462, 1412], [550, 1412], [458, 1506], [552, 1506]];
+        for (let ci = steps; ci < 4; ci++) {
+          if (Math.hypot(x - clumps[ci][0], y - clumps[ci][1]) < r + 15) return true;
+        }
+      } else {
+        if (activeUpgrades.bytovka && x + r > 414 && x - r < 476 && y + r > 1446 && y - r < 1492) return true;
+        if (activeUpgrades.greenhouse && x + r > 526 && x - r < 590 && y + r > 1368 && y - r < 1420) return true;
+        if (activeUpgrades.well && x + r > 520 && x - r < 548 && y + r > 1446 && y - r < 1474) return true;
+        if (activeUpgrades.banya && x + r > 530 && x - r < 584 && y + r > 1500 && y - r < 1548) return true;
+        if ((activeUpgrades.electric || activeUpgrades.generator) && Math.hypot(x - 402, y - 1554) < r + 7) return true;
+        if (activeUpgrades.orchard) {
+          if (Math.hypot(x - 580, y - 1468) < r + 8) return true;
+          if (!activeUpgrades.house && Math.hypot(x - 464, y - 1408) < r + 8) return true;
+        }
       }
     }
-    if (ignoreHouse !== 'player') {
-      if (activeUpgrades.bytovka && x + rad > 416 && x - rad < 484 && y + rad > 1446 && y - rad < 1496) return true;
-      if (activeUpgrades.banya && x + rad > 522 && x - rad < 586 && y + rad > 1496 && y - rad < 1550) return true;
+
+    for (let i = 0; i < WORLD_CIRCLES.length; i++) {
+      const c = WORLD_CIRCLES[i];
+      if (Math.hypot(x - c.x, y - c.y) < r + c.r) return true;
     }
+
+    for (let i = 0; i < TREES.length; i++) {
+      const t = TREES[i];
+      if (Math.hypot(x - t.x, y - (t.y - 2)) < r + t.r * 0.34) return true;
+    }
+
     return false;
   }
 
   function resolveMove(ent, dx, dy) {
-    const nx = ent.x + dx;
-    if (!isBlocked(nx, ent.y, ent.r)) ent.x = nx;
-    const ny = ent.y + dy;
-    if (!isBlocked(ent.x, ny, ent.r)) ent.y = ny;
+    const rad = ent.r || 16;
+    const steps = Math.max(1, Math.ceil(Math.max(Math.abs(dx), Math.abs(dy)) / 4));
+    const sx = dx / steps;
+    const sy = dy / steps;
+    let moved = false;
+    for (let i = 0; i < steps; i++) {
+      if (sx !== 0 && !isBlocked(ent.x + sx, ent.y, rad)) {
+        ent.x += sx;
+        moved = true;
+      }
+      if (sy !== 0 && !isBlocked(ent.x, ent.y + sy, rad)) {
+        ent.y += sy;
+        moved = true;
+      }
+    }
+    return moved;
+  }
+
+  function findSafePoint(x, y, rad) {
+    const r = rad || 16;
+    if (!isBlocked(x, y, r)) return { x, y };
+    for (let dist = 14; dist <= 220; dist += 14) {
+      for (let a = 0; a < 12; a++) {
+        const ang = (a / 12) * Math.PI * 2;
+        const tx = Math.max(40, Math.min(W - 40, x + Math.cos(ang) * dist));
+        const ty = Math.max(40, Math.min(H - 40, y + Math.sin(ang) * dist));
+        if (!isBlocked(tx, ty, r)) return { x: tx, y: ty };
+      }
+    }
+    return { x: 640, y: 1510 };
   }
 
   // ==================== РИСОВАННЫЕ 2.5D СПРАЙТЫ ЛАНДШАФТА И ДВОРОВ ====================
@@ -705,13 +868,6 @@ window.RODNICHOK.World = (function () {
       }
     }
 
-    const BLOCKS_X = [122, 400, 680, 960, 1240, 1520, 1800, 2080];
-    const ROWS_Y = [
-      { y: 540, h: 222, id: 'nt' },
-      { y: 792, h: 208, id: 'nb' },
-      { y: 1080, h: 198, id: 'mid' },
-      { y: 1360, h: 202, id: 'south' }
-    ];
     // Мягкие ухоженные газоны внутри каждого двора участка
     for (let bi = 0; bi < BLOCKS_X.length; bi++) {
       const bx = BLOCKS_X[bi];
@@ -861,9 +1017,6 @@ window.RODNICHOK.World = (function () {
     });
 
     // 4. Участки в чётких кварталах между дорогами — 2.5D-штакетник, тропинки, сады и дворовая жизнь!
-    const HOUSE_BLOCKS = new Set([
-      '0_nt', '0_nb', '1_nt', '1_nb', '2_nt', '2_nb', '3_nt', '4_nt', '5_nt', '6_nt', '6_nb', '7_nt', '7_nb'
-    ]);
     for (let bi = 0; bi < BLOCKS_X.length; bi++) {
       const bx = BLOCKS_X[bi];
       for (let ri = 0; ri < ROWS_Y.length; ri++) {
@@ -954,21 +1107,21 @@ window.RODNICHOK.World = (function () {
 
     // Вывеска СНТ
     c.fillStyle = 'rgba(0,0,0,0.28)';
-    c.beginPath(); c.roundRect(782, 1724, 218, 68, 10); c.fill();
+    c.beginPath(); c.roundRect(682, 1724, 210, 68, 10); c.fill();
     c.fillStyle = '#73421a';
-    c.fillRect(808, 1775, 12, 32);
-    c.fillRect(962, 1775, 12, 32);
+    c.fillRect(708, 1775, 12, 32);
+    c.fillRect(854, 1775, 12, 32);
     c.fillStyle = '#f7ebd2';
     c.strokeStyle = '#5c3312';
     c.lineWidth = 4;
-    c.beginPath(); c.roundRect(780, 1718, 218, 66, 10); c.fill(); c.stroke();
+    c.beginPath(); c.roundRect(680, 1718, 210, 66, 10); c.fill(); c.stroke();
     c.fillStyle = '#2d5c24';
     c.font = '900 18px sans-serif';
     c.textAlign = 'center';
-    c.fillText('СНТ «РОДНИЧОК»', 889, 1748);
+    c.fillText('СНТ «РОДНИЧОК»', 785, 1748);
     c.fillStyle = '#70583c';
     c.font = 'bold 11px sans-serif';
-    c.fillText('Массив «Поги» · Тосненский р-н', 889, 1769);
+    c.fillText('Массив «Поги» · Тосненский р-н', 785, 1769);
 
     // 6. Река Винокурка — органичные изгибы, живая вода, песочные берега, камыши и плотина
     c.save();
@@ -1027,7 +1180,7 @@ window.RODNICHOK.World = (function () {
     }
     drawReeds(c, POND_RECT.x - 6, POND_RECT.y + 82, 0.88, pal, false);
     drawReeds(c, POND_RECT.x + POND_RECT.w + 6, POND_RECT.y + 52, 0.85, pal, true);
-    drawAtlas(c, 'bench', 1170, 1184, 48, 45);
+    drawAtlas(c, 'bench', 1222, 1184, 48, 45);
     drawAtlas(c, 'bench', 958, 1212, 48, 45);
 
     // Трактор рядом с магазином на площадке
@@ -1301,9 +1454,11 @@ window.RODNICHOK.World = (function () {
     riverCenterY,
     isInRiver,
     isInPond,
+    isInDitch,
     getGroundType,
     isBlocked,
     resolveMove,
+    findSafePoint,
     buildCache
   };
 })();
