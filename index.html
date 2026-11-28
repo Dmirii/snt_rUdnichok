@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>СНТ «Родничок» — Дача и Ночной Блэкаут</title>
   <link rel="icon" type="image/svg+xml" href="favicon.svg" />
-  <link rel="stylesheet" href="css/style.css?v=5" />
+  <link rel="stylesheet" href="css/style.css?v=6" />
 </head>
 <body data-mode="day" data-season="summer">
   <div id="app">
@@ -87,11 +87,12 @@
           <div id="minimap-label">ПОГИ · ВИНОКУРКА</div>
         </div>
 
-        <!-- АКТИВНАЯ ЦЕЛЬ НА КАРТЕ -->
-        <div id="mission-toast">
+        <!-- АКТИВНАЯ ЦЕЛЬ / КВЕСТОВЫЙ НАВИГАТОР НА КАРТЕ -->
+        <button id="mission-toast" type="button" title="Нажмите, чтобы переключить ориентир на активный квест или пожар">
           <span id="mission-dot" class="m-dot"></span>
           <span id="mission-text">Осмотрите Участок № 13 и познакомьтесь с Дядей Димой</span>
-        </div>
+          <span id="mission-nav" class="m-nav">🧭 Цель</span>
+        </button>
 
         <!-- КОНТЕКСТНАЯ ПОДСКАЗКА ДЕЙСТВИЯ -->
         <button id="action-prompt" class="hidden">[E] Взаимодействовать</button>
@@ -288,8 +289,8 @@
     </div>
   </div>
 
-  <script src="js/audio.js?v=5"></script>
-  <script src="js/world.js?v=5"></script>
-  <script src="js/game.js?v=5"></script>
+  <script src="js/audio.js?v=6"></script>
+  <script src="js/world.js?v=6"></script>
+  <script src="js/game.js?v=6"></script>
 </body>
 </html>

@@ -99,7 +99,9 @@
     signRo: $('sign-ro'),
     signRest: $('sign-rest'),
     signSub: $('sign-sub'),
+    missionToast: $('mission-toast'),
     missionText: $('mission-text'),
+    missionNav: $('mission-nav'),
     actionPrompt: $('action-prompt'),
     speakerName: $('speaker-name'),
     speakerRole: $('speaker-role'),
@@ -197,6 +199,7 @@
   let flashAnim = 0;
   let activePrompt = null;
   let pingTarget = null;
+  let goalCycleIdx = 0;
   let activePoll = null;
   let unreadCount = 0;
 
@@ -359,6 +362,25 @@
     body.appendChild(head);
     body.appendChild(txt);
 
+    if (opts.target) {
+      const tgtBtn = document.createElement('button');
+      tgtBtn.className = 'c-tag';
+      tgtBtn.textContent = opts.target.tagLabel || `${opts.target.icon || '📍'} Показать на карте`;
+      tgtBtn.addEventListener('click', () => {
+        setPing(
+          opts.target.x,
+          opts.target.y,
+          opts.target.label,
+          95,
+          opts.target.icon || '📍',
+          opts.target.followRef || null,
+          !!opts.target.urgent
+        );
+        closeMobileChat();
+      });
+      body.appendChild(tgtBtn);
+    }
+
     if (opts.landmarkId) {
       const lm = WorldMod.LANDMARKS.find(l => l.id === opts.landmarkId);
       if (lm) {
@@ -366,7 +388,7 @@
         tagBtn.className = 'c-tag';
         tagBtn.textContent = lm.tag;
         tagBtn.addEventListener('click', () => {
-          setPing(lm.x, lm.y, lm.name, 45);
+          setPing(lm.x, lm.y, lm.name, 65, '📍', null, false);
           closeMobileChat();
         });
         body.appendChild(tagBtn);
@@ -407,10 +429,155 @@
     }
   }
 
-  function setPing(x, y, label, duration) {
-    pingTarget = { x, y, label, ttl: duration || 35 };
-    el.missionText.textContent = `${label} — ориентир отмечен на карте!`;
+  function getActiveGoals() {
+    const goals = [];
+    for (let i = 0; i < entities.fires.length; i++) {
+      const f = entities.fires[i];
+      goals.push({
+        id: 'fire_' + i,
+        icon: '🔥',
+        label: 'Пожар: ' + f.label,
+        x: f.x,
+        y: f.y,
+        followRef: f,
+        urgent: true
+      });
+    }
+    if (state.blackout) {
+      goals.push({
+        id: 'tp63',
+        icon: '⚡',
+        label: 'Блэкаут: рубильник ТП-63!',
+        x: 1341,
+        y: 1455,
+        followRef: null,
+        urgent: true
+      });
+    }
+    for (let i = 0; i < entities.crates.length; i++) {
+      const c = entities.crates[i];
+      goals.push({
+        id: 'crate_' + i,
+        icon: '📦',
+        label: 'Сброс Василия',
+        x: c.x,
+        y: c.y,
+        followRef: c,
+        urgent: true
+      });
+    }
+    if (entities.monster) {
+      const m = entities.monster;
+      goals.push({
+        id: 'monster',
+        icon: '👁',
+        label: (m.kind === 'chernyi' ? 'Чёрный дачник' : 'Чудище Винокурки') + ' [F]',
+        x: m.x,
+        y: m.y,
+        followRef: m,
+        urgent: true
+      });
+    }
+    for (let i = 0; i < entities.cats.length; i++) {
+      const c = entities.cats[i];
+      goals.push({
+        id: 'cat_' + i,
+        icon: '🐈',
+        label: 'Кот Бабы Зины',
+        x: c.x,
+        y: c.y,
+        followRef: c,
+        urgent: false
+      });
+    }
+    if (harvestReady) {
+      goals.push({
+        id: 'harvest',
+        icon: '🌱',
+        label: 'Урожай на Участке № 13',
+        x: 500,
+        y: 1490,
+        followRef: null,
+        urgent: false
+      });
+    }
+    if (!state.lettersFound.o) {
+      goals.push({
+        id: 'letter_o',
+        icon: '🔎',
+        label: 'Буква «О» на плотине Винокурки',
+        x: 2290,
+        y: 310,
+        followRef: null,
+        urgent: false
+      });
+    } else if (!state.lettersFound.r) {
+      goals.push({
+        id: 'letter_r',
+        icon: '🔎',
+        label: 'Буква «Р» у Родника (Уч. № 0)',
+        x: 500,
+        y: 260,
+        followRef: null,
+        urgent: false
+      });
+    }
+    return goals;
+  }
+
+  function isFollowRefAlive(ref) {
+    if (!ref) return true;
+    return entities.fires.includes(ref) ||
+      entities.crates.includes(ref) ||
+      entities.cats.includes(ref) ||
+      entities.monster === ref;
+  }
+
+  function resolvePingPos() {
+    if (!pingTarget) return null;
+    if (pingTarget.followRef) {
+      if (!isFollowRefAlive(pingTarget.followRef)) {
+        pingTarget = null;
+        return null;
+      }
+      pingTarget.x = pingTarget.followRef.x;
+      pingTarget.y = pingTarget.followRef.y;
+    }
+    return { x: pingTarget.x, y: pingTarget.y };
+  }
+
+  function setPing(x, y, label, duration, icon, followRef, urgent) {
+    pingTarget = {
+      x,
+      y,
+      label,
+      icon: icon || '📍',
+      ttl: duration || 75,
+      followRef: followRef || null,
+      urgent: !!urgent
+    };
+    const distM = Math.max(1, Math.round(Math.hypot(x - player.x, y - player.y) / 12));
+    el.missionText.textContent = `${pingTarget.icon} ${label}`;
+    if (el.missionNav) el.missionNav.textContent = `🧭 ${distM} м`;
+    if (el.missionToast) el.missionToast.classList.toggle('urgent', !!urgent);
     AudioFX.playCoin();
+  }
+
+  function focusNextGoal(preferUrgent) {
+    const goals = getActiveGoals();
+    if (!goals.length) {
+      setPing(500, 1520, 'Участок № 13', 45, '🏡', null, false);
+      return;
+    }
+    let idx = 0;
+    if (!preferUrgent && pingTarget) {
+      goalCycleIdx = (goalCycleIdx + 1) % goals.length;
+      idx = goalCycleIdx;
+    } else {
+      goalCycleIdx = 0;
+    }
+    const g = goals[idx];
+    setPing(g.x, g.y, g.label, 85, g.icon, g.followRef, g.urgent);
   }
 
   function showPoll(title, options) {
@@ -460,11 +627,12 @@
     haptic(70);
     applyThemeBody();
 
+    setPing(1341, 1455, 'Блэкаут: рубильник ТП-63!', 95, '⚡', null, true);
     addChatMessage({
       charId: 'kolya',
       sender: CAST.kolya.name,
       text: reason || 'Упс... На ТП-63 опять выбило фазу! Пойду проверю, у меня просто... чайник грелся...',
-      landmarkId: 'tp63',
+      target: { x: 1341, y: 1455, label: 'Блэкаут: рубильник ТП-63!', tagLabel: '⚡ К трансформатору ТП-63', icon: '⚡', urgent: true },
       type: 'alert',
       specialFrame: 2
     });
@@ -491,6 +659,10 @@
     if (!isNightMode()) {
       entities.monster = null;
     }
+    if (pingTarget && pingTarget.icon === '⚡') {
+      pingTarget = null;
+      focusNextGoal(true);
+    }
     saveGame();
   }
 
@@ -508,14 +680,17 @@
         vy: 12,
         r: 22,
         snapped: false,
-        ttl: 55
+        ttl: 65
       };
+      if (!pingTarget || !pingTarget.urgent) {
+        setPing(entities.monster.x, entities.monster.y, 'Чудище Винокурки [F]', 65, '👁', entities.monster, true);
+      }
       addChatMessage({
         ini: 'ГР',
         bg: '#2c5282',
         sender: 'Гриша-Рыбак',
         text: 'ОНО опять вылезло у мостика через Винокурку!! Успейте щёлкнуть на камеру [F]!',
-        landmarkId: 'bridge',
+        target: { x: entities.monster.x, y: entities.monster.y, label: 'Чудище Винокурки [F]', tagLabel: '👁 Найти Чудище', icon: '👁', followRef: entities.monster, urgent: true },
         evidenceId: 'img_0219',
         type: 'legend'
       });
@@ -530,14 +705,17 @@
         vy: -14,
         r: 20,
         snapped: false,
-        ttl: 55
+        ttl: 65
       };
+      if (!pingTarget || !pingTarget.urgent) {
+        setPing(entities.monster.x, entities.monster.y, 'Чёрный дачник [F]', 65, '👁', entities.monster, true);
+      }
       addChatMessage({
         ini: '№0',
         bg: '#1a202c',
         sender: 'Уч. № 0 (в сети: 1992 г.)',
         text: 'Магазин ещё открыт?.. Кто сдвинул колышек на 8-й линии?..',
-        landmarkId: 'lane8',
+        target: { x: entities.monster.x, y: entities.monster.y, label: 'Чёрный дачник [F]', tagLabel: '👁 Найти на 8-й линии', icon: '👁', followRef: entities.monster, urgent: true },
         evidenceId: 'img_0214',
         type: 'legend'
       });
@@ -575,16 +753,20 @@
     if (entities.fires.length >= 2) return;
     const spots = [
       { x: 920, y: 780, label: 'бочка на 3-й линии' },
-      { x: 1760, y: 1220, label: 'сухая трава у 6-й линии' },
-      { x: 640, y: 690, label: 'мангал Кеши из холодильника!' }
+      { x: 1760, y: 1220, label: 'сухая трава на 6-й линии' },
+      { x: 640, y: 690, label: 'мангал Кеши на 2-й линии' },
+      { x: 1200, y: 1580, label: 'костёр у 4-й линии' }
     ];
     const sp = spots[Math.floor(Math.random() * spots.length)];
-    entities.fires.push({ x: sp.x, y: sp.y, r: 24, label: sp.label });
+    const fireObj = { x: sp.x, y: sp.y, r: 24, label: sp.label };
+    entities.fires.push(fireObj);
+    setPing(fireObj.x, fireObj.y, 'Пожар: ' + sp.label, 95, '🔥', fireObj, true);
+    AudioFX.playAlert();
     addChatMessage({
       charId: 'yura',
       sender: CAST.yura.name,
-      text: `Пожарная тревога! Горит ${sp.label}! Кто рядом — бегите тушить! «Жгу бочку — контроль!»`,
-      landmarkId: sp.x < 1000 ? 'yura' : 'andrey',
+      text: `Пожарная тревога! Горит ${sp.label}! Бегите тушить — ориентир отмечен стрелкой! «Жгу бочку — контроль!»`,
+      target: { x: fireObj.x, y: fireObj.y, label: 'Пожар: ' + sp.label, tagLabel: '🔥 Найти пожар на карте', icon: '🔥', followRef: fireObj, urgent: true },
       type: 'alert',
       specialFrame: 2
     });
@@ -592,15 +774,19 @@
 
   function spawnCat() {
     if (entities.cats.length >= 2) return;
-    const cx = 1880 + Math.random() * 260;
-    const cy = 940 + Math.random() * 280;
-    entities.cats.push({ x: cx, y: cy, r: 14, vx: 38, vy: 24 });
+    const cx = 1760 + Math.random() * 280;
+    const cy = 940 + Math.random() * 260;
+    const catObj = { x: cx, y: cy, r: 14, vx: 38, vy: 24 };
+    entities.cats.push(catObj);
     AudioFX.playMeow();
+    if (!pingTarget || !pingTarget.urgent) {
+      setPing(catObj.x, catObj.y, 'Кот Бабы Зины (Рыжик)', 75, '🐈', catObj, false);
+    }
     addChatMessage({
       charId: 'baba_zina',
       sender: CAST.baba_zina.name,
       text: 'Ой, батюшки!! Мой Рыжик с 74-го участка сбежал к 73-му! Верните котика, дам малинового варенья!',
-      landmarkId: 'zina',
+      target: { x: catObj.x, y: catObj.y, label: 'Кот Бабы Зины', tagLabel: '🐈 Найти котика', icon: '🐈', followRef: catObj, urgent: false },
       specialFrame: 4
     });
   }
@@ -747,7 +933,7 @@
     }
 
     if (state.season === 'winter') {
-      const nearHouse = Math.hypot(player.x - 620, player.y - 1470) < 150;
+      const nearHouse = Math.hypot(player.x - 500, player.y - 1470) < 155;
       if (nearHouse && (state.upgrades.house || state.upgrades.banya)) {
         state.heat = Math.min(100, state.heat + dt * 12);
       } else {
@@ -759,7 +945,7 @@
 
     // Шум от триммера Деда Семёна на 2-й линии днём
     if (!night && state.season === 'summer') {
-      const distSemyon = Math.hypot(player.x - 640, player.y - 980);
+      const distSemyon = Math.hypot(player.x - 502, player.y - 910);
       if (distSemyon < 170) {
         state.zen = Math.max(15, state.zen - dt * 3.5);
       }
@@ -778,9 +964,20 @@
       h.y += h.vy * dt;
       if (!h.dropped && h.x > 1420) {
         h.dropped = true;
-        entities.crates.push({ x: h.x, y: h.y + 40, r: 22, bonus: 220 });
+        const crateObj = { x: h.x, y: h.y + 40, r: 22, bonus: 220 };
+        entities.crates.push(crateObj);
         AudioFX.playHeliBlip();
         floatText(h.x, h.y + 10, '📦 Сброс Василия!', '#63b3ed');
+        if (!pingTarget || !pingTarget.urgent) {
+          setPing(crateObj.x, crateObj.y, 'Сброс Василия (+₽, +RDC)', 85, '📦', crateObj, true);
+        }
+        addChatMessage({
+          charId: 'vasiliy',
+          sender: CAST.vasiliy.name,
+          text: 'Груз сброшен на парашюте! Кто первый заберёт — тому тушёнка и RDC!',
+          target: { x: crateObj.x, y: crateObj.y, label: 'Сброс Василия', tagLabel: '📦 К посылке на карте', icon: '📦', followRef: crateObj, urgent: true },
+          specialFrame: 5
+        });
       }
       if (h.x > WorldMod.W + 180) entities.heli = null;
     }
@@ -842,8 +1039,11 @@
     }
 
     if (pingTarget) {
-      pingTarget.ttl -= dt;
-      if (pingTarget.ttl <= 0) pingTarget = null;
+      resolvePingPos();
+      if (pingTarget) {
+        pingTarget.ttl -= dt;
+        if (pingTarget.ttl <= 0) pingTarget = null;
+      }
     }
 
     // Плавающий текст и вспышка камеры
@@ -859,7 +1059,7 @@
 
   function getNearestInteractable() {
     // 1. ТП-63 при блэкауте
-    if (state.blackout && Math.hypot(player.x - 1465, player.y - 1455) < 95) {
+    if (state.blackout && Math.hypot(player.x - 1341, player.y - 1455) < 110) {
       return { id: 'fix_tp', label: '[E] Поднять рубильник на ТП-63!' };
     }
     // 2. Посылка Василия
@@ -870,18 +1070,18 @@
     }
     // 3. Пожар
     for (let i = 0; i < entities.fires.length; i++) {
-      if (Math.hypot(player.x - entities.fires[i].x, player.y - entities.fires[i].y) < 85) {
+      if (Math.hypot(player.x - entities.fires[i].x, player.y - entities.fires[i].y) < 88) {
         return { id: 'fire', idx: i, label: '[E] Потушить огонь («Жгу бочку — контроль!»)' };
       }
     }
     // 4. Кот Бабы Зины
     for (let i = 0; i < entities.cats.length; i++) {
-      if (Math.hypot(player.x - entities.cats[i].x, player.y - entities.cats[i].y) < 72) {
+      if (Math.hypot(player.x - entities.cats[i].x, player.y - entities.cats[i].y) < 75) {
         return { id: 'cat', idx: i, label: '[E] Поймать кота Бабы Зины (+варенье и ₽)' };
       }
     }
     // 5. Урожай на Участке № 13
-    if (harvestReady && Math.hypot(player.x - 640, player.y - 1480) < 115) {
+    if (harvestReady && Math.hypot(player.x - 500, player.y - 1490) < 155) {
       return { id: 'harvest', label: '[E] Собрать урожай и навести порядок (+₽)' };
     }
     // 6. Старый Родник / Плотина (поиск букв «Р» и «О»)
@@ -892,7 +1092,7 @@
       return { id: 'letter_r', label: '[E] Осмотреть старый Родник (Уч. № 0)' };
     }
     // 7. Правление / Магазин
-    if (Math.hypot(player.x - 1170, player.y - 1170) < 95 || Math.hypot(player.x - 890, player.y - 1170) < 95) {
+    if (Math.hypot(player.x - 1061, player.y - 1170) < 115 || Math.hypot(player.x - 781, player.y - 1170) < 115) {
       return { id: 'shop', label: '[E] Открыть Правление / Покупки (B)' };
     }
     return null;
@@ -933,20 +1133,23 @@
       state.rdc += 4;
       AudioFX.playCoin();
       floatText(player.x, player.y - 24, `+${c.bonus} ₽ +4 RDC!`, '#f6c445');
+      if (pingTarget && pingTarget.followRef === c) { pingTarget = null; focusNextGoal(true); }
     } else if (act.id === 'fire') {
-      entities.fires.splice(act.idx, 1);
+      const f = entities.fires.splice(act.idx, 1)[0];
       state.rubles += 160;
       state.rep += 10;
       AudioFX.playWater();
       floatText(player.x, player.y - 24, '+160 ₽ Пожар потушен!', '#68d391');
       addChatMessage({ charId: 'yura', sender: CAST.yura.name, text: 'Отлично сработано! Настоящий контроль, зачёт по пожарной!', specialFrame: 4 });
+      if (pingTarget && pingTarget.followRef === f) { pingTarget = null; focusNextGoal(true); }
     } else if (act.id === 'cat') {
-      entities.cats.splice(act.idx, 1);
+      const cat = entities.cats.splice(act.idx, 1)[0];
       state.rubles += 110;
       state.zen = Math.min(100, state.zen + 20);
       AudioFX.playMeow();
       floatText(player.x, player.y - 24, '+110 ₽ +20% Дзен!', '#f6ad55');
       addChatMessage({ charId: 'baba_zina', sender: CAST.baba_zina.name, text: 'Дай бог здоровья, милок! Вот тебе баночка малинового варенья!', specialFrame: 5 });
+      if (pingTarget && pingTarget.followRef === cat) { pingTarget = null; focusNextGoal(true); }
     } else if (act.id === 'harvest') {
       harvestReady = false;
       harvestCooldown = 14;
@@ -1064,8 +1267,8 @@
     if (sp && sp.smoke && (state.upgrades.house || state.season === 'winter' || night)) {
       for (let sm = 0; sm < 3; sm++) {
         const tSm = ((elapsed * 0.45 + sm * 0.33) % 1);
-        const sxm = 576 + Math.sin(elapsed * 2 + sm) * 6 + tSm * 14;
-        const sym = 1326 - tSm * 44;
+        const sxm = 468 + Math.sin(elapsed * 2 + sm) * 6 + tSm * 14;
+        const sym = 1324 - tSm * 44;
         const sr = 10 + tSm * 16;
         ctx.globalAlpha = (1 - tSm) * 0.42;
         ctx.drawImage(sp.smoke, sxm - sr, sym - sr, sr * 2, sr * 2);
@@ -1079,15 +1282,15 @@
       ctx.strokeStyle = 'rgba(246, 173, 85, 0.35)';
       ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.arc(640, 980, pulse, 0, Math.PI * 2);
+      ctx.arc(502, 910, pulse, 0, Math.PI * 2);
       ctx.stroke();
     }
 
     // 2. Урожай на Участке № 13
     if (harvestReady) {
       for (let i = 0; i < 4; i++) {
-        const tx = 548 + (i % 2) * 34;
-        const ty = 1492 + Math.floor(i / 2) * 20;
+        const tx = 432 + (i % 2) * 32;
+        const ty = 1506 + Math.floor(i / 2) * 14;
         ctx.fillStyle = '#2f855a';
         ctx.beginPath();
         ctx.arc(tx, ty, 7, 0, Math.PI * 2);
@@ -1102,12 +1305,12 @@
 
     // Парящие круглые маркеры-пины как на макетах UI
     const pins = [
-      { x: 888, y: 1110, ico: '🛒', col: '#38a169' },
-      { x: 1170, y: 1106, ico: '🏠', col: '#d69e2e' },
-      { x: 1480, y: 1138, ico: '🐟', col: '#3182ce' }
+      { x: 781, y: 1094, ico: '🛒', col: '#38a169' },
+      { x: 1061, y: 1094, ico: '🏠', col: '#d69e2e' },
+      { x: 1341, y: 1134, ico: '🐟', col: '#3182ce' }
     ];
-    if (harvestReady) pins.push({ x: 572, y: 1440, ico: '💧', col: '#3182ce' });
-    if (state.blackout) pins.push({ x: 1462, y: 1400, ico: '⚡', col: '#e53e3e' });
+    if (harvestReady) pins.push({ x: 500, y: 1422, ico: '💧', col: '#3182ce' });
+    if (state.blackout) pins.push({ x: 1341, y: 1388, ico: '⚡', col: '#e53e3e' });
     pins.forEach((p, idx) => {
       const bob = Math.sin(elapsed * 3.6 + idx) * 4;
       const py = p.y + bob;
@@ -1301,14 +1504,38 @@
       ctx.stroke();
     }
 
-    // 10. Пульсирующий маячок цели из чата
-    if (pingTarget) {
-      const r = 18 + Math.sin(elapsed * 8) * 6;
-      ctx.strokeStyle = '#ff5e5e';
-      ctx.lineWidth = 3;
+    // 10. Пульсирующий маячок на активной цели / пожаре / квесте
+    const targetPos = resolvePingPos();
+    if (targetPos) {
+      const pulseR = 20 + Math.sin(elapsed * 8) * 7;
+      const col = pingTarget.urgent ? '#ff4d3b' : '#ffd454';
+      ctx.strokeStyle = col;
+      ctx.lineWidth = 3.5;
       ctx.beginPath();
-      ctx.arc(pingTarget.x, pingTarget.y, r, 0, Math.PI * 2);
+      ctx.arc(targetPos.x, targetPos.y, pulseR, 0, Math.PI * 2);
       ctx.stroke();
+
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(targetPos.x, targetPos.y, pulseR * 0.62, 0, Math.PI * 2);
+      ctx.stroke();
+
+      const bob = Math.sin(elapsed * 6) * 5;
+      const by = targetPos.y - 38 + bob;
+      ctx.fillStyle = col;
+      ctx.strokeStyle = '#1b1106';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(targetPos.x, by + 13);
+      ctx.lineTo(targetPos.x - 10, by);
+      ctx.lineTo(targetPos.x + 10, by);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.font = '15px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(pingTarget.icon || '📍', targetPos.x, by - 5);
     }
 
     // 11. Бабочки днём / светлячки ночью / снег и дождь
@@ -1369,25 +1596,86 @@
       ctx.restore();
     }
 
-    // 15. Навигационная стрелка к активной цели за пределами экрана
-    if (pingTarget) {
-      const sxp = pingTarget.x - cam.x + viewW / 2;
-      const syp = pingTarget.y - cam.y + viewH / 2;
-      if (sxp < 20 || sxp > viewW - 20 || syp < 20 || syp > viewH - 20) {
-        const ang = Math.atan2(syp - viewH / 2, sxp - viewW / 2);
-        const rx = viewW / 2 + Math.cos(ang) * Math.min(viewW, viewH) * 0.36;
-        const ry = viewH / 2 + Math.sin(ang) * Math.min(viewW, viewH) * 0.36;
+    // 15. Компас-указатель вокруг игрока + плавающий маркер у края экрана к цели/пожару
+    const navPos = resolvePingPos();
+    if (navPos) {
+      const dxTarget = navPos.x - player.x;
+      const dyTarget = navPos.y - player.y;
+      const distPx = Math.hypot(dxTarget, dyTarget);
+      if (distPx > 46) {
+        const ang = Math.atan2(dyTarget, dxTarget);
+        const col = pingTarget.urgent ? '#ff5538' : '#ffd454';
+        const pxScr = player.x - cam.x + viewW / 2;
+        const pyScr = player.y - cam.y + viewH / 2;
+
+        // Маленькая яркая стрелочка-компас на орбите вокруг игрока (всегда на виду!)
         ctx.save();
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        ctx.translate(rx, ry);
+        ctx.translate(pxScr + Math.cos(ang) * 44, pyScr + Math.sin(ang) * 44);
         ctx.rotate(ang);
-        ctx.fillStyle = '#ff5e5e';
+        ctx.fillStyle = col;
+        ctx.strokeStyle = '#1c1208';
+        ctx.lineWidth = 2;
         ctx.beginPath();
-        ctx.moveTo(14, 0);
-        ctx.lineTo(-9, -8);
-        ctx.lineTo(-9, 8);
+        ctx.moveTo(11, 0);
+        ctx.lineTo(-7, -6.5);
+        ctx.lineTo(-4, 0);
+        ctx.lineTo(-7, 6.5);
         ctx.closePath();
         ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      const sxp = navPos.x - cam.x + viewW / 2;
+      const syp = navPos.y - cam.y + viewH / 2;
+      if (sxp < 24 || sxp > viewW - 24 || syp < 24 || syp > viewH - 24) {
+        const ang = Math.atan2(syp - viewH / 2, sxp - viewW / 2);
+        const topPad = window.innerWidth <= 920 ? 114 : 62;
+        const botPad = window.innerWidth <= 920 ? 95 : 54;
+        const padX = 56;
+        const tMaxX = Math.abs(Math.cos(ang)) > 0.001 ? ((viewW / 2 - padX) / Math.abs(Math.cos(ang))) : 9999;
+        const tMaxY = Math.abs(Math.sin(ang)) > 0.001
+          ? ((ang > 0 ? (viewH / 2 - botPad) : (viewH / 2 - topPad)) / Math.abs(Math.sin(ang)))
+          : 9999;
+        const rad = Math.min(tMaxX, tMaxY);
+        const rx = viewW / 2 + Math.cos(ang) * rad;
+        const ry = viewH / 2 + Math.sin(ang) * rad;
+        const distM = Math.max(1, Math.round(distPx / 12));
+        const badgeText = `${pingTarget.icon || '📍'} ${distM} м`;
+
+        ctx.save();
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        // Стрелка-носик к цели
+        ctx.save();
+        ctx.translate(rx + Math.cos(ang) * 24, ry + Math.sin(ang) * 24);
+        ctx.rotate(ang);
+        ctx.fillStyle = pingTarget.urgent ? '#ff4d3b' : '#ffd454';
+        ctx.strokeStyle = '#1b1106';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(10, 0);
+        ctx.lineTo(-6, -6);
+        ctx.lineTo(-6, 6);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+
+        // Подписанная капсула с дистанцией
+        ctx.font = 'bold 12px sans-serif';
+        const bw = Math.max(66, ctx.measureText(badgeText).width + 16);
+        ctx.fillStyle = pingTarget.urgent ? 'rgba(130, 24, 16, 0.94)' : 'rgba(34, 22, 10, 0.92)';
+        ctx.strokeStyle = pingTarget.urgent ? '#ffd06b' : '#ffd454';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(rx - bw / 2, ry - 14, bw, 28, 14);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#fff9e6';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(badgeText, rx, ry + 0.5);
         ctx.restore();
       }
     }
@@ -1549,13 +1837,13 @@
 
     // Свет генератора на Участке № 13 + тёплые уличные фонари (если не полный блэкаут)
     if (state.upgrades.generator && sp && sp.glowWarm) {
-      const hx = (610 - cam.x + viewW / 2) * LIGHT_SCALE;
-      const hy = (1450 - cam.y + viewH / 2) * LIGHT_SCALE;
+      const hx = (500 - cam.x + viewW / 2) * LIGHT_SCALE;
+      const hy = (1460 - cam.y + viewH / 2) * LIGHT_SCALE;
       const hr = 145 * LIGHT_SCALE;
       lightCtx.drawImage(sp.glowWarm, hx - hr, hy - hr, hr * 2, hr * 2);
     }
     if (!state.blackout && sp && sp.glowWarm) {
-      const lamps = [[920, 1320], [1200, 1320], [1200, 1600], [640, 1320]];
+      const lamps = [[920, 1320], [1200, 1320], [1200, 1602], [640, 1320], [640, 1602]];
       for (let i = 0; i < lamps.length; i++) {
         const lx = (lamps[i][0] - cam.x + viewW / 2) * LIGHT_SCALE;
         const ly = (lamps[i][1] - cam.y + viewH / 2) * LIGHT_SCALE;
@@ -1593,7 +1881,7 @@
     miniCtx.fillRect(0, 0, mw, mh);
 
     miniCtx.fillStyle = pal.water;
-    miniCtx.fillRect(1410 * sx, 1125 * sy, 136 * sx, 110 * sy);
+    miniCtx.fillRect(1260 * sx, 1110 * sy, 162 * sx, 120 * sy);
     miniCtx.beginPath();
     miniCtx.lineWidth = 4;
     miniCtx.strokeStyle = pal.water;
@@ -1606,14 +1894,25 @@
 
     // Участок 13
     miniCtx.fillStyle = '#48bb78';
-    miniCtx.fillRect(620 * sx, 1450 * sy, 6, 6);
+    miniCtx.fillRect(480 * sx, 1450 * sy, 6, 6);
+
+    // Пожары на миникарте
+    for (let i = 0; i < entities.fires.length; i++) {
+      const f = entities.fires[i];
+      miniCtx.fillStyle = '#ff6b35';
+      miniCtx.beginPath();
+      miniCtx.arc(f.x * sx, f.y * sy, 4, 0, Math.PI * 2);
+      miniCtx.fill();
+    }
 
     // Цель
-    if (pingTarget) {
-      miniCtx.fillStyle = '#ff5e5e';
+    const mp = resolvePingPos();
+    if (mp) {
+      miniCtx.strokeStyle = pingTarget.urgent ? '#ff4d3b' : '#ffd454';
+      miniCtx.lineWidth = 2;
       miniCtx.beginPath();
-      miniCtx.arc(pingTarget.x * sx, pingTarget.y * sy, 4, 0, Math.PI * 2);
-      miniCtx.fill();
+      miniCtx.arc(mp.x * sx, mp.y * sy, 5 + Math.sin(elapsed * 8) * 1.5, 0, Math.PI * 2);
+      miniCtx.stroke();
     }
 
     // Игрок
@@ -1699,6 +1998,27 @@
     const pal = WorldMod.SEASONS[state.season] || WorldMod.SEASONS.summer;
     const statusTxt = state.blackout ? '⚡ БЛЭКАУТ ТП-63' : (isNightMode() ? 'Туман у Винокурки' : pal.name);
     el.signSub.textContent = `День ${state.day} · ${fmtTime(state.timeMin)} · ${statusTxt}`;
+
+    const navPos = resolvePingPos();
+    if (navPos && pingTarget) {
+      const distM = Math.max(1, Math.round(Math.hypot(navPos.x - player.x, navPos.y - player.y) / 12));
+      el.missionText.textContent = `${pingTarget.icon || '📍'} ${pingTarget.label}`;
+      if (el.missionNav) el.missionNav.textContent = `🧭 ${distM} м`;
+      if (el.missionToast) el.missionToast.classList.toggle('urgent', !!pingTarget.urgent);
+    } else {
+      const goals = getActiveGoals();
+      if (goals.length) {
+        const top = goals[0];
+        const distM = Math.max(1, Math.round(Math.hypot(top.x - player.x, top.y - player.y) / 12));
+        el.missionText.textContent = `${top.icon} ${top.label}`;
+        if (el.missionNav) el.missionNav.textContent = `🧭 ${distM} м`;
+        if (el.missionToast) el.missionToast.classList.toggle('urgent', !!top.urgent);
+      } else {
+        el.missionText.textContent = 'СНТ «Родничок» спокойно · Свободная прогулка';
+        if (el.missionNav) el.missionNav.textContent = '🧭 Цель';
+        if (el.missionToast) el.missionToast.classList.remove('urgent');
+      }
+    }
   }
 
   function openShop() {
@@ -1838,6 +2158,10 @@
         if (d.player) {
           player.x = d.player.x;
           player.y = d.player.y;
+          if (WorldMod.isBlocked(player.x, player.y, player.r)) {
+            player.x = 640;
+            player.y = 1510;
+          }
         }
         return true;
       }
@@ -1854,6 +2178,9 @@
     AudioFX.setGameActive(true);
     applyThemeBody();
     updateHud();
+    if (!pingTarget) {
+      focusNextGoal(true);
+    }
 
     if (el.chatFeed.children.length === 0) {
       const heroId = state.heroGender === 'female' ? 'player_female' : 'player_male';
@@ -2086,11 +2413,16 @@
     $('btn-close-chat').addEventListener('click', closeMobileChat);
     el.sidebarBackdrop.addEventListener('click', closeMobileChat);
 
+    if (el.missionToast) {
+      el.missionToast.addEventListener('click', () => {
+        AudioFX.unlock();
+        focusNextGoal(false);
+      });
+    }
+
     $('btn-ping-goal').addEventListener('click', () => {
-      if (state.blackout) setPing(1480, 1480, 'ТП-63 (Поднять фазу!)');
-      else if (entities.monster) setPing(entities.monster.x, entities.monster.y, 'Ночная легенда!');
-      else if (entities.crates.length) setPing(entities.crates[0].x, entities.crates[0].y, 'Сброс Василия');
-      else setPing(640, 1480, 'Участок № 13');
+      AudioFX.unlock();
+      focusNextGoal(false);
       closeMobileChat();
     });
 
