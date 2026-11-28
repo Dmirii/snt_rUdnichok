@@ -89,30 +89,33 @@ window.RODNICHOK.World = (function () {
     }
   };
 
-  // Атлас V4: чистые мультяшные 2.5D спрайты в стиле «Весёлой фермы»
+  // Атлас V5: 25 чистых мультяшных 2.5D-спрайтов в стиле «Весёлой фермы»
   const ATLAS_META = {
-    shop: [6, 6, 180, 210],
-    greenhouse: [192, 6, 208, 200],
-    house_new: [406, 6, 206, 200],
-    house_old: [618, 6, 170, 195],
-    board: [794, 6, 210, 188],
-    house_brick_green: [6, 222, 187, 182],
-    house_brick_slate: [199, 222, 187, 182],
-    house_blue: [392, 222, 210, 177],
-    pond: [608, 222, 255, 169],
-    house_mint: [6, 410, 195, 165],
-    house_amber: [207, 410, 195, 165],
-    house_violet: [408, 410, 195, 165],
-    puhto: [609, 410, 163, 165],
-    tp63: [778, 410, 141, 165],
-    dam_ruins: [6, 581, 240, 145],
-    tree_birch: [252, 581, 111, 140],
-    tree_apple: [369, 581, 108, 140],
-    tree_pine: [483, 581, 115, 139],
-    kpp: [604, 581, 270, 137],
-    bed_veg: [880, 581, 138, 103],
-    tractor: [6, 732, 141, 96],
-    bush_fl: [153, 732, 75, 51]
+    shop: [6, 6, 176, 205],
+    greenhouse: [188, 6, 204, 196],
+    house_new: [398, 6, 200, 195],
+    house_old: [604, 6, 166, 190],
+    board: [776, 6, 205, 184],
+    house_brick_green: [6, 217, 183, 178],
+    house_brick_slate: [195, 217, 183, 178],
+    house_blue: [384, 217, 205, 173],
+    pond: [595, 217, 255, 169],
+    dam_ruins: [6, 401, 215, 165],
+    house_mint: [227, 401, 190, 160],
+    house_amber: [423, 401, 190, 160],
+    house_violet: [619, 401, 190, 160],
+    puhto: [815, 401, 159, 160],
+    tp63: [6, 572, 137, 160],
+    tree_pine: [149, 572, 97, 152],
+    tree_birch: [252, 572, 81, 152],
+    tree_apple: [339, 572, 138, 142],
+    kpp: [483, 572, 270, 137],
+    banya: [759, 572, 148, 135],
+    bed_veg: [6, 738, 145, 120],
+    bridge: [157, 738, 138, 110],
+    well: [301, 738, 80, 108],
+    tractor: [387, 738, 165, 97],
+    bush_fl: [558, 738, 92, 62]
   };
 
   const LANE_XS = [360, 640, 920, 1200, 1480, 1760, 2040, 2320];
@@ -179,15 +182,15 @@ window.RODNICHOK.World = (function () {
     };
     atlasImg = new Image();
     atlasImg.onload = onLoadOne;
-    atlasImg.src = 'assets/world_atlas.webp?v=4';
+    atlasImg.src = 'assets/world_atlas.webp?v=5';
 
     grassTile = new Image();
     grassTile.onload = onLoadOne;
-    grassTile.src = 'assets/tile_grass.webp?v=4';
+    grassTile.src = 'assets/tile_grass.webp?v=5';
 
     roadTile = new Image();
     roadTile.onload = onLoadOne;
-    roadTile.src = 'assets/tile_road.webp?v=4';
+    roadTile.src = 'assets/tile_road.webp?v=5';
   }
 
   function makeGlowSprite(r, g, b, size) {
@@ -433,36 +436,31 @@ window.RODNICHOK.World = (function () {
   }
 
   function drawCartoonWell(c, x, y, pal) {
-    c.fillStyle = 'rgba(0,0,0,0.22)';
-    c.beginPath(); c.ellipse(x + 3, y + 18, 22, 11, 0, 0, Math.PI * 2); c.fill();
+    c.fillStyle = 'rgba(16, 40, 10, 0.16)';
+    c.beginPath(); c.ellipse(x + 3, y + 18, 24, 11, 0, 0, Math.PI * 2); c.fill();
+    if (drawAtlas(c, 'well', x - 34, y - 62, 68, 92)) {
+      if (pal.snowFactor > 0.5) {
+        c.fillStyle = 'rgba(235, 246, 255, 0.78)';
+        c.beginPath(); c.ellipse(x, y - 42, 20, 10, 0, 0, Math.PI * 2); c.fill();
+      }
+      return;
+    }
     c.fillStyle = '#9c6230';
-    c.strokeStyle = '#3d220c';
-    c.lineWidth = 2;
-    c.beginPath(); c.roundRect(x - 16, y - 4, 32, 22, 5); c.fill(); c.stroke();
-    c.fillStyle = '#3296c2';
-    c.beginPath(); c.ellipse(x, y - 3, 12, 5, 0, 0, Math.PI * 2); c.fill();
-    c.fillStyle = '#6b3e1b';
-    c.fillRect(x - 15, y - 24, 4, 22);
-    c.fillRect(x + 11, y - 24, 4, 22);
-    c.fillStyle = pal.snowFactor > 0.5 ? '#e6f2fa' : '#d64531';
-    c.beginPath();
-    c.moveTo(x, y - 38); c.lineTo(x + 22, y - 20); c.lineTo(x - 22, y - 20); c.closePath();
-    c.fill(); c.stroke();
+    c.beginPath(); c.roundRect(x - 16, y - 4, 32, 22, 5); c.fill();
   }
 
   function drawCartoonBanya(c, x, y, pal) {
-    c.fillStyle = 'rgba(0,0,0,0.22)';
-    c.beginPath(); c.roundRect(x + 4, y + 6, 56, 44, 6); c.fill();
+    c.fillStyle = 'rgba(16, 40, 10, 0.16)';
+    c.beginPath(); c.ellipse(x + 32, y + 48, 36, 14, 0, 0, Math.PI * 2); c.fill();
+    if (drawAtlas(c, 'banya', x - 16, y - 22, 92, 84)) {
+      if (pal.snowFactor > 0.5) {
+        c.fillStyle = 'rgba(235, 246, 255, 0.78)';
+        c.beginPath(); c.ellipse(x + 28, y - 2, 28, 12, 0, 0, Math.PI * 2); c.fill();
+      }
+      return;
+    }
     c.fillStyle = '#b5783a';
-    c.strokeStyle = '#47280f';
-    c.lineWidth = 2;
-    c.beginPath(); c.roundRect(x, y + 10, 54, 38, 4); c.fill(); c.stroke();
-    c.fillStyle = pal.snowFactor > 0.5 ? '#e4eff7' : '#853c24';
-    c.beginPath();
-    c.moveTo(x - 4, y + 14); c.lineTo(x + 27, y - 6); c.lineTo(x + 58, y + 14); c.closePath();
-    c.fill(); c.stroke();
-    c.fillStyle = '#734522';
-    c.fillRect(x + 20, y + 25, 14, 22);
+    c.beginPath(); c.roundRect(x, y + 10, 54, 38, 4); c.fill();
   }
 
   function drawStonePath(c, x1, y1, x2, y2) {
@@ -540,23 +538,17 @@ window.RODNICHOK.World = (function () {
   }
 
   function drawCartoonBridge(c, x, y, pal) {
-    c.fillStyle = 'rgba(0,0,0,0.28)';
-    c.beginPath(); c.roundRect(x - 34, y - 50, 74, 108, 6); c.fill();
+    c.fillStyle = 'rgba(0,0,0,0.22)';
+    c.beginPath(); c.ellipse(x + 4, y + 8, 44, 28, 0, 0, Math.PI * 2); c.fill();
+    if (drawAtlas(c, 'bridge', x - 64, y - 52, 128, 102)) {
+      if (pal.snowFactor > 0.5) {
+        c.fillStyle = 'rgba(235, 246, 255, 0.72)';
+        c.beginPath(); c.ellipse(x, y - 4, 34, 18, 0.4, 0, Math.PI * 2); c.fill();
+      }
+      return;
+    }
     c.fillStyle = '#9c6230';
-    c.strokeStyle = '#45270e';
-    c.lineWidth = 2.5;
-    c.beginPath(); c.roundRect(x - 34, y - 54, 68, 108, 5); c.fill(); c.stroke();
-    for (let py = y - 46; py <= y + 46; py += 12) {
-      c.fillStyle = py % 24 === 0 ? '#bd7c42' : '#ad6e36';
-      c.fillRect(x - 30, py, 60, 8);
-    }
-    c.fillStyle = '#5c3616';
-    c.fillRect(x - 35, y - 56, 7, 112);
-    c.fillRect(x + 28, y - 56, 7, 112);
-    if (pal.snowFactor > 0.5) {
-      c.fillStyle = 'rgba(235, 245, 255, 0.75)';
-      c.fillRect(x - 28, y - 50, 56, 100);
-    }
+    c.beginPath(); c.roundRect(x - 34, y - 54, 68, 108, 5); c.fill();
   }
 
   function drawCartoonDam(c, x, y, pal) {
@@ -595,7 +587,7 @@ window.RODNICHOK.World = (function () {
     const readyTag = (atlasImg && atlasImg.complete && atlasImg.naturalWidth ? 1 : 0) +
       (grassTile && grassTile.complete && grassTile.naturalWidth ? 2 : 0) +
       (roadTile && roadTile.complete && roadTile.naturalWidth ? 4 : 0);
-    const key = `v4|${seasonId}|${isNight ? 1 : 0}|${readyTag}|${JSON.stringify(up)}`;
+    const key = `v5|${seasonId}|${isNight ? 1 : 0}|${readyTag}|${JSON.stringify(up)}`;
     if (cacheCanvas && cacheKey === key) return cacheCanvas;
     cacheKey = key;
 
@@ -842,7 +834,7 @@ window.RODNICHOK.World = (function () {
     }
 
     drawCartoonBridge(c, 1960, riverCenterY(1960), pal);
-    if (!drawAtlas(c, 'dam_ruins', 2166, riverCenterY(2290) - 108, 250, 152)) {
+    if (!drawAtlas(c, 'dam_ruins', 2166, riverCenterY(2290) - 118, 245, 178)) {
       drawCartoonDam(c, 2290, riverCenterY(2290) - 22, pal);
     }
 
@@ -853,7 +845,9 @@ window.RODNICHOK.World = (function () {
     }
 
     // Яркий трактор рядом с магазином и правлением
-    drawAtlas(c, 'tractor', 962, 1146, 108, 74);
+    c.fillStyle = 'rgba(16, 40, 10, 0.16)';
+    c.beginPath(); c.ellipse(1018, 1205, 56, 20, 0, 0, Math.PI * 2); c.fill();
+    drawAtlas(c, 'tractor', 956, 1142, 126, 74);
 
     // 8. Старый Родник (Уч. 0) с каменным бортиком
     c.fillStyle = '#7b877d';
@@ -865,26 +859,25 @@ window.RODNICHOK.World = (function () {
 
     // 9. Участок № 13 — Ваш цветущий огород и постройки!
     drawFenceRect(c, 500, 1348, 254, 218, true);
-    drawStonePath(c, 628, 1568, 590, 1468);
-    drawCartoonBed(c, 514, 1474, 88, 42, 0, pal);
-    drawCartoonBed(c, 514, 1520, 88, 38, 1, pal);
-    drawFlowerBed(c, 646, 1532, 16, '#ff7ab3', '#ffe85c', pal);
+    drawStonePath(c, 628, 1568, 592, 1468);
+    drawCartoonBed(c, 514, 1484, 86, 42, 0, pal);
+    drawFlowerBed(c, 616, 1534, 15, '#ff7ab3', '#ffe85c', pal);
     if (up.greenhouse) {
-      drawAtlas(c, 'greenhouse', 642, 1378, 114, 108);
+      drawAtlas(c, 'greenhouse', 636, 1374, 110, 104);
     }
     if (up.well) {
-      drawCartoonWell(c, 528, 1445, pal);
+      drawCartoonWell(c, 508, 1468, pal);
     }
     if (up.generator) {
       c.fillStyle = '#e08926';
       c.strokeStyle = '#3d220a';
       c.lineWidth = 2;
-      c.beginPath(); c.roundRect(692, 1506, 36, 26, 4); c.fill(); c.stroke();
+      c.beginPath(); c.roundRect(698, 1474, 34, 24, 4); c.fill(); c.stroke();
       c.fillStyle = '#ffe052';
-      c.fillRect(704, 1513, 10, 12);
+      c.fillRect(709, 1480, 9, 10);
     }
     if (up.banya) {
-      drawCartoonBanya(c, 628, 1492, pal);
+      drawCartoonBanya(c, 654, 1492, pal);
     }
 
     // 10. Все дома и здания из нового мультяшного атласа
