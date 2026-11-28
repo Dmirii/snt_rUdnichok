@@ -427,7 +427,7 @@
     lettersFound: { r: false, o: false, springKey: false },
     bestiary: { chernyi: false, chudishe: false },
     story: { blackDachnik: 0, vinokurka: 0 },
-    stats: { ordersDone: 0, floodsCleared: 0, petsSaved: 0, firesPutOut: 0, dpsChecked: 0 },
+    stats: { ordersDone: 0, floodsCleared: 0, petsSaved: 0, firesPutOut: 0, dpsChecked: 0, fishCaught: 0 },
     activeOrder: null,
     snappedPhotos: 0
   };
@@ -448,6 +448,12 @@
   let rateTimer = 28;
   let harvestReady = true;
   let harvestCooldown = 0;
+  let fishCooldown = 0;
+  let puhtoCooldown = 0;
+  let springCooldown = 0;
+  let wellCooldown = 0;
+  let kppCooldown = 0;
+  let tractorDoneDay = -1;
   let flashAnim = 0;
   let activePrompt = null;
   let pingTarget = null;
@@ -1600,6 +1606,11 @@
       harvestCooldown -= dt;
       if (harvestCooldown <= 0) harvestReady = true;
     }
+    if (fishCooldown > 0) fishCooldown = Math.max(0, fishCooldown - dt);
+    if (puhtoCooldown > 0) puhtoCooldown = Math.max(0, puhtoCooldown - dt);
+    if (springCooldown > 0) springCooldown = Math.max(0, springCooldown - dt);
+    if (wellCooldown > 0) wellCooldown = Math.max(0, wellCooldown - dt);
+    if (kppCooldown > 0) kppCooldown = Math.max(0, kppCooldown - dt);
 
     // Вертолёт Василия
     if (entities.heli) {
@@ -1728,14 +1739,20 @@
     }
   }
 
+  function distToRect(px, py, r) {
+    const dx = Math.max(r.x - px, 0, px - (r.x + r.w));
+    const dy = Math.max(r.y - py, 0, py - (r.y + r.h));
+    return Math.hypot(dx, dy);
+  }
+
   function getNearestInteractable() {
     // 1. ТП-63 при блэкауте
-    if (state.blackout && Math.hypot(player.x - 1341, player.y - 1455) < 110) {
+    if (state.blackout && (distToRect(player.x, player.y, { x: 1302, y: 1418, w: 78, h: 74 }) < 76 || Math.hypot(player.x - 1341, player.y - 1455) < 110)) {
       return { id: 'fix_tp', label: '[E] Поднять рубильник на ТП-63!' };
     }
     // 2. Посылка Василия
     for (let i = 0; i < entities.crates.length; i++) {
-      if (Math.hypot(player.x - entities.crates[i].x, player.y - entities.crates[i].y) < 75) {
+      if (Math.hypot(player.x - entities.crates[i].x, player.y - entities.crates[i].y) < 78) {
         return { id: 'crate', idx: i, label: '[E] Забрать сброс Василия (+₽, +RDC)' };
       }
     }
@@ -1747,32 +1764,32 @@
     }
     // 4. Перепуск воды на Средней дороге (потоп)
     for (let i = 0; i < entities.floods.length; i++) {
-      if (Math.hypot(player.x - entities.floods[i].x, player.y - entities.floods[i].y) < 92) {
+      if (Math.hypot(player.x - entities.floods[i].x, player.y - entities.floods[i].y) < 95) {
         return { id: 'flood', idx: i, label: '[E] Прочистить перепуск воды на Средней (+180 ₽)' };
       }
     }
     // 5. Потерявшаяся большая чёрная собака
-    if (entities.dog && Math.hypot(player.x - entities.dog.x, player.y - entities.dog.y) < 82) {
+    if (entities.dog && Math.hypot(player.x - entities.dog.x, player.y - entities.dog.y) < 86) {
       return { id: 'dog', label: '[E] Успокоить большую чёрную собаку (+140 ₽)' };
     }
     // 6. Кот Бабы Зины или рыжий котик у ПУХТО
     for (let i = 0; i < entities.cats.length; i++) {
-      if (Math.hypot(player.x - entities.cats[i].x, player.y - entities.cats[i].y) < 75) {
+      if (Math.hypot(player.x - entities.cats[i].x, player.y - entities.cats[i].y) < 78) {
         return { id: 'cat', idx: i, label: `[E] Погладить и вернуть котика (+110 ₽)` };
       }
     }
-    // 7. Заказ взаимовыручки из дачного чата
+    // 7. Заказ взаимовыручки из дачного чата (достаёт прямо с дороги вдоль забора)
     if (state.activeOrder) {
       const ord = state.activeOrder;
-      if (!ord.picked && Math.hypot(player.x - ord.pickX, player.y - ord.pickY) < 115) {
+      if (!ord.picked && Math.hypot(player.x - ord.pickX, player.y - ord.pickY) < 135) {
         return { id: 'order_pick', label: ord.pickPrompt };
       }
-      if (ord.picked && Math.hypot(player.x - ord.dropX, player.y - ord.dropY) < 115) {
+      if (ord.picked && Math.hypot(player.x - ord.dropX, player.y - ord.dropY) < 135) {
         return { id: 'order_drop', label: ord.dropPrompt };
       }
     }
     // 8. Пост ДПС на трассе А-120
-    if (entities.dpsPost && !entities.dpsPost.checked && Math.hypot(player.x - entities.dpsPost.x, player.y - entities.dpsPost.y) < 96) {
+    if (entities.dpsPost && !entities.dpsPost.checked && Math.hypot(player.x - entities.dpsPost.x, player.y - entities.dpsPost.y) < 98) {
       return { id: 'dps_check', label: '[E] Показать документы экипажу ДПС (+50 ₽)' };
     }
     // 9. Раскорчёвка Участка № 13 (первые 4 этапа расчистки бурьяна и пней!)
@@ -1781,7 +1798,7 @@
       return { id: 'clear_plot', label: `[E] Раскорчевать бурьян и пни (${step}/4) (+45 ₽)` };
     }
     // 10. Баня на Участке № 13
-    if (state.upgrades.banya && (state.zen < 96 || state.heat < 96) && Math.hypot(player.x - 555, player.y - 1522) < 82) {
+    if (state.upgrades.banya && (state.zen < 96 || state.heat < 96) && Math.hypot(player.x - 555, player.y - 1522) < 68) {
       return { id: 'banya_rest', label: '[E] Затопить баньку (100% Дзен и Тепло!)' };
     }
     // 11. Урожай на Участке № 13 (когда есть грядки, сад или теплица)
@@ -1789,22 +1806,55 @@
       return { id: 'harvest', label: '[E] Собрать свежий урожай (+₽)' };
     }
     // 12. Финал Чёрного Дачника: включение освещения 8-й линии у леса
-    if (state.story.blackDachnik >= 3 && state.story.blackDachnik < 4 && Math.hypot(player.x - 2320, player.y - 860) < 115) {
+    if (state.story.blackDachnik >= 3 && state.story.blackDachnik < 4 && Math.hypot(player.x - 2320, player.y - 860) < 120) {
       return { id: 'story_8line', label: '[E] Включить свет 8-й линии и закрепить табличку Уч. 0 (+400 ₽)' };
     }
-    // 13. Старый Родник / Плотина (поиск букв «Р» и «О» + финал Чудища Винокурки)
-    if (!state.lettersFound.o && Math.hypot(player.x - 2290, player.y - 310) < 95) {
+    // 13. Старый Родник / Плотина (с учётом реального контура плотины — работает с обоих берегов!)
+    const damRect = { x: 2184, y: 270, w: 206, h: 105 };
+    if (!state.lettersFound.o && (distToRect(player.x, player.y, damRect) < 76 || Math.hypot(player.x - 2290, player.y - 310) < 130)) {
       return { id: 'letter_o', label: '[E] Обыскать кладку плотины Винокурки' };
     }
-    if (state.lettersFound.o && state.lettersFound.r && state.story.vinokurka >= 3 && state.story.vinokurka < 4 && Math.hypot(player.x - 2290, player.y - 310) < 105) {
+    if (state.lettersFound.o && state.lettersFound.r && state.story.vinokurka >= 3 && state.story.vinokurka < 4 && (distToRect(player.x, player.y, damRect) < 82 || Math.hypot(player.x - 2290, player.y - 310) < 135)) {
       return { id: 'story_dam', label: '[E] Забрать тайник плотины и закрепить вывеску СНТ (+500 ₽)' };
     }
-    if (!state.lettersFound.r && Math.hypot(player.x - 500, player.y - 260) < 95) {
+    if (!state.lettersFound.r && Math.hypot(player.x - 500, player.y - 260) < 98) {
       return { id: 'letter_r', label: '[E] Осмотреть старый Родник (Уч. № 0)' };
     }
-    // 14. Правление / Магазин
-    if (Math.hypot(player.x - 1061, player.y - 1170) < 115 || Math.hypot(player.x - 781, player.y - 1170) < 115) {
-      return { id: 'shop', label: '[E] Открыть Магазин и обустройство Участка (B)' };
+    // 14. Пожарный пруд — рыбалка с любого берега!
+    if (fishCooldown <= 0 && distToRect(player.x, player.y, WorldMod.POND_RECT) < 72) {
+      return {
+        id: 'pond_fish',
+        label: state.season === 'winter'
+          ? '[E] Порыбачить из лунки на пруду 🐟'
+          : '[E] Закинуть удочку в Пожарный пруд 🐟'
+      };
+    }
+    // 15. Трактор у магазина (вплотную — 1 раз в день!)
+    if (tractorDoneDay !== state.day && distToRect(player.x, player.y, { x: 800, y: 1184, w: 94, h: 42 }) < 44) {
+      return { id: 'tractor_check', label: '[E] Подкачать колесо трактора СНТ (+30 ₽)' };
+    }
+    // 16. Магазин и Правление
+    if (distToRect(player.x, player.y, { x: 716, y: 1104, w: 126, h: 90 }) < 72 || Math.hypot(player.x - 781, player.y - 1170) < 115) {
+      return { id: 'shop', label: '[E] Открыть Магазин «Родничок» (B)' };
+    }
+    if (distToRect(player.x, player.y, { x: 994, y: 1104, w: 126, h: 90 }) < 72 || Math.hypot(player.x - 1061, player.y - 1170) < 115) {
+      return { id: 'shop', label: '[E] Правление СНТ: Магазин и обустройство (B)' };
+    }
+    // 17. Контейнеры ПУХТО — сдача вторсырья и уборка
+    if (puhtoCooldown <= 0 && distToRect(player.x, player.y, { x: 1564, y: 1422, w: 112, h: 66 }) < 68) {
+      return { id: 'puhto_sort', label: '[E] Сдать вторсырьё и хлам у ПУХТО (+35 ₽)' };
+    }
+    // 18. Старый Родник (после нахождения буквы «Р» — напиться воды)
+    if (state.lettersFound.r && springCooldown <= 0 && Math.hypot(player.x - 500, player.y - 250) < 84) {
+      return { id: 'spring_drink', label: '[E] Напиться родниковой воды (+15% Дзен)' };
+    }
+    // 19. Колодец на Участке № 13
+    if (state.upgrades.well && wellCooldown <= 0 && Math.hypot(player.x - 534, player.y - 1460) < 56) {
+      return { id: 'well_drink', label: '[E] Набрать студёной воды из колодца (+12% Дзен)' };
+    }
+    // 20. КПП А-120
+    if (kppCooldown <= 0 && Math.hypot(player.x - 1200, player.y - 1756) < 60) {
+      return { id: 'kpp_wave', label: '[E] Поздороваться со сторожем КПП А-120' };
     }
     return null;
   }
@@ -2000,6 +2050,51 @@
       addChatMessage({ charId: 'vitalich', sender: CAST.vitalich.name, text: 'СНТ «РОДНИЧОК» сияет без сбоев, а за плотиной 1862 г. найден старый сундук мельника! Слава почётному дачнику с 13-го участка!!', specialFrame: 5 });
       pingTarget = null;
       focusNextGoal(true);
+    } else if (act.id === 'pond_fish') {
+      fishCooldown = 18;
+      const catches = [
+        { name: 'Золотистый карасик', val: 55 },
+        { name: 'Полосатый окунёк', val: 70 },
+        { name: 'Крупная щучка Винокурки', val: 95 },
+        { name: 'Зеркальный карп', val: 115 },
+        { name: 'Пожарное ведро с блёснами', val: 40 },
+        { name: 'Тот самый поплавок Василия', val: 85 }
+      ];
+      const loot = catches[Math.floor(Math.random() * catches.length)];
+      state.rubles += loot.val;
+      state.zen = Math.min(100, state.zen + 10);
+      state.rep += 4;
+      state.stats.fishCaught = (state.stats.fishCaught || 0) + 1;
+      AudioFX.playWater();
+      setTimeout(() => AudioFX.playCoin(), 140);
+      floatText(player.x, player.y - 26, `🐟 ${loot.name}! +${loot.val} ₽ +10% Дзен`, '#81e6d9');
+    } else if (act.id === 'puhto_sort') {
+      puhtoCooldown = 22;
+      state.rubles += 35;
+      state.rep += 3;
+      AudioFX.playCoin();
+      floatText(player.x, player.y - 24, '♻ Сортировка у ПУХТО! +35 ₽ +3 Реп', '#68d391');
+    } else if (act.id === 'spring_drink') {
+      springCooldown = 20;
+      state.zen = Math.min(100, state.zen + 15);
+      AudioFX.playWater();
+      floatText(player.x, player.y - 24, '💧 Ледяная вода Родника! +15% Дзен', '#90cdf4');
+    } else if (act.id === 'well_drink') {
+      wellCooldown = 20;
+      state.zen = Math.min(100, state.zen + 12);
+      AudioFX.playWater();
+      floatText(player.x, player.y - 24, '🪣 Водичка из своего колодца! +12% Дзен', '#90cdf4');
+    } else if (act.id === 'tractor_check') {
+      tractorDoneDay = state.day;
+      state.rubles += 30;
+      state.rep += 3;
+      AudioFX.playCoin();
+      floatText(player.x, player.y - 24, '🚜 Колесо подкачано! +30 ₽', '#f6c445');
+    } else if (act.id === 'kpp_wave') {
+      kppCooldown = 20;
+      state.zen = Math.min(100, state.zen + 3);
+      AudioFX.playSwitch(false);
+      floatText(player.x, player.y - 24, '🚧 Сторож КПП: «Доброго пути, сосед!»', '#cbd6ce');
     } else if (act.id === 'shop') {
       openShop();
     }
@@ -2085,11 +2180,11 @@
 
     // 0. Живое дыхание мира: блики воды, дымок из трубы и бабочки/светлячки
     if (pal.snowFactor < 0.5) {
-      // Искры на пруду и плотине Винокурки
+      // Искры на Пожарном пруду (1260..1422 × 1110..1230) и плотине Винокурки
       ctx.fillStyle = 'rgba(255, 255, 255, 0.58)';
       for (let w = 0; w < 5; w++) {
-        const rx = 1435 + ((w * 37 + Math.sin(elapsed * 2 + w) * 18) % 95);
-        const ry = 1152 + ((w * 29 + Math.cos(elapsed * 1.7 + w) * 14) % 58);
+        const rx = 1286 + ((w * 27 + Math.sin(elapsed * 2 + w) * 14) % 108);
+        const ry = 1138 + ((w * 19 + Math.cos(elapsed * 1.7 + w) * 10) % 62);
         const sz = 1.8 + Math.sin(elapsed * 5 + w) * 1.2;
         ctx.beginPath(); ctx.arc(rx, ry, Math.max(0.5, sz), 0, Math.PI * 2); ctx.fill();
       }
@@ -2162,11 +2257,11 @@
       }
     }
 
-    // Парящие круглые маркеры-пины как на макетах UI
+    // Парящие круглые маркеры-пины как на макетах UI (кликабельны на карте!)
     const pins = [
       { x: 781, y: 1094, ico: '🛒', col: '#38a169' },
       { x: 1061, y: 1094, ico: '🏠', col: '#d69e2e' },
-      { x: 1341, y: 1134, ico: '🐟', col: '#3182ce' }
+      { x: 1341, y: 1134, ico: '🐟', col: fishCooldown <= 0 ? '#3182ce' : '#718096' }
     ];
     if (!state.upgrades.cleared) {
       pins.push({ x: 500, y: 1412, ico: '🪓', col: '#dd6b20' });
@@ -3166,7 +3261,7 @@
     const plotDone = PLOT_UPGRADES.filter(u => !!state.upgrades[u.id]).length;
     const chernyiCh = state.story.blackDachnik || (state.bestiary.chernyi ? 1 : 0);
     const vinoCh = state.story.vinokurka || (state.bestiary.chudishe ? 1 : 0);
-    const helpScore = (state.stats.ordersDone || 0) + (state.stats.floodsCleared || 0) + (state.stats.petsSaved || 0) + (state.stats.firesPutOut || 0);
+    const helpScore = (state.stats.ordersDone || 0) + (state.stats.floodsCleared || 0) + (state.stats.petsSaved || 0) + (state.stats.firesPutOut || 0) + (state.stats.fishCaught || 0);
 
     const overview = document.createElement('div');
     overview.className = 'story-overview';
@@ -3193,7 +3288,7 @@
         title: '🤝 Народный садовод',
         val: `${helpScore} дел`,
         pct: Math.min(100, helpScore * 12),
-        desc: `Заказы: ${state.stats.ordersDone || 0} · Потопы: ${state.stats.floodsCleared || 0} · Питомцы: ${state.stats.petsSaved || 0} · ДПС: ${state.stats.dpsChecked || 0}`
+        desc: `Заказы: ${state.stats.ordersDone || 0} · Потопы: ${state.stats.floodsCleared || 0} · Питомцы: ${state.stats.petsSaved || 0} · Рыбалка: ${state.stats.fishCaught || 0} · ДПС: ${state.stats.dpsChecked || 0}`
       }
     ];
     tracks.forEach(tr => {
@@ -3461,6 +3556,75 @@
     $('btn-touch-act').addEventListener('click', performAction);
     $('btn-touch-flash').addEventListener('click', triggerFlashOrSnap);
     el.actionPrompt.addEventListener('click', performAction);
+
+    // Прямой клик / тап по значкам-пинам и интерактивным объектам на карте
+    el.canvas.addEventListener('pointerdown', e => {
+      if (!state.started || state.paused || e.button > 0) return;
+      const rect = el.canvas.getBoundingClientRect();
+      const sx = (e.clientX - rect.left) * (viewW / Math.max(1, rect.width));
+      const sy = (e.clientY - rect.top) * (viewH / Math.max(1, rect.height));
+      const wx = sx - viewW / 2 + cam.x;
+      const wy = sy - viewH / 2 + cam.y;
+
+      // 1. Клик прямо по ночному монстру
+      if (entities.monster && Math.hypot(wx - entities.monster.x, wy - entities.monster.y) < 75) {
+        triggerFlashOrSnap();
+        return;
+      }
+
+      // 2. Если рядом с игроком уже активна кнопка [E], и нажали рядом с игроком или в зоне объекта — выполняем действие!
+      const act = getNearestInteractable();
+      if (act && Math.hypot(wx - player.x, wy - player.y) < 110) {
+        performAction();
+        return;
+      }
+
+      // 3. Проверка клика по стационарным/динамическим точкам карты (пины 🐟, 🛒, 🏠, 🪓, 🍅, ⚡, объекты и берега)
+      const clickTargets = [
+        { x: 1341, y: 1160, r: 95, id: 'pond_fish', label: 'Пожарный пруд (рыбалка 🐟)', ico: '🐟', pinX: 1341, pinY: 1246 },
+        { x: 847, y: 1205, r: 48, id: 'tractor_check', label: 'Трактор СНТ у Магазина', ico: '🚜', pinX: 845, pinY: 1244 },
+        { x: 781, y: 1140, r: 75, id: 'shop', label: 'Магазин «Родничок»', ico: '🛒', pinX: 781, pinY: 1212 },
+        { x: 1061, y: 1140, r: 75, id: 'shop', label: 'Правление СНТ', ico: '🏠', pinX: 1061, pinY: 1212 },
+        { x: 1620, y: 1455, r: 68, id: 'puhto_sort', label: 'Контейнеры ПУХТО', ico: '♻', pinX: 1622, pinY: 1506 },
+        { x: 1341, y: 1440, r: 65, id: 'fix_tp', label: 'Трансформатор ТП-63', ico: '⚡', pinX: 1341, pinY: 1455 },
+        { x: 2290, y: 310, r: 95, id: 'dam', label: 'Старая плотина (1862 г.)', ico: '🌊', pinX: 2290, pinY: 256 },
+        { x: 500, y: 255, r: 68, id: 'spring', label: 'Старый Родник (Уч. № 0)', ico: '💧', pinX: 500, pinY: 286 },
+        { x: 500, y: 1465, r: 95, id: 'plot13', label: 'Участок № 13', ico: '🏡', pinX: 500, pinY: 1510 }
+      ];
+
+      if (entities.dog) clickTargets.unshift({ x: entities.dog.x, y: entities.dog.y, r: 58, id: 'dog', label: 'Потерявшаяся собака', ico: '🐶', pinX: entities.dog.x, pinY: entities.dog.y });
+      entities.cats.forEach(c => clickTargets.unshift({ x: c.x, y: c.y, r: 52, id: 'cat', label: c.label || 'Котик', ico: '🐈', pinX: c.x, pinY: c.y }));
+      entities.floods.forEach(fl => clickTargets.unshift({ x: fl.x, y: fl.y, r: 72, id: 'flood', label: 'Перепуск воды на Средней', ico: '🌊', pinX: fl.x, pinY: fl.y }));
+      entities.fires.forEach(f => clickTargets.unshift({ x: f.x, y: f.y, r: 60, id: 'fire', label: 'Пожар', ico: '🔥', pinX: f.x, pinY: f.y }));
+      entities.crates.forEach(c => clickTargets.unshift({ x: c.x, y: c.y, r: 56, id: 'crate', label: 'Сброс Василия', ico: '📦', pinX: c.x, pinY: c.y }));
+      if (entities.dpsPost) clickTargets.unshift({ x: entities.dpsPost.x, y: entities.dpsPost.y, r: 68, id: 'dps_check', label: 'Экипаж ДПС', ico: '🚓', pinX: entities.dpsPost.x, pinY: entities.dpsPost.y });
+
+      for (let i = 0; i < clickTargets.length; i++) {
+        const t = clickTargets[i];
+        if (Math.hypot(wx - t.x, wy - t.y) <= t.r) {
+          if (act) {
+            const matchDam = t.id === 'dam' && (act.id === 'letter_o' || act.id === 'story_dam');
+            const matchSpring = t.id === 'spring' && (act.id === 'letter_r' || act.id === 'spring_drink');
+            const matchPlot = t.id === 'plot13' && (act.id === 'clear_plot' || act.id === 'harvest' || act.id === 'banya_rest' || act.id === 'well_drink');
+            if (act.id === t.id || matchDam || matchSpring || matchPlot) {
+              performAction();
+              return;
+            }
+          }
+          if (t.id === 'pond_fish' && fishCooldown > 0 && distToRect(player.x, player.y, WorldMod.POND_RECT) < 82) {
+            floatText(wx, wy - 16, `🐟 Клёв через ${Math.ceil(fishCooldown)} с`, '#90cdf4');
+            return;
+          }
+          if (t.id === 'puhto_sort' && puhtoCooldown > 0 && distToRect(player.x, player.y, { x: 1564, y: 1422, w: 112, h: 66 }) < 76) {
+            floatText(wx, wy - 16, `♻ Следующая партия через ${Math.ceil(puhtoCooldown)} с`, '#a0aec0');
+            return;
+          }
+          setPing(t.pinX, t.pinY, t.label, 35, t.ico, null, false);
+          floatText(wx, wy - 18, `📍 ${t.label} — подойдите ближе [E]`, '#ffe28a');
+          return;
+        }
+      }
+    });
 
     // Выбор героя на старте
     $('pick-male').addEventListener('click', () => {
