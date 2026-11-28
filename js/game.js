@@ -5,7 +5,7 @@
   const WorldMod = window.RODNICHOK.World;
 
   const SAVE_KEY = 'rodnichok_save_v1';
-  const APP_VERSION = 'V11 · v1.11.0';
+  const APP_VERSION = 'V12 · v1.12.0';
   const TIME_SPEEDS = [0.5, 1, 2, 4];
   const TRACK_AUTO_DAY = 0;
   const TRACK_AUTO_NIGHT = 2;
@@ -429,6 +429,7 @@
     },
     blackout: false,
     manualNight: false,
+    manualDay: false,
     flashlightOn: true,
     lettersFound: { r: false, o: false, springKey: false },
     bestiary: { chernyi: false, chudishe: false },
@@ -510,6 +511,7 @@
 
   function isNightMode() {
     if (state.manualNight || state.blackout) return true;
+    if (state.manualDay) return false;
     return state.timeMin >= 21 * 60 || state.timeMin < 5 * 60 + 20;
   }
 
@@ -521,6 +523,14 @@
     document.querySelectorAll('.s-pill').forEach(b => {
       b.classList.toggle('active', b.getAttribute('data-season') === state.season);
     });
+
+    const toggleBtn = $('btn-toggle-mode');
+    if (toggleBtn) {
+      toggleBtn.textContent = night ? '☀️' : '🌙';
+      toggleBtn.title = night
+        ? 'Выключить режим «...ДНИЧОК» и вернуться в день [Q]'
+        : 'Включить ночной режим «...ДНИЧОК» [Q]';
+    }
 
     if (night) {
       el.signRo.textContent = 'СНТ РО';
@@ -1002,6 +1012,7 @@
   // ==================== СОБЫТИЯ СНТ И РЕЖИМ «...ДНИЧОК» ====================
   function triggerBlackout(reason) {
     if (state.blackout) return;
+    state.manualDay = false;
     state.blackout = true;
     AudioFX.playSwitch(true);
     haptic(70);
@@ -1615,8 +1626,17 @@
       }
     }
 
+    // На рассвете (05:20–20:59) автоматически снимаем ручное удержание дня, чтобы следующая ночь пришла по расписанию
+    if (state.timeMin >= 5 * 60 + 20 && state.timeMin < 21 * 60 && state.manualDay) {
+      state.manualDay = false;
+    }
+
     const night = isNightMode();
     applyThemeBody();
+    if (!night && entities.monster) {
+      entities.monster = null;
+      scheduleMonsterRest(240 + Math.random() * 120);
+    }
 
     // Батарея фонарика / Тепло зимой
     if (night && state.flashlightOn) {
@@ -1736,7 +1756,7 @@
     if (worldMin >= nextBlackoutMin) {
       nextBlackoutMin = worldMin + 290 + Math.random() * 150;
       const pal = WorldMod.SEASONS[state.season];
-      if (!state.blackout && activeMajorEventsCount() < 2 && Math.random() < 0.42 * pal.blackoutRate) {
+      if (!state.blackout && !state.manualDay && activeMajorEventsCount() < 2 && Math.random() < 0.42 * pal.blackoutRate) {
         triggerBlackout();
       }
     }
@@ -3762,16 +3782,39 @@
     updateTimeSpeedUI();
 
     function toggleManualNight() {
-      state.manualNight = !state.manualNight;
       AudioFX.unlock();
-      AudioFX.playSwitch(isNightMode());
       haptic(45);
-      applyThemeBody();
-      if (isNightMode() && !entities.monster && worldMin >= nextMonsterMin) {
-        // Не спавним монстра мгновенно — даём игроку спокойно осмотреться в темноте
-        nextEventMin = Math.min(nextEventMin, worldMin + 18);
+      if (isNightMode()) {
+        const hadBlackout = state.blackout;
+        const clockNight = state.timeMin >= 21 * 60 || state.timeMin < 5 * 60 + 20;
+        state.manualNight = false;
+        state.blackout = false;
+        state.manualDay = clockNight;
+        entities.monster = null;
+        if (hadBlackout) {
+          nextBlackoutMin = Math.max(nextBlackoutMin, worldMin + 280);
+          if (pingTarget && pingTarget.icon === '⚡') {
+            pingTarget = null;
+            focusNextGoal(true);
+          }
+          floatText(player.x, player.y - 26, '☀ Свет включён: режим «Родничок»!', '#68d391');
+        } else {
+          floatText(player.x, player.y - 26, '☀ Режим «Родничок» включён', '#ffe28a');
+        }
+        AudioFX.playSwitch(false);
+      } else {
+        state.manualDay = false;
+        state.manualNight = true;
+        AudioFX.playSwitch(true);
+        floatText(player.x, player.y - 26, '🌙 Режим «...Дничок» включён', '#90cdf4');
+        if (!entities.monster && worldMin >= nextMonsterMin) {
+          // Не спавним монстра мгновенно — даём игроку спокойно осмотреться в темноте
+          nextEventMin = Math.min(nextEventMin, worldMin + 18);
+        }
       }
+      applyThemeBody();
       updateHud();
+      saveGame();
     }
     $('btn-toggle-mode').addEventListener('click', toggleManualNight);
     el.hudSign.addEventListener('click', toggleManualNight);
