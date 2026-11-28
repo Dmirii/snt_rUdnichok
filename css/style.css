@@ -216,10 +216,47 @@ body[data-mode="night"] .sign-rest {
   border: 2px solid var(--hud-border);
   border-radius: 10px;
   padding: 2px 4px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
 }
 .season-strip {
   display: flex;
   gap: 3px;
+}
+.time-speed-strip {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding-left: 5px;
+  border-left: 1.5px solid rgba(255, 224, 155, 0.28);
+}
+.ts-btn, .ts-val {
+  border: 0;
+  background: rgba(255, 255, 255, 0.08);
+  color: #f6e7c6;
+  font-size: 11px;
+  font-weight: 800;
+  border-radius: 6px;
+  cursor: pointer;
+  padding: 3px 6px;
+  line-height: 1.2;
+}
+.ts-btn:hover, .ts-val:hover {
+  background: rgba(255, 255, 255, 0.18);
+}
+.ts-val {
+  min-width: 34px;
+  text-align: center;
+  color: #ffe28a;
+}
+.ts-val.fast {
+  background: rgba(237, 137, 54, 0.35);
+  color: #ffcf6e;
+}
+.ts-val.slow {
+  background: rgba(66, 153, 225, 0.32);
+  color: #90cdf4;
 }
 .s-pill {
   border: 0;
@@ -864,6 +901,15 @@ body[data-mode="night"] .foot-btn.primary {
   cursor: pointer;
   text-decoration: none;
 }
+.ver-tag {
+  background: rgba(104, 211, 145, 0.16);
+  border: 1px solid rgba(104, 211, 145, 0.45);
+  color: #b7f4c9;
+  font-weight: 800;
+  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: 999px;
+}
 
 .dialog-head {
   display: flex;
@@ -1172,8 +1218,11 @@ code { background: #0c120e; color: #f6c445; padding: 1px 5px; border-radius: 4px
   .hud-gauges { min-width: 92px; }
   .sign-badge { flex: 1; padding: 2px 7px; }
   .sign-ro, .sign-rest { font-size: 13.5px; }
-  .weather-clock-box { flex: 1.1; }
-  .season-strip { justify-content: space-between; }
+  .weather-clock-box { flex: 1.15; justify-content: space-between; gap: 3px; }
+  .season-strip { justify-content: space-between; gap: 1px; }
+  .time-speed-strip { padding-left: 3px; gap: 1px; }
+  .ts-btn, .ts-val { padding: 3px 4px; font-size: 10px; }
+  .ts-val { min-width: 28px; }
   .s-pill { padding: 3px 4px; font-size: 10px; }
   .s-lbl { display: none; }
   .hud-btn { width: 32px; height: 32px; font-size: 14px; }

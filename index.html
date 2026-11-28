@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>СНТ «Родничок» — Дача и Ночной Блэкаут</title>
   <link rel="icon" type="image/svg+xml" href="favicon.svg" />
-  <link rel="stylesheet" href="css/style.css?v=10" />
+  <link rel="stylesheet" href="css/style.css?v=11" />
 </head>
 <body data-mode="day" data-season="summer">
   <div id="app">
@@ -45,6 +45,11 @@
             <button class="s-pill active" data-season="summer" title="Лето: триммеры и вертолёты">☀ <span class="s-lbl">Лето</span></button>
             <button class="s-pill" data-season="autumn" title="Осень: блэкауты ТП-63">🍂 <span class="s-lbl">Осень</span></button>
             <button class="s-pill" data-season="winter" title="Зима: сугробы и печка">❄ <span class="s-lbl">Зима</span></button>
+          </div>
+          <div class="time-speed-strip" role="group" aria-label="Скорость времени">
+            <button id="btn-time-slower" class="ts-btn" type="button" title="Медленнее течение времени">⏪</button>
+            <button id="btn-time-speed" class="ts-val" type="button" title="Скорость времени (клик — сброс на 1×)">1×</button>
+            <button id="btn-time-faster" class="ts-btn" type="button" title="Быстрее течение времени">⏩</button>
           </div>
         </div>
       </div>
@@ -195,7 +200,7 @@
           <span>·</span>
           <a href="privacy.html" class="link-btn">Конфиденциальность</a>
           <span>·</span>
-          <span class="ver-tag">v1.0.0 · Offline</span>
+          <span id="app-version-tag" class="ver-tag">V11 · v1.11.0 · Offline</span>
         </div>
       </div>
     </div>
@@ -289,8 +294,8 @@
     </div>
   </div>
 
-  <script src="js/audio.js?v=10"></script>
-  <script src="js/world.js?v=10"></script>
-  <script src="js/game.js?v=10"></script>
+  <script src="js/audio.js?v=11"></script>
+  <script src="js/world.js?v=11"></script>
+  <script src="js/game.js?v=11"></script>
 </body>
 </html>

@@ -5,6 +5,8 @@
   const WorldMod = window.RODNICHOK.World;
 
   const SAVE_KEY = 'rodnichok_save_v1';
+  const APP_VERSION = 'V11 · v1.11.0';
+  const TIME_SPEEDS = [0.5, 1, 2, 4];
   const TRACK_AUTO_DAY = 0;
   const TRACK_AUTO_NIGHT = 2;
 
@@ -329,6 +331,10 @@
     signRo: $('sign-ro'),
     signRest: $('sign-rest'),
     signSub: $('sign-sub'),
+    btnTimeSlower: $('btn-time-slower'),
+    btnTimeSpeed: $('btn-time-speed'),
+    btnTimeFaster: $('btn-time-faster'),
+    appVersionTag: $('app-version-tag'),
     missionToast: $('mission-toast'),
     missionText: $('mission-text'),
     missionNav: $('mission-nav'),
@@ -443,8 +449,13 @@
   let uiAccum = 0;
   let miniAccum = 0;
   let camAccum = 0;
-  let chatTimer = 6;
-  let eventTimer = 11;
+  let timeSpeedIdx = 1;
+  let timeScale = 1;
+  let worldMin = 620;
+  let nextChatMin = 650;
+  let nextEventMin = 710;
+  let nextBlackoutMin = 840;
+  let nextMonsterMin = 720;
   let rateTimer = 28;
   let harvestReady = true;
   let harvestCooldown = 0;
@@ -897,13 +908,31 @@
     return { x: pingTarget.x, y: pingTarget.y };
   }
 
+  function scheduleEventRest(mins) {
+    nextEventMin = Math.max(nextEventMin, worldMin + mins);
+  }
+
+  function scheduleMonsterRest(mins) {
+    nextMonsterMin = Math.max(nextMonsterMin, worldMin + mins);
+  }
+
+  function activeMajorEventsCount() {
+    return entities.fires.length +
+      entities.floods.length +
+      (entities.dog ? 1 : 0) +
+      (state.activeOrder ? 1 : 0) +
+      (entities.dpsPost ? 1 : 0) +
+      (state.blackout ? 1 : 0) +
+      (entities.monster ? 1 : 0);
+  }
+
   function setPing(x, y, label, duration, icon, followRef, urgent) {
     pingTarget = {
       x,
       y,
       label,
       icon: icon || '📍',
-      ttl: duration || 75,
+      ttl: duration || 45,
       followRef: followRef || null,
       urgent: !!urgent
     };
@@ -978,7 +1007,9 @@
     haptic(70);
     applyThemeBody();
 
-    setPing(1341, 1455, 'Блэкаут: рубильник ТП-63!', 95, '⚡', null, true);
+    setPing(1341, 1455, 'Блэкаут: рубильник ТП-63!', 55, '⚡', null, true);
+    nextBlackoutMin = worldMin + 300 + Math.random() * 140;
+    scheduleEventRest(80);
     addChatMessage({
       charId: 'kolya',
       sender: CAST.kolya.name,
@@ -1000,13 +1031,16 @@
       if (!state.blackout) return;
       addChatMessage({ ini: 'ВВ', bg: '#744210', sender: 'Виктор Вячеславович', text: 'Соседи, скидывайте номер диспетчера вместе с смс о свете — коллективный звонок быстрее сработает!' });
     }, 3500);
-    spawnNightLegend();
+    if (worldMin >= nextMonsterMin && !entities.monster && Math.random() < 0.35) {
+      spawnNightLegend();
+    }
   }
 
   function fixBlackout(byPlayer) {
     state.blackout = false;
     AudioFX.playSwitch(false);
     applyThemeBody();
+    scheduleEventRest(75);
     if (byPlayer) {
       state.rubles += 140;
       state.rep += 8;
@@ -1069,7 +1103,8 @@
     }
   }
 
-  function updateTraffic(dt) {
+  function updateTraffic(dt, worldDt) {
+    const wDt = worldDt != null ? worldDt : dt;
     if (!entities.traffic.length) initTraffic();
     for (let i = 0; i < entities.traffic.length; i++) {
       const c = entities.traffic[i];
@@ -1102,9 +1137,10 @@
 
     // Стоящий пост ДПС
     if (entities.dpsPost) {
-      entities.dpsPost.ttl -= dt;
+      entities.dpsPost.ttl -= wDt;
       if (entities.dpsPost.ttl <= 0) {
         entities.dpsPost = null;
+        scheduleEventRest(70);
       }
     }
   }
@@ -1122,7 +1158,7 @@
       r: 28,
       checked: false,
       label: sp.label,
-      ttl: 44
+      ttl: 28
     };
     addChatMessage({
       ini: sp.ini1,
@@ -1153,7 +1189,7 @@
     if (entities.floods.length >= 1) return;
     const fObj = { x: 1480, y: 1040, r: 46, label: 'Средняя дорога (затопление)' };
     entities.floods.push(fObj);
-    setPing(fObj.x, fObj.y, 'Перепуск воды на Средней дороге', 95, '🌊', fObj, true);
+    setPing(fObj.x, fObj.y, 'Перепуск воды на Средней дороге', 55, '🌊', fObj, true);
     addChatMessage({
       ini: 'ИВ',
       bg: '#2f855a',
@@ -1169,7 +1205,7 @@
     const p = WorldMod.findSafePoint(1160, 1040, 16);
     entities.dog = { x: p.x, y: p.y, r: 16, vx: 42, vy: 10 };
     if (!pingTarget || !pingTarget.urgent) {
-      setPing(p.x, p.y, 'Чёрная собака на Центральной', 85, '🐕', entities.dog, false);
+      setPing(p.x, p.y, 'Чёрная собака на Центральной', 45, '🐕', entities.dog, false);
     }
     addChatMessage({
       ini: 'ВБ',
@@ -1195,7 +1231,7 @@
     entities.cats.push(catObj);
     AudioFX.playMeow();
     if (!pingTarget || !pingTarget.urgent) {
-      setPing(catObj.x, catObj.y, 'Рыжий котик у помойки (ПУХТО)', 75, '🐈', catObj, false);
+      setPing(catObj.x, catObj.y, 'Рыжий котик у помойки (ПУХТО)', 42, '🐈', catObj, false);
     }
     addChatMessage({
       ini: 'ЛР',
@@ -1226,7 +1262,7 @@
       picked: false
     };
     if (!pingTarget || !pingTarget.urgent) {
-      setPing(tmpl.pickX, tmpl.pickY, `Забрать: ${tmpl.itemName}`, 95, '🧺', null, false);
+      setPing(tmpl.pickX, tmpl.pickY, `Забрать: ${tmpl.itemName}`, 50, '🧺', null, false);
     }
     addChatMessage({
       ini: tmpl.ini,
@@ -1239,6 +1275,7 @@
 
   function spawnNightLegend() {
     if (entities.monster) return;
+    scheduleMonsterRest(260 + Math.random() * 120);
     const isBeast = Math.random() > 0.45;
     if (isBeast) {
       const pBeast = WorldMod.findSafePoint(2065, 275, 22);
@@ -1253,10 +1290,10 @@
         vy: 12,
         r: 22,
         snapped: false,
-        ttl: 65
+        ttl: 38
       };
       if (!pingTarget || !pingTarget.urgent) {
-        setPing(entities.monster.x, entities.monster.y, 'Чудище Винокурки [F]', 65, '👁', entities.monster, true);
+        setPing(entities.monster.x, entities.monster.y, 'Чудище Винокурки [F]', 38, '👁', entities.monster, true);
       }
       addChatMessage({
         ini: 'ГР',
@@ -1279,10 +1316,10 @@
         vy: -14,
         r: 20,
         snapped: false,
-        ttl: 65
+        ttl: 38
       };
       if (!pingTarget || !pingTarget.urgent) {
-        setPing(entities.monster.x, entities.monster.y, 'Чёрный дачник [F]', 65, '👁', entities.monster, true);
+        setPing(entities.monster.x, entities.monster.y, 'Чёрный дачник [F]', 38, '👁', entities.monster, true);
       }
       addChatMessage({
         ini: '№0',
@@ -1334,7 +1371,7 @@
     const sp = spots[Math.floor(Math.random() * spots.length)];
     const fireObj = { x: sp.x, y: sp.y, r: 24, label: sp.label };
     entities.fires.push(fireObj);
-    setPing(fireObj.x, fireObj.y, 'Пожар: ' + sp.label, 95, '🔥', fireObj, true);
+    setPing(fireObj.x, fireObj.y, 'Пожар: ' + sp.label, 52, '🔥', fireObj, true);
     AudioFX.playAlert();
     addChatMessage({
       charId: 'yura',
@@ -1353,7 +1390,7 @@
     entities.cats.push(catObj);
     AudioFX.playMeow();
     if (!pingTarget || !pingTarget.urgent) {
-      setPing(catObj.x, catObj.y, 'Кот Бабы Зины (Рыжик)', 75, '🐈', catObj, false);
+      setPing(catObj.x, catObj.y, 'Кот Бабы Зины (Рыжик)', 42, '🐈', catObj, false);
     }
     addChatMessage({
       charId: 'baba_zina',
@@ -1364,17 +1401,9 @@
     });
   }
 
-  function triggerRandomChatOrEvent() {
+  function triggerRandomChatter() {
     const night = isNightMode();
     if (night) {
-      if (!entities.monster && Math.random() < 0.65) {
-        spawnNightLegend();
-        return;
-      }
-      if (!entities.dog && state.story.blackDachnik >= 1 && state.story.blackDachnik < 2 && Math.random() < 0.75) {
-        spawnDog();
-        return;
-      }
       const nLines = [
         { ini: 'ОТ', bg: '#285e61', sender: 'Оля «Тайга»', text: 'На 8-й линии кто-то зашуршал за сараем! Уличного света от средней к лесу нет, сфоткала — смотрите!', landmarkId: 'lane8', evidenceId: 'img_0214' },
         { ini: 'ОТ', bg: '#285e61', sender: 'Оля «Тайга»', text: 'Чья тачка валяется на 4-й в луже? Там следы С ЛАПОЙ В ПОЛКОЛЕСА!', landmarkId: 'kolya', evidenceId: 'img_0227', type: 'legend' },
@@ -1386,64 +1415,91 @@
       return;
     }
 
-    // Дневные события и живой чат СНТ «Родничок»
+    const chatter = [
+      { ini: 'КФ', bg: '#2b6cb0', sender: 'Кофаль', text: '✅ Информация от АО ВАД: основной проезд у трассы будет открыт с 6:00!', landmarkId: 'kpp' },
+      { ini: 'КФ', bg: '#2b6cb0', sender: 'Кофаль', text: '✅ Сегодня Россети планируют работы на ТП 1372/1373 с 10:00 до 17:00. Зарядите телефоны и повербанки!', landmarkId: 'tp63' },
+      { ini: 'КФ', bg: '#2b6cb0', sender: 'Кофаль', text: 'Пусть это событие принесёт индивидуальный эмоциональный оттенок зримого удовольствия, при приезде. ))' },
+      { ini: 'ИВ', bg: '#2f855a', sender: 'Иван · Правление', text: 'По вывозу мусора ПУХТО — оператором нарушен график, жалоба уже в правительстве ЛО!', landmarkId: 'puhto' },
+      { ini: 'С4', bg: '#319795', sender: 'Сергей Сосед 486', text: 'У меня бензокоса ПАТРИОТ уже 5 лет пашет, не нарадуюсь! Въезжать в СНТ буду в 18:40.' },
+      { ini: 'ЛР', bg: '#d69e2e', sender: 'Люся Родничок', text: 'Здравствуйте, подымлю немного мангалом на участке 244, спасибо за понимание! 🌿' },
+      { ini: 'ЛС', bg: '#805ad5', sender: 'Лариса', text: 'Соседи! Подскажите, кто знает, актуальное расписание электричек от Новолисино на завтрашнее утро?' },
+      { ini: 'ОЛ', bg: '#dd6b20', sender: 'Олеся', text: 'Скиньте пожалуйста номер такси до КПП «Родничок»! Застряла с пакетами рассады!' },
+      { ini: 'ДС', bg: '#744210', sender: 'Дед Семён', text: '07:05 утра — отличное время покосить одуванчики бензотриммером! Вжжжжж!!', landmarkId: 'semyon' },
+      { charId: 'dyadya_dima', sender: CAST.dyadya_dima.name, text: 'Старожилы говорят, буквы «Р» и «О» утащила нечисть за старую плотину на Винокурке...', landmarkId: 'dam', specialFrame: 5 },
+      { charId: 'kolya', sender: CAST.kolya.name, text: `Курс «РодниКоина» сейчас ${state.rdcRate} ₽ за 1 RDC! Кто ставит риг в сарае?`, specialFrame: 4 }
+    ];
+    addChatMessage(chatter[Math.floor(Math.random() * chatter.length)]);
+  }
+
+  // Привязанные ко времени суток события дачников и редкие ночные легенды (с передышкой между ними!)
+  function triggerTimedWorldEvent() {
+    const night = isNightMode();
+    if (night) {
+      if (!entities.dog && state.story.blackDachnik >= 1 && state.story.blackDachnik < 2 && Math.random() < 0.7) {
+        spawnDog();
+        return;
+      }
+      const bothSolved = state.story.blackDachnik >= 4 && state.story.vinokurka >= 4;
+      const monsterChance = bothSolved ? 0.25 : 0.48;
+      if (!entities.monster && worldMin >= nextMonsterMin && Math.random() < monsterChance) {
+        spawnNightLegend();
+        if (bothSolved) scheduleMonsterRest(360 + Math.random() * 140);
+      } else {
+        triggerRandomChatter();
+      }
+      return;
+    }
+
+    const hour = state.timeMin / 60;
     const r = Math.random();
-    if (r < 0.16) {
-      spawnHelicopter();
-    } else if (r < 0.28) {
-      spawnFire();
-    } else if (r < 0.40) {
-      if (Math.random() < 0.5) spawnCat();
-      else spawnTrashCat();
-    } else if (r < 0.52) {
-      spawnFlood();
-    } else if (r < 0.64) {
-      spawnDog();
-    } else if (r < 0.76) {
-      spawnDpsRaid();
-    } else if (r < 0.88 && !state.activeOrder) {
-      spawnNeighborOrder();
-    } else if (r < 0.93 && !activePoll) {
-      showPoll('Опрос правления и ревизионной комиссии:', [
-        {
-          label: 'Скинуться по 100 ₽ на щебень и перепуск воды (+Почёт, +15% Дзен)',
-          onPick: () => {
-            if (state.rubles >= 100) {
-              state.rubles -= 100;
-              state.rep += 12;
-              state.zen = Math.min(100, state.zen + 15);
-              addChatMessage({ charId: 'buhgalter', sender: CAST.buhgalter.name, text: 'Спасибо, сосед! Ревизионная комиссия проверила смету — всё до копеечки сходится 😉', specialFrame: 5 });
-              setTimeout(() => addChatMessage({ charId: 'andrey', sender: CAST.andrey.name, text: 'Елена Сергеевна, я уже несу вам свежие розы с 6-й линии!! 🌹', specialFrame: 5 }), 1100);
-            } else {
-              addChatMessage({ charId: 'buhgalter', sender: CAST.buhgalter.name, text: 'А где квитанция?! Сначала заработайте 100 ₽ на урожае!', specialFrame: 2 });
+    if (hour >= 6 && hour < 11.5) {
+      // Утро: трасса А-120 / заказы соседей / пропавшая собака
+      if (r < 0.34) spawnDpsRaid();
+      else if (r < 0.70 && !state.activeOrder) spawnNeighborOrder();
+      else if (!entities.dog) spawnDog();
+      else spawnHelicopter();
+    } else if (hour >= 11.5 && hour < 17) {
+      // День: вертолёт Василия / бочка Юры / перепуск воды на Средней
+      if (r < 0.36) spawnHelicopter();
+      else if (r < 0.66) spawnFire();
+      else if (r < 0.90) spawnFlood();
+      else if (!state.activeOrder) spawnNeighborOrder();
+    } else {
+      // Вечер: котики, заказы или опрос ревизионной комиссии
+      if (r < 0.42) {
+        if (Math.random() < 0.5) spawnCat();
+        else spawnTrashCat();
+      } else if (r < 0.75 && !state.activeOrder) {
+        spawnNeighborOrder();
+      } else if (!activePoll) {
+        showPoll('Опрос правления и ревизионной комиссии:', [
+          {
+            label: 'Скинуться по 100 ₽ на щебень и перепуск воды (+Почёт, +15% Дзен)',
+            onPick: () => {
+              if (state.rubles >= 100) {
+                state.rubles -= 100;
+                state.rep += 12;
+                state.zen = Math.min(100, state.zen + 15);
+                addChatMessage({ charId: 'buhgalter', sender: CAST.buhgalter.name, text: 'Спасибо, сосед! Ревизионная комиссия проверила смету — всё до копеечки сходится 😉', specialFrame: 5 });
+                setTimeout(() => addChatMessage({ charId: 'andrey', sender: CAST.andrey.name, text: 'Елена Сергеевна, я уже несу вам свежие розы с 6-й линии!! 🌹', specialFrame: 5 }), 1100);
+              } else {
+                addChatMessage({ charId: 'buhgalter', sender: CAST.buhgalter.name, text: 'А где квитанция?! Сначала заработайте 100 ₽ на урожае!', specialFrame: 2 });
+              }
+            }
+          },
+          {
+            label: 'Починить сваркой у Кеши бесплатно (-Дзен, +70 ₽)',
+            onPick: () => {
+              state.rubles += 70;
+              state.zen = Math.max(10, state.zen - 8);
+              AudioFX.playWeld();
+              addChatMessage({ charId: 'kesha', sender: CAST.kesha.name, text: 'Прихватил на века! Дымит немного, но держится намертво!', specialFrame: 5 });
             }
           }
-        },
-        {
-          label: 'Починить сваркой у Кеши бесплатно (-Дзен, +70 ₽)',
-          onPick: () => {
-            state.rubles += 70;
-            state.zen = Math.max(10, state.zen - 8);
-            AudioFX.playWeld();
-            addChatMessage({ charId: 'kesha', sender: CAST.kesha.name, text: 'Прихватил на века! Дымит немного, но держится намертво!', specialFrame: 5 });
-          }
-        }
-      ]);
-    } else {
-      const chatter = [
-        { ini: 'КФ', bg: '#2b6cb0', sender: 'Кофаль', text: '✅ Информация от АО ВАД: основной проезд у трассы будет открыт с 6:00!', landmarkId: 'kpp' },
-        { ini: 'КФ', bg: '#2b6cb0', sender: 'Кофаль', text: '✅ Сегодня Россети планируют работы на ТП 1372/1373 с 10:00 до 17:00. Зарядите телефоны и повербанки!', landmarkId: 'tp63' },
-        { ini: 'КФ', bg: '#2b6cb0', sender: 'Кофаль', text: 'Пусть это событие принесёт индивидуальный эмоциональный оттенок зримого удовольствия, при приезде. ))' },
-        { ini: 'ИВ', bg: '#2f855a', sender: 'Иван · Правление', text: 'По вывозу мусора ПУХТО — оператором нарушен график, жалоба уже в правительстве ЛО!', landmarkId: 'puhto' },
-        { ini: 'С4', bg: '#319795', sender: 'Сергей Сосед 486', text: 'У меня бензокоса ПАТРИОТ уже 5 лет пашет, не нарадуюсь! Въезжать в СНТ буду в 18:40.' },
-        { ini: 'ЛР', bg: '#d69e2e', sender: 'Люся Родничок', text: 'Здравствуйте, подымлю немного мангалом на участке 244, спасибо за понимание! 🌿' },
-        { ini: 'ЛС', bg: '#805ad5', sender: 'Лариса', text: 'Соседи! Подскажите, кто знает, актуальное расписание электричек от Новолисино на завтрашнее утро?' },
-        { ini: 'ОЛ', bg: '#dd6b20', sender: 'Олеся', text: 'Скиньте пожалуйста номер такси до КПП «Родничок»! Застряла с пакетами рассады!' },
-        { ini: 'ДС', bg: '#744210', sender: 'Дед Семён', text: '07:05 утра — отличное время покосить одуванчики бензотриммером! Вжжжжж!!', landmarkId: 'semyon' },
-        { charId: 'dyadya_dima', sender: CAST.dyadya_dima.name, text: 'Старожилы говорят, буквы «Р» и «О» утащила нечисть за старую плотину на Винокурке...', landmarkId: 'dam', specialFrame: 5 },
-        { charId: 'kolya', sender: CAST.kolya.name, text: `Курс «РодниКоина» сейчас ${state.rdcRate} ₽ за 1 RDC! Кто ставит риг в сарае?`, specialFrame: 4 }
-      ];
-      addChatMessage(chatter[Math.floor(Math.random() * chatter.length)]);
+        ]);
+      } else {
+        triggerRandomChatter();
+      }
     }
   }
 
@@ -1527,8 +1583,11 @@
   }
 
   function updateWorldSimulation(dt) {
-    // Сутки идут плавно: 1 игровой час ~ 25 сек (полный цикл дня и ночи)
-    state.timeMin += dt * 2.4;
+    const wDt = dt * timeScale;
+    // Сутки привязаны к скорости времени: при 1x — 1 игровой час = 25 реальных сек
+    const dMin = wDt * 2.4;
+    state.timeMin += dMin;
+    worldMin += dMin;
     if (state.timeMin >= 1440) {
       state.timeMin -= 1440;
       state.day++;
@@ -1563,19 +1622,19 @@
     if (night && state.flashlightOn) {
       let genSave = (state.upgrades.electric || state.upgrades.generator) ? 0.45 : 1.0;
       if (state.tools.powerbank) genSave *= 0.45;
-      state.battery = Math.max(5, state.battery - dt * 1.4 * genSave);
+      state.battery = Math.max(5, state.battery - wDt * 1.4 * genSave);
     } else {
-      state.battery = Math.min(100, state.battery + dt * 4.2);
+      state.battery = Math.min(100, state.battery + wDt * 4.2);
     }
 
     if (state.season === 'winter') {
       const nearHouse = Math.hypot(player.x - 500, player.y - 1470) < 155;
       if (nearHouse && (state.upgrades.house || state.upgrades.banya)) {
-        state.heat = Math.min(100, state.heat + dt * 12);
+        state.heat = Math.min(100, state.heat + wDt * 12);
       } else if (nearHouse && state.upgrades.bytovka) {
-        state.heat = Math.min(82, state.heat + dt * 6);
+        state.heat = Math.min(82, state.heat + wDt * 6);
       } else {
-        state.heat = Math.max(8, state.heat - dt * 0.9);
+        state.heat = Math.max(8, state.heat - wDt * 0.9);
       }
     } else {
       state.heat = 100;
@@ -1589,8 +1648,8 @@
       }
     }
 
-    // Трафик на бетонке А-120 и пост ДПС
-    updateTraffic(dt);
+    // Трафик на бетонке А-120 (движется в реальном времени, таймер ДПС — в игровом)
+    updateTraffic(dt, wDt);
 
     // Собака-потеряшка на центральной линии
     if (entities.dog) {
@@ -1601,16 +1660,16 @@
       if (Math.abs(d.y - oy) < 0.05 || d.y < 980 || d.y > 1100) d.vy *= -1;
     }
 
-    // Урожай на Участке № 13
+    // Кулдауны урожая, пруда и построек привязаны к игровому времени
     if (!harvestReady) {
-      harvestCooldown -= dt;
+      harvestCooldown -= wDt;
       if (harvestCooldown <= 0) harvestReady = true;
     }
-    if (fishCooldown > 0) fishCooldown = Math.max(0, fishCooldown - dt);
-    if (puhtoCooldown > 0) puhtoCooldown = Math.max(0, puhtoCooldown - dt);
-    if (springCooldown > 0) springCooldown = Math.max(0, springCooldown - dt);
-    if (wellCooldown > 0) wellCooldown = Math.max(0, wellCooldown - dt);
-    if (kppCooldown > 0) kppCooldown = Math.max(0, kppCooldown - dt);
+    if (fishCooldown > 0) fishCooldown = Math.max(0, fishCooldown - wDt);
+    if (puhtoCooldown > 0) puhtoCooldown = Math.max(0, puhtoCooldown - wDt);
+    if (springCooldown > 0) springCooldown = Math.max(0, springCooldown - wDt);
+    if (wellCooldown > 0) wellCooldown = Math.max(0, wellCooldown - wDt);
+    if (kppCooldown > 0) kppCooldown = Math.max(0, kppCooldown - wDt);
 
     // Вертолёт Василия
     if (entities.heli) {
@@ -1625,7 +1684,7 @@
         AudioFX.playHeliBlip();
         floatText(h.x, h.y + 10, '📦 Сброс Василия!', '#63b3ed');
         if (!pingTarget || !pingTarget.urgent) {
-          setPing(crateObj.x, crateObj.y, 'Сброс Василия (+₽, +RDC)', 85, '📦', crateObj, true);
+          setPing(crateObj.x, crateObj.y, 'Сброс Василия (+₽, +RDC)', 50, '📦', crateObj, true);
         }
         addChatMessage({
           charId: 'vasiliy',
@@ -1647,15 +1706,14 @@
       if (Math.abs(c.y - oy) < 0.05 || c.y < 760 || c.y > 1360) c.vy *= -1;
     }
 
-    // Ночные легенды режима «...ДНИЧОК»
+    // Ночные легенды режима «...ДНИЧОК» (уменьшенная длительность + длинный отдых после)
     if (entities.monster) {
       const m = entities.monster;
-      m.ttl -= dt;
+      m.ttl -= wDt;
       const dx = player.x - m.x;
       const dy = player.y - m.y;
       const d = Math.hypot(dx, dy) || 1;
       if (m.kind === 'chudishe') {
-        // Если гудим или светим фарами вплотную — убегает к плотине
         if (d < 220) {
           m.x += Math.cos(elapsed * 2) * 55 * dt - (dx / d) * 48 * dt;
           m.y += Math.sin(elapsed * 2) * 55 * dt - (dy / d) * 48 * dt;
@@ -1664,31 +1722,41 @@
           m.y += (m.homeY - m.y) * 0.4 * dt + Math.cos(elapsed) * 30 * dt;
         }
       } else {
-        // Чёрный дачник медленно плывёт между 8-й линией и лесом
         m.x += Math.sin(elapsed * 0.7) * 26 * dt;
         m.y += Math.cos(elapsed * 0.5) * 22 * dt;
       }
-      if (m.ttl <= 0) entities.monster = null;
+      if (m.ttl <= 0) {
+        entities.monster = null;
+        scheduleMonsterRest(240 + Math.random() * 120);
+        scheduleEventRest(75);
+      }
     }
 
-    // Таймер случайного блэкаута (чаще осенью)
-    eventTimer -= dt;
-    if (eventTimer <= 0) {
-      eventTimer = 24 + Math.random() * 14;
+    // Блэкауты, чат и события — строго привязаны к игровому времени (worldMin) с передышкой!
+    if (worldMin >= nextBlackoutMin) {
+      nextBlackoutMin = worldMin + 290 + Math.random() * 150;
       const pal = WorldMod.SEASONS[state.season];
-      if (!state.blackout && Math.random() < 0.35 * pal.blackoutRate) {
+      if (!state.blackout && activeMajorEventsCount() < 2 && Math.random() < 0.42 * pal.blackoutRate) {
         triggerBlackout();
       }
     }
 
-    chatTimer -= dt;
-    if (chatTimer <= 0) {
-      chatTimer = 11 + Math.random() * 8;
-      triggerRandomChatOrEvent();
+    if (worldMin >= nextChatMin) {
+      nextChatMin = worldMin + 34 + Math.random() * 22;
+      triggerRandomChatter();
+    }
+
+    if (worldMin >= nextEventMin) {
+      if (activeMajorEventsCount() >= 2) {
+        nextEventMin = worldMin + 70;
+      } else {
+        nextEventMin = worldMin + 115 + Math.random() * 55;
+        triggerTimedWorldEvent();
+      }
     }
 
     // Курс RDC Коли (ферма RDC в сарае поддерживает курс выше!)
-    rateTimer -= dt;
+    rateTimer -= wDt;
     if (rateTimer <= 0) {
       rateTimer = 25;
       const drift = state.tools.rdcfarm ? -0.35 : -0.48;
@@ -1698,7 +1766,7 @@
     if (pingTarget) {
       resolvePingPos();
       if (pingTarget) {
-        pingTarget.ttl -= dt;
+        pingTarget.ttl -= wDt;
         if (pingTarget.ttl <= 0) pingTarget = null;
       }
     }
@@ -1894,6 +1962,7 @@
       state.rdc += 4;
       AudioFX.playCoin();
       floatText(player.x, player.y - 24, `+${c.bonus} ₽ +4 RDC!`, '#f6c445');
+      scheduleEventRest(60);
       if (pingTarget && pingTarget.followRef === c) { pingTarget = null; focusNextGoal(true); }
     } else if (act.id === 'fire') {
       const f = entities.fires.splice(act.idx, 1)[0];
@@ -1903,6 +1972,7 @@
       AudioFX.playWater();
       floatText(player.x, player.y - 24, '+160 ₽ Пожар потушен!', '#68d391');
       addChatMessage({ charId: 'yura', sender: CAST.yura.name, text: 'Отлично сработано! Настоящий контроль, зачёт по пожарной!', specialFrame: 4 });
+      scheduleEventRest(75);
       if (pingTarget && pingTarget.followRef === f) { pingTarget = null; focusNextGoal(true); }
     } else if (act.id === 'flood') {
       const fl = entities.floods.splice(act.idx, 1)[0];
@@ -1913,6 +1983,7 @@
       AudioFX.playWater();
       floatText(player.x, player.y - 24, '+180 ₽ Перепуск воды открыт!', '#63b3ed');
       addChatMessage({ ini: 'ИВ', bg: '#2f855a', sender: 'Иван · Правление', text: 'Вода пошла через Среднюю линию, труба свободна! Огромное спасибо, сосед! 🌊' });
+      scheduleEventRest(75);
       if (pingTarget && pingTarget.followRef === fl) { pingTarget = null; focusNextGoal(true); }
     } else if (act.id === 'dog') {
       const dog = entities.dog;
@@ -1925,6 +1996,7 @@
       AudioFX.playCoin();
       floatText(player.x, player.y - 24, '+140 ₽ Пёс спасён! Бирка «Уч. 0»', '#f6c445');
       addChatMessage({ ini: 'ВБ', bg: '#b83280', sender: 'Вика Белоколенко', text: 'Собака нашлась, хозяин счастлив! А на ошейнике у него была старая бирка «Участок № 0 · 1992» — проверь Родник за 1-й линией!' });
+      scheduleEventRest(70);
       if (pingTarget && pingTarget.followRef === dog) { pingTarget = null; focusNextGoal(true); }
     } else if (act.id === 'cat') {
       const cat = entities.cats.splice(act.idx, 1)[0];
@@ -1938,12 +2010,13 @@
       } else {
         addChatMessage({ charId: 'baba_zina', sender: CAST.baba_zina.name, text: 'Дай бог здоровья, милок! Вот тебе баночка малинового варенья!', specialFrame: 5 });
       }
+      scheduleEventRest(65);
       if (pingTarget && pingTarget.followRef === cat) { pingTarget = null; focusNextGoal(true); }
     } else if (act.id === 'order_pick') {
       state.activeOrder.picked = true;
       AudioFX.playCoin();
       floatText(player.x, player.y - 24, `🧺 Взято: ${state.activeOrder.itemName}`, '#ffe28a');
-      setPing(state.activeOrder.dropX, state.activeOrder.dropY, `Отнести: ${state.activeOrder.itemName}`, 95, '📬', null, false);
+      setPing(state.activeOrder.dropX, state.activeOrder.dropY, `Отнести: ${state.activeOrder.itemName}`, 55, '📬', null, false);
     } else if (act.id === 'order_drop') {
       const ord = state.activeOrder;
       state.activeOrder = null;
@@ -1954,11 +2027,13 @@
       AudioFX.playCoin();
       floatText(player.x, player.y - 24, `+${ord.reward} ₽ Помощь соседу!`, '#68d391');
       addChatMessage({ ini: ord.ini, bg: ord.bg, sender: ord.sender, text: ord.doneText });
+      scheduleEventRest(75);
       pingTarget = null;
       focusNextGoal(true);
     } else if (act.id === 'dps_check') {
       entities.dpsPost.checked = true;
       state.stats.dpsChecked = (state.stats.dpsChecked || 0) + 1;
+      scheduleEventRest(65);
       if (isNightMode() && !state.flashlightOn) {
         state.zen = Math.max(10, state.zen - 10);
         floatText(player.x, player.y - 24, '🚓 ДПС: Включите фары/фонарик!', '#fc8181');
@@ -2142,6 +2217,8 @@
           });
         }, 1200);
         entities.monster = null;
+        scheduleMonsterRest(240 + Math.random() * 120);
+        scheduleEventRest(75);
         if (m.kind === 'chudishe' && entities.floods.length === 0) spawnFlood();
         if (m.kind === 'chernyi' && !entities.dog) spawnDog();
         updateHud();
@@ -3040,6 +3117,24 @@
     }
   }
 
+  function updateTimeSpeedUI() {
+    if (!el.btnTimeSpeed) return;
+    el.btnTimeSpeed.textContent = `${timeScale}×`;
+    el.btnTimeSpeed.classList.toggle('fast', timeScale > 1);
+    el.btnTimeSpeed.classList.toggle('slow', timeScale < 1);
+  }
+
+  function setTimeSpeedIdx(idx, quiet) {
+    timeSpeedIdx = Math.max(0, Math.min(TIME_SPEEDS.length - 1, idx));
+    timeScale = TIME_SPEEDS[timeSpeedIdx];
+    updateTimeSpeedUI();
+    if (!quiet) {
+      AudioFX.unlock();
+      AudioFX.playSwitch(false);
+      floatText(player.x, player.y - 26, `⏱ Скорость времени: ${timeScale}×`, '#ffe28a');
+    }
+  }
+
   function openShop() {
     state.paused = true;
     el.shopRubles.textContent = `${state.rubles} ₽`;
@@ -3407,9 +3502,15 @@
 
   function startSession(resume) {
     if (resume) loadGame();
+    worldMin = (Math.max(1, state.day) - 1) * 1440 + state.timeMin;
+    nextChatMin = worldMin + 28;
+    nextEventMin = worldMin + 90;
+    nextBlackoutMin = worldMin + 220 + Math.random() * 90;
+    nextMonsterMin = Math.max(nextMonsterMin, worldMin + 70);
     state.started = true;
     state.paused = false;
     initTraffic();
+    updateTimeSpeedUI();
     el.startOverlay.classList.add('hidden');
     AudioFX.unlock();
     AudioFX.setGameActive(true);
@@ -3509,6 +3610,10 @@
         if (state.started && !state.paused) toggleManualNight();
       } else if (e.code === 'KeyB') {
         if (state.started) openShop();
+      } else if (e.code === 'BracketLeft' || e.code === 'Minus') {
+        if (state.started && !state.paused && el.btnTimeSlower) el.btnTimeSlower.click();
+      } else if (e.code === 'BracketRight' || e.code === 'Equal') {
+        if (state.started && !state.paused && el.btnTimeFaster) el.btnTimeFaster.click();
       } else if (e.code === 'Escape' || e.code === 'KeyP') {
         if (state.started) togglePause();
       }
@@ -3645,13 +3750,27 @@
     el.btnContinue.addEventListener('click', () => startSession(true));
 
     // Верхние кнопки HUD
+    if (el.btnTimeSlower) {
+      el.btnTimeSlower.addEventListener('click', () => setTimeSpeedIdx(timeSpeedIdx - 1));
+    }
+    if (el.btnTimeFaster) {
+      el.btnTimeFaster.addEventListener('click', () => setTimeSpeedIdx(timeSpeedIdx + 1));
+    }
+    if (el.btnTimeSpeed) {
+      el.btnTimeSpeed.addEventListener('click', () => setTimeSpeedIdx((timeSpeedIdx + 1) % TIME_SPEEDS.length));
+    }
+    updateTimeSpeedUI();
+
     function toggleManualNight() {
       state.manualNight = !state.manualNight;
       AudioFX.unlock();
       AudioFX.playSwitch(isNightMode());
       haptic(45);
       applyThemeBody();
-      if (isNightMode() && !entities.monster) spawnNightLegend();
+      if (isNightMode() && !entities.monster && worldMin >= nextMonsterMin) {
+        // Не спавним монстра мгновенно — даём игроку спокойно осмотреться в темноте
+        nextEventMin = Math.min(nextEventMin, worldMin + 18);
+      }
       updateHud();
     }
     $('btn-toggle-mode').addEventListener('click', toggleManualNight);
@@ -3829,6 +3948,7 @@
   }
 
   // ==================== ИНИЦИАЛИЗАЦИЯ ====================
+  if (el.appVersionTag) el.appVersionTag.textContent = `${APP_VERSION} · Offline`;
   WorldMod.onReady(() => {
     if (state.started) renderWorld();
   });

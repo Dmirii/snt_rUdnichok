@@ -95,7 +95,7 @@ window.RODNICHOK.World = (function () {
     bed_veg: [6, 888, 145, 120],
     bench: [878, 888, 99, 92],
     board: [776, 6, 205, 184],
-    bridge: [313, 888, 138, 110],
+    bridge: [313, 888, 89, 110],
     bush_fl: [456, 1014, 92, 62],
     bytovka: [6, 217, 210, 181],
     dam_ruins: [267, 404, 215, 165],
@@ -211,7 +211,7 @@ window.RODNICHOK.World = (function () {
     };
     atlasImg = new Image();
     atlasImg.onload = onLoadOne;
-    atlasImg.src = 'assets/world_atlas.webp?v=7';
+    atlasImg.src = 'assets/world_atlas.webp?v=11';
 
     vehAtlasImg = new Image();
     vehAtlasImg.onload = onLoadOne;
@@ -799,16 +799,16 @@ window.RODNICHOK.World = (function () {
 
   function drawCartoonBridge(c, x, y, pal) {
     c.fillStyle = 'rgba(0,0,0,0.22)';
-    c.beginPath(); c.ellipse(x + 4, y + 8, 44, 28, 0, 0, Math.PI * 2); c.fill();
-    if (drawAtlas(c, 'bridge', x - 64, y - 52, 128, 102)) {
+    c.beginPath(); c.ellipse(x + 4, y + 6, 48, 52, 0, 0, Math.PI * 2); c.fill();
+    if (drawAtlas(c, 'bridge', x - 52, y - 64, 104, 128)) {
       if (pal.snowFactor > 0.5) {
-        c.fillStyle = 'rgba(235, 246, 255, 0.72)';
-        c.beginPath(); c.ellipse(x, y - 4, 34, 18, 0.4, 0, Math.PI * 2); c.fill();
+        c.fillStyle = 'rgba(235, 246, 255, 0.68)';
+        c.beginPath(); c.roundRect(x - 28, y - 48, 56, 96, 8); c.fill();
       }
       return;
     }
     c.fillStyle = '#9c6230';
-    c.beginPath(); c.roundRect(x - 34, y - 54, 68, 108, 5); c.fill();
+    c.beginPath(); c.roundRect(x - 34, y - 58, 68, 116, 5); c.fill();
   }
 
   function traceWobblyLine(c, x1, y1, x2, y2, step, amp, seedOffset) {
@@ -963,8 +963,8 @@ window.RODNICHOK.World = (function () {
       for (let i = 0; i < LANE_XS.length; i++) {
         traceWobblyLine(c, LANE_XS[i], 486, LANE_XS[i], 1825, 42, 3.0, i * 1.7);
       }
-      traceWobblyLine(c, 1960, bridgeRiverY + 18, 1960, 486, 36, 2.8, 5.1);
-      traceWobblyLine(c, 1960, 235, 1960, bridgeRiverY - 22, 36, 2.8, 5.5);
+      traceWobblyLine(c, 1960, bridgeRiverY + 42, 1960, 486, 36, 2.2, 5.1);
+      traceWobblyLine(c, 1960, 235, 1960, bridgeRiverY - 42, 36, 2.2, 5.5);
       traceWobblyLine(c, 497, 255, 497, 486, 36, 3.5, 6.4);
     };
 
