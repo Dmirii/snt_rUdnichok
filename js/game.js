@@ -1038,6 +1038,40 @@
     }
 
     ctx.translate(viewW / 2 - cam.x, viewH / 2 - cam.y);
+    const sp = WorldMod.ensureSprites();
+
+    // 0. Живое дыхание мира: блики воды, дымок из трубы и бабочки/светлячки
+    if (pal.snowFactor < 0.5) {
+      // Искры на пруду и плотине Винокурки
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.58)';
+      for (let w = 0; w < 5; w++) {
+        const rx = 1435 + ((w * 37 + Math.sin(elapsed * 2 + w) * 18) % 95);
+        const ry = 1152 + ((w * 29 + Math.cos(elapsed * 1.7 + w) * 14) % 58);
+        const sz = 1.8 + Math.sin(elapsed * 5 + w) * 1.2;
+        ctx.beginPath(); ctx.arc(rx, ry, Math.max(0.5, sz), 0, Math.PI * 2); ctx.fill();
+      }
+      // Брызги у плотины 1862 г.
+      const dyDam = WorldMod.riverCenterY(2290) - 4;
+      ctx.fillStyle = 'rgba(230, 250, 255, 0.68)';
+      for (let b = 0; b < 4; b++) {
+        const bx = 2280 + b * 8 + Math.sin(elapsed * 9 + b) * 4;
+        const by = dyDam + ((elapsed * 26 + b * 6) % 16);
+        ctx.beginPath(); ctx.arc(bx, by, 3.2, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+
+    // Дымок из печной трубы дома № 13 (если дом построен или зима/вечер)
+    if (sp && sp.smoke && (state.upgrades.house || state.season === 'winter' || night)) {
+      for (let sm = 0; sm < 3; sm++) {
+        const tSm = ((elapsed * 0.45 + sm * 0.33) % 1);
+        const sxm = 576 + Math.sin(elapsed * 2 + sm) * 6 + tSm * 14;
+        const sym = 1326 - tSm * 44;
+        const sr = 10 + tSm * 16;
+        ctx.globalAlpha = (1 - tSm) * 0.42;
+        ctx.drawImage(sp.smoke, sxm - sr, sym - sr, sr * 2, sr * 2);
+      }
+      ctx.globalAlpha = 1;
+    }
 
     // 1. Зона триммера Деда Семёна днём
     if (!night && state.season === 'summer') {
@@ -1114,7 +1148,6 @@
     }
 
     // 4. Пожары (бочка с живым пламенем и дымом)
-    const sp = WorldMod.ensureSprites();
     entities.fires.forEach(f => {
       if (sp && sp.glowAmber) {
         ctx.drawImage(sp.glowAmber, f.x - 36, f.y - 36, 72, 72);
@@ -1278,7 +1311,27 @@
       ctx.stroke();
     }
 
-    // 11. Снежинки / дождь (лёгкие частицы)
+    // 11. Бабочки днём / светлячки ночью / снег и дождь
+    if (!night && (state.season === 'spring' || state.season === 'summer')) {
+      for (let b = 0; b < 10; b++) {
+        const bx = 340 + ((b * 237 + elapsed * 24) % 2100) + Math.sin(elapsed * 3.5 + b) * 28;
+        const by = 680 + ((b * 183) % 960) + Math.cos(elapsed * 4.2 + b * 2) * 18;
+        const flap = Math.abs(Math.sin(elapsed * 14 + b));
+        ctx.fillStyle = b % 3 === 0 ? '#ffe566' : (b % 3 === 1 ? '#ffffff' : '#ff99c8');
+        ctx.beginPath();
+        ctx.ellipse(bx - 3, by, 3.5 * flap + 1, 2.5, -0.3, 0, Math.PI * 2);
+        ctx.ellipse(bx + 3, by, 3.5 * flap + 1, 2.5, 0.3, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else if (night && state.season !== 'winter') {
+      for (let fl = 0; fl < 14; fl++) {
+        const fx = 280 + ((fl * 211) % 2180) + Math.sin(elapsed * 1.4 + fl) * 24;
+        const fy = 420 + ((fl * 167) % 1240) + Math.cos(elapsed * 1.8 + fl) * 18;
+        const pulseF = 0.35 + 0.65 * Math.abs(Math.sin(elapsed * 2.5 + fl * 1.7));
+        ctx.fillStyle = `rgba(218, 255, 112, ${pulseF.toFixed(2)})`;
+        ctx.beginPath(); ctx.arc(fx, fy, 2.6, 0, Math.PI * 2); ctx.fill();
+      }
+    }
     if (state.season === 'winter' || state.season === 'autumn') {
       ctx.fillStyle = state.season === 'winter' ? 'rgba(255,255,255,0.65)' : 'rgba(170,210,235,0.42)';
       for (let i = 0; i < 28; i++) {
@@ -1494,12 +1547,21 @@
       lightCtx.restore();
     }
 
-    // Свет генератора на Участке № 13
+    // Свет генератора на Участке № 13 + тёплые уличные фонари (если не полный блэкаут)
     if (state.upgrades.generator && sp && sp.glowWarm) {
       const hx = (610 - cam.x + viewW / 2) * LIGHT_SCALE;
       const hy = (1450 - cam.y + viewH / 2) * LIGHT_SCALE;
-      const hr = 140 * LIGHT_SCALE;
+      const hr = 145 * LIGHT_SCALE;
       lightCtx.drawImage(sp.glowWarm, hx - hr, hy - hr, hr * 2, hr * 2);
+    }
+    if (!state.blackout && sp && sp.glowWarm) {
+      const lamps = [[920, 1320], [1200, 1320], [1200, 1600], [640, 1320]];
+      for (let i = 0; i < lamps.length; i++) {
+        const lx = (lamps[i][0] - cam.x + viewW / 2) * LIGHT_SCALE;
+        const ly = (lamps[i][1] - cam.y + viewH / 2) * LIGHT_SCALE;
+        const lr = 95 * LIGHT_SCALE;
+        lightCtx.drawImage(sp.glowWarm, lx - lr, ly - lr, lr * 2, lr * 2);
+      }
     }
 
     ctx.save();
