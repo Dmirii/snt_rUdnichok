@@ -5,7 +5,7 @@
   const WorldMod = window.RODNICHOK.World;
 
   const SAVE_KEY = 'rodnichok_save_v1';
-  const APP_VERSION = 'V17 · v1.17.0';
+  const APP_VERSION = 'V18 · v1.18.0';
   const TIME_SPEEDS = [0.5, 1, 2, 4];
   const TRACK_AUTO_DAY = 0;
   const TRACK_AUTO_NIGHT = 2;
@@ -2004,6 +2004,7 @@
   }
 
   const TP63_RECT = { x: 1302, y: 1418, w: 78, h: 74 };
+  const DAM_RECT = { x: 2164, y: 242, w: 248, h: 178 };
 
   function getNearestInteractable() {
     // 1. ТП-63 при блэкауте (широкий радиус, достаёт со всех сторон и с проулка)
@@ -2066,19 +2067,18 @@
       return { id: 'harvest', label: '[E] Собрать свежий урожай (+₽)' };
     }
     // 12. Финал Чёрного Дачника: включение освещения 8-й линии у леса
-    if (state.story.blackDachnik >= 3 && state.story.blackDachnik < 4 && Math.hypot(player.x - 2320, player.y - 860) < 120) {
+    if (state.story.blackDachnik >= 3 && state.story.blackDachnik < 4 && Math.hypot(player.x - 2320, player.y - 860) < 135) {
       return { id: 'story_8line', label: '[E] Включить свет 8-й линии и закрепить табличку Уч. 0 (+400 ₽)' };
     }
-    // 13. Старый Родник / Плотина (с учётом реального контура плотины — работает с обоих берегов!)
-    const damRect = { x: 2184, y: 270, w: 206, h: 105 };
-    if (!state.lettersFound.o && (distToRect(player.x, player.y, damRect) < 76 || Math.hypot(player.x - 2290, player.y - 310) < 130)) {
-      return { id: 'letter_o', label: '[E] Обыскать кладку плотины Винокурки' };
+    // 13. Старый Родник / Плотина (с учётом реального контура плотины и обоих берегов!)
+    if (!state.lettersFound.o && (distToRect(player.x, player.y, DAM_RECT) < 95 || Math.hypot(player.x - 2290, player.y - 325) < 165)) {
+      return { id: 'letter_o', label: '[E] Обыскать кладку плотины Винокурки (буква «О»)' };
     }
-    if (state.lettersFound.o && state.lettersFound.r && state.story.vinokurka >= 3 && state.story.vinokurka < 4 && (distToRect(player.x, player.y, damRect) < 82 || Math.hypot(player.x - 2290, player.y - 310) < 135)) {
+    if (state.lettersFound.o && state.lettersFound.r && state.story.vinokurka >= 3 && state.story.vinokurka < 4 && (distToRect(player.x, player.y, DAM_RECT) < 98 || Math.hypot(player.x - 2290, player.y - 325) < 168)) {
       return { id: 'story_dam', label: '[E] Забрать тайник плотины и закрепить вывеску СНТ (+500 ₽)' };
     }
-    if (!state.lettersFound.r && Math.hypot(player.x - 500, player.y - 260) < 98) {
-      return { id: 'letter_r', label: '[E] Осмотреть старый Родник (Уч. № 0)' };
+    if (!state.lettersFound.r && Math.hypot(player.x - 500, player.y - 255) < 125) {
+      return { id: 'letter_r', label: '[E] Осмотреть старый Родник (Уч. № 0, буква «Р»)' };
     }
     // 14. Пожарный пруд — рыбалка с любого берега!
     if (fishCooldown <= 0 && distToRect(player.x, player.y, WorldMod.POND_RECT) < 72) {
@@ -2308,6 +2308,8 @@
         doneLabel: '✓ Родник пройден',
         specialFrame: 5
       });
+      if (pingTarget && pingTarget.x === 2290) pingTarget = null;
+      focusNextGoal(true);
     } else if (act.id === 'letter_r') {
       state.lettersFound.r = true;
       state.lettersFound.springKey = true;
@@ -3768,7 +3770,7 @@
     return false;
   }
 
-  function startSession(resume) {
+  function startSession(resume, opts) {
     preloadRestAssets();
     if (resume) loadGame();
     worldMin = (Math.max(1, state.day) - 1) * 1440 + state.timeMin;
@@ -3810,6 +3812,140 @@
       }, 900);
     }
     saveGame();
+    if (opts && opts.showTutorial) {
+      startTutorial();
+    }
+  }
+
+  // ==================== ПОШАГОВЫЙ ТУТОРИАЛ ПРИ НОВОЙ ИГРЕ ====================
+  let tutStep = 0;
+  let tutActive = false;
+
+  const TUTORIAL_STEPS = [
+    {
+      getTarget: () => el.missionToast,
+      title: '🧭 Главная цель и задания',
+      desc: 'Здесь всегда показан главный шаг: расчисть Участок № 13 кнопкой [E / ✋], ищи буквы «Р» и «О», туши пожары и чини свет. Нажми сюда, чтобы включить стрелку к цели!'
+    },
+    {
+      getTarget: () => (window.innerWidth <= 920 ? $('mobile-mini-bar') : el.sidebar),
+      title: '💬 Тут чат с заданиями',
+      getDesc: () => (window.innerWidth <= 920
+        ? 'Нажимай на верхнюю плашку (или 💬), чтобы открыть чат СНТ: соседи шлют дела и тревоги, а кнопки под сообщениями ведут к месту.'
+        : 'Справа живой чат СНТ: соседи присылают задания, блэкауты, пожары и посты ДПС. Нажимай кнопки прямо под сообщениями — стрелка покажет дорогу!')
+    },
+    {
+      getTarget: () => $('btn-shop'),
+      title: '🏡 Нужно строить дачу',
+      desc: 'Заработанные рубли вкладывай в Участок № 13: открой [🏡 Магазин / B] и по очереди строй бытовку, электричество, грядки, баньку, забор и дом. Там же велосипед и квадрик!'
+    },
+    {
+      getTarget: () => $('btn-toggle-mode'),
+      title: '🌙 Задания и «...ДНИЧОК»',
+      desc: 'Днём строй, рыбачь в пруду и выполняй просьбы соседей. А ночью или при блэкауте ТП-63 жми [F / 🔦] — свети фонариком и фотографируй легенд!'
+    }
+  ];
+
+  function buildArrowSvg(dir) {
+    const rot = dir === 'up' ? 0 : dir === 'right' ? 90 : dir === 'down' ? 180 : 270;
+    return `<svg viewBox="0 0 44 44" width="44" height="44" style="transform:rotate(${rot}deg)"><path d="M22 4 L38 22 H27 V40 H17 V22 H6 Z" fill="#f6c445" stroke="#18261b" stroke-width="2.6" stroke-linejoin="round"/></svg>`;
+  }
+
+  function positionTutorial() {
+    if (!tutActive) return;
+    const ov = $('tutorial-overlay');
+    const spot = $('tut-spotlight');
+    const arrow = $('tut-arrow');
+    const card = $('tut-card');
+    if (!ov || !spot || !arrow || !card || ov.classList.contains('hidden')) return;
+
+    const step = TUTORIAL_STEPS[tutStep];
+    const targetEl = step.getTarget && step.getTarget();
+    const vw = window.innerWidth || 800;
+    const vh = window.innerHeight || 600;
+    const r = targetEl && targetEl.getBoundingClientRect
+      ? targetEl.getBoundingClientRect()
+      : { left: vw / 2 - 90, top: vh / 2 - 30, right: vw / 2 + 90, bottom: vh / 2 + 30, width: 180, height: 60 };
+
+    const pad = 6;
+    const sx = Math.max(4, r.left - pad);
+    const sy = Math.max(4, r.top - pad);
+    const sw = Math.min(vw - sx - 4, Math.max(36, r.width + pad * 2));
+    const sh = Math.min(vh - sy - 4, Math.max(32, r.height + pad * 2));
+    spot.style.left = `${sx}px`;
+    spot.style.top = `${sy}px`;
+    spot.style.width = `${sw}px`;
+    spot.style.height = `${sh}px`;
+
+    const cw = Math.min(318, vw - 24);
+    const ch = card.offsetHeight || 190;
+    let cx, cy, dir, ax, ay;
+
+    // Если подсвечена правая панель чата на ПК — ставим карточку слева со стрелкой вправо!
+    if (sx > cw + 70 && sh > vh * 0.45) {
+      dir = 'right';
+      ax = sx - 52;
+      ay = Math.max(24, Math.min(vh - 68, sy + sh * 0.36));
+      cx = Math.max(12, ax - cw - 12);
+      cy = Math.max(12, Math.min(vh - ch - 12, ay - ch * 0.35));
+    } else if (sy + sh + ch + 68 <= vh) {
+      // Ставим карточку снизу под подсвеченным блоком, стрелка указывает ВВЕРХ
+      dir = 'up';
+      ax = Math.max(18, Math.min(vw - 62, sx + sw / 2 - 22));
+      ay = sy + sh + 8;
+      cx = Math.max(12, Math.min(vw - cw - 12, sx + sw / 2 - cw / 2));
+      cy = ay + 48;
+    } else {
+      // Ставим карточку сверху, стрелка указывает ВНИЗ
+      dir = 'down';
+      ax = Math.max(18, Math.min(vw - 62, sx + sw / 2 - 22));
+      ay = Math.max(12, sy - 52);
+      cx = Math.max(12, Math.min(vw - cw - 12, sx + sw / 2 - cw / 2));
+      cy = Math.max(12, ay - ch - 8);
+    }
+
+    card.style.left = `${Math.round(cx)}px`;
+    card.style.top = `${Math.round(cy)}px`;
+    arrow.style.left = `${Math.round(ax)}px`;
+    arrow.style.top = `${Math.round(ay)}px`;
+    arrow.className = `dir-${dir}`;
+    arrow.innerHTML = buildArrowSvg(dir);
+  }
+
+  function renderTutorialStep() {
+    const step = TUTORIAL_STEPS[tutStep];
+    if (!step) return;
+    if (window.innerWidth <= 920 && el.sidebar.classList.contains('open')) {
+      closeMobileChat();
+    }
+    $('tut-step-badge').textContent = `Шаг ${tutStep + 1} из ${TUTORIAL_STEPS.length}`;
+    $('tut-title').textContent = step.title;
+    $('tut-desc').textContent = typeof step.getDesc === 'function' ? step.getDesc() : step.desc;
+    $('btn-tut-prev').style.display = tutStep === 0 ? 'none' : '';
+    $('btn-tut-next').textContent = tutStep === TUTORIAL_STEPS.length - 1 ? '🌱 Поехали!' : 'Далее →';
+    positionTutorial();
+    setTimeout(positionTutorial, 30);
+  }
+
+  function startTutorial() {
+    const ov = $('tutorial-overlay');
+    if (!ov) return;
+    tutStep = 0;
+    tutActive = true;
+    state.paused = true;
+    el.pauseOverlay.classList.add('hidden');
+    ov.classList.remove('hidden');
+    renderTutorialStep();
+  }
+
+  function closeTutorial() {
+    const ov = $('tutorial-overlay');
+    if (!ov) return;
+    tutActive = false;
+    ov.classList.add('hidden');
+    if (state.started && el.pauseOverlay.classList.contains('hidden')) {
+      state.paused = false;
+    }
   }
 
   // ==================== ЦИКЛ КАДРОВ И РЕСАЙЗ ====================
@@ -3820,6 +3956,7 @@
     viewH = Math.max(200, Math.floor(rect.height));
     el.canvas.width = Math.floor(viewW * dpr);
     el.canvas.height = Math.floor(viewH * dpr);
+    if (tutActive) positionTutorial();
   }
 
   function closeMobileChat() {
@@ -3890,7 +4027,11 @@
       } else if (e.code === 'BracketRight' || e.code === 'Equal') {
         if (state.started && !state.paused && el.btnTimeFaster) el.btnTimeFaster.click();
       } else if (e.code === 'Escape' || e.code === 'KeyP') {
-        if (state.started) togglePause();
+        if (tutActive) {
+          closeTutorial();
+        } else if (state.started) {
+          togglePause();
+        }
       }
     });
 
@@ -3967,8 +4108,8 @@
         { x: 1061, y: 1140, r: 75, id: 'shop', label: 'Правление СНТ', ico: '🏠', pinX: 1061, pinY: 1212 },
         { x: 1620, y: 1455, r: 68, id: 'puhto_sort', label: 'Контейнеры ПУХТО', ico: '♻', pinX: 1622, pinY: 1506 },
         { x: 1341, y: 1425, r: 88, id: 'tp_node', label: 'Трансформатор ТП-63', ico: '⚡', pinX: 1341, pinY: 1455 },
-        { x: 2290, y: 310, r: 95, id: 'dam', label: 'Старая плотина (1862 г.)', ico: '🌊', pinX: 2290, pinY: 256 },
-        { x: 500, y: 255, r: 68, id: 'spring', label: 'Старый Родник (Уч. № 0)', ico: '💧', pinX: 500, pinY: 286 },
+        { x: 2290, y: 325, r: 145, rect: { x: 2152, y: 232, w: 272, h: 198 }, id: 'dam', label: 'Старая плотина (1862 г.)', ico: '🌊', pinX: 2290, pinY: 315 },
+        { x: 500, y: 255, r: 105, id: 'spring', label: 'Старый Родник (Уч. № 0)', ico: '💧', pinX: 500, pinY: 260 },
         { x: 500, y: 1465, r: 95, id: 'plot13', label: 'Участок № 13', ico: '🏡', pinX: 500, pinY: 1510 }
       ];
 
@@ -3981,7 +4122,8 @@
 
       for (let i = 0; i < clickTargets.length; i++) {
         const t = clickTargets[i];
-        if (Math.hypot(wx - t.x, wy - t.y) <= t.r) {
+        const hitTarget = (t.rect && distToRect(wx, wy, t.rect) < 18) || Math.hypot(wx - t.x, wy - t.y) <= t.r;
+        if (hitTarget) {
           if (t.id === 'tp_node' && (distToRect(player.x, player.y, TP63_RECT) < 118 || Math.hypot(player.x - 1341, player.y - 1455) < 145)) {
             if (state.blackout) {
               fixBlackout(true);
@@ -3999,6 +4141,80 @@
             }
             updateHud();
             saveGame();
+            return;
+          }
+          if (t.id === 'dam' && (distToRect(player.x, player.y, DAM_RECT) < 98 || Math.hypot(player.x - 2290, player.y - 325) < 168)) {
+            if (!state.lettersFound.o) {
+              state.lettersFound.o = true;
+              if (state.story.vinokurka < 3) state.story.vinokurka = 3;
+              state.rubles += 250;
+              AudioFX.playCoin();
+              floatText(player.x, player.y - 24, 'Найдена буква «О» и ключ Сани-Рыбака!', '#f6c445');
+              addChatMessage({
+                charId: 'dyadya_dima',
+                sender: CAST.dyadya_dima.name,
+                text: 'У плотины нашёл отвалившуюся букву «О» и ключ на 17 Сани-Рыбака!! Загляни к старому Роднику за 1-й линией!',
+                landmarkId: 'spring0',
+                taskDoneCheck: () => !!state.lettersFound.r,
+                doneLabel: '✓ Родник пройден',
+                specialFrame: 5
+              });
+              if (pingTarget && pingTarget.x === 2290) pingTarget = null;
+              focusNextGoal(true);
+              updateHud();
+              saveGame();
+              return;
+            }
+            if (state.lettersFound.r && state.story.vinokurka >= 3 && state.story.vinokurka < 4) {
+              state.story.vinokurka = 4;
+              state.rubles += 500;
+              state.rdc += 10;
+              state.rep += 40;
+              AudioFX.playCoin();
+              floatText(player.x, player.y - 26, '🏆 Глава 4/4: Вывеска спасена! +500 ₽ +10 RDC', '#ffe89e');
+              addChatMessage({ charId: 'vitalich', sender: CAST.vitalich.name, text: 'СНТ «РОДНИЧОК» сияет без сбоев, а за плотиной 1862 г. найден старый сундук мельника! Слава почётному дачнику с 13-го участка!!', specialFrame: 5 });
+              pingTarget = null;
+              focusNextGoal(true);
+              updateHud();
+              saveGame();
+              return;
+            }
+            floatText(player.x, player.y - 24, '📜 Буква «О» уже найдена! Загляните к Роднику (Уч. 0)', '#90cdf4');
+            return;
+          }
+          if (t.id === 'spring' && Math.hypot(player.x - 500, player.y - 255) < 125) {
+            if (!state.lettersFound.r) {
+              state.lettersFound.r = true;
+              state.lettersFound.springKey = true;
+              if (state.story.blackDachnik < 3) state.story.blackDachnik = 3;
+              state.rubles += 350;
+              state.rep += 25;
+              AudioFX.playCoin();
+              floatText(player.x, player.y - 24, 'Буква «Р» и Реестр Уч. № 0!', '#68d391');
+              addChatMessage({
+                charId: 'vitalich',
+                sender: CAST.vitalich.name,
+                text: 'НЕВЕРОЯТНО!! На Роднике найден старый реестр Участка № 0 и буква «Р»! Осталось включить свет на 8-й линии у леса!',
+                landmarkId: 'lane8',
+                taskDoneCheck: () => state.story.blackDachnik >= 4,
+                doneLabel: '✓ Свет 8-й линии включён',
+                specialFrame: 5
+              });
+              focusNextGoal(true);
+              updateHud();
+              saveGame();
+              return;
+            }
+            if (springCooldown <= 0) {
+              springCooldown = 20;
+              state.zen = Math.min(100, state.zen + 15);
+              AudioFX.playWater();
+              floatText(player.x, player.y - 24, '💧 Ледяная вода Родника! +15% Дзен', '#90cdf4');
+              updateHud();
+              saveGame();
+              return;
+            }
+            floatText(player.x, player.y - 24, `💧 Родник: освежиться можно через ${Math.ceil(springCooldown)} с`, '#90cdf4');
             return;
           }
           if (act) {
@@ -4045,9 +4261,35 @@
 
     $('btn-start-new').addEventListener('click', () => {
       localStorage.removeItem(SAVE_KEY);
-      startSession(false);
+      startSession(false, { showTutorial: true });
     });
     el.btnContinue.addEventListener('click', () => startSession(true));
+
+    // Кнопки туториала и паузы
+    if ($('btn-tut-next')) {
+      $('btn-tut-next').addEventListener('click', () => {
+        if (tutStep < TUTORIAL_STEPS.length - 1) {
+          tutStep++;
+          renderTutorialStep();
+        } else {
+          closeTutorial();
+        }
+      });
+    }
+    if ($('btn-tut-prev')) {
+      $('btn-tut-prev').addEventListener('click', () => {
+        if (tutStep > 0) {
+          tutStep--;
+          renderTutorialStep();
+        }
+      });
+    }
+    if ($('btn-tut-skip')) {
+      $('btn-tut-skip').addEventListener('click', closeTutorial);
+    }
+    if ($('btn-open-tutorial')) {
+      $('btn-open-tutorial').addEventListener('click', startTutorial);
+    }
 
     // Верхние кнопки HUD
     if (el.btnTimeSlower) {
@@ -4243,6 +4485,10 @@
     // Нативный Android-мост
     window.RODNICHOK_NATIVE = {
       onBackPressed() {
+        if (tutActive) {
+          closeTutorial();
+          return true;
+        }
         const openModal = ['photo-overlay', 'credits-overlay', 'bestiary-overlay', 'shop-overlay', 'pause-overlay']
           .find(id => !$(id).classList.contains('hidden'));
         if (openModal) {
