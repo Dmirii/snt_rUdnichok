@@ -62,6 +62,14 @@ body[data-mode="night"] {
   -webkit-tap-highlight-color: transparent;
 }
 
+button:focus {
+  outline: none;
+}
+button:focus-visible {
+  outline: 2px solid #f6c445;
+  outline-offset: 2px;
+}
+
 html, body {
   width: 100%;
   height: 100%;
@@ -852,10 +860,20 @@ body[data-mode="night"] .foot-btn.primary {
   color: #edf5ef;
   text-align: left;
   cursor: pointer;
+  outline: none;
+  transition: border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
 }
-.hero-opt.selected {
+.hero-opt:focus,
+.hero-opt:focus-visible {
+  outline: none !important;
+}
+.hero-opt.selected,
+.hero-opt.selected:focus,
+.hero-opt.selected:focus-visible {
   border-color: #f6c445;
   background: #203425;
+  box-shadow: 0 0 0 2px rgba(246, 196, 69, 0.3);
+  outline: none !important;
 }
 .hero-opt canvas {
   width: 64px;
@@ -863,6 +881,10 @@ body[data-mode="night"] .foot-btn.primary {
   border-radius: 9px;
   flex-shrink: 0;
   border: 1.5px solid #597b62;
+  transition: border-color 0.15s ease;
+}
+.hero-opt.selected canvas {
+  border-color: #f6c445;
 }
 .hero-opt b { display: block; font-size: 13.5px; color: #f6c445; }
 .hero-opt span { font-size: 11px; color: #b5cab9; }

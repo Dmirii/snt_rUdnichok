@@ -5,7 +5,7 @@
   const WorldMod = window.RODNICHOK.World;
 
   const SAVE_KEY = 'rodnichok_save_v1';
-  const APP_VERSION = 'V15 · v1.15.0';
+  const APP_VERSION = 'V16 · v1.16.0';
   const TIME_SPEEDS = [0.5, 1, 2, 4];
   const TRACK_AUTO_DAY = 0;
   const TRACK_AUTO_NIGHT = 2;
@@ -3898,15 +3898,20 @@
     });
 
     // Выбор героя на старте
-    $('pick-male').addEventListener('click', () => {
+    function syncHeroPickerUI() {
+      const isFem = state.heroGender === 'female';
+      $('pick-male').classList.toggle('selected', !isFem);
+      $('pick-female').classList.toggle('selected', isFem);
+    }
+    $('pick-male').addEventListener('click', e => {
       state.heroGender = 'male';
-      $('pick-male').classList.add('selected');
-      $('pick-female').classList.remove('selected');
+      syncHeroPickerUI();
+      if (e.currentTarget && e.currentTarget.blur) e.currentTarget.blur();
     });
-    $('pick-female').addEventListener('click', () => {
+    $('pick-female').addEventListener('click', e => {
       state.heroGender = 'female';
-      $('pick-female').classList.add('selected');
-      $('pick-male').classList.remove('selected');
+      syncHeroPickerUI();
+      if (e.currentTarget && e.currentTarget.blur) e.currentTarget.blur();
     });
 
     $('btn-start-new').addEventListener('click', () => {
