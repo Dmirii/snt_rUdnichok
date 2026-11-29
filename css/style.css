@@ -818,8 +818,10 @@ body[data-mode="night"] .foot-btn.primary {
 
 #logo-canvas {
   width: 100%;
+  aspect-ratio: 640 / 360;
   height: auto;
   display: block;
+  background: #1d4e3b;
   border-radius: 12px;
   border: 1.5px solid #4a6250;
   margin-bottom: 10px;
@@ -884,13 +886,33 @@ body[data-mode="night"] .foot-btn.primary {
 .cta-btn.danger { background: #822727; border-color: #fc8181; color: #fff; }
 
 .start-footer {
-  margin-top: 12px;
+  margin-top: 14px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(104, 211, 145, 0.16);
   display: flex;
+  flex-direction: column;
   justify-content: center;
   align-items: center;
   gap: 8px;
   font-size: 12px;
   color: #93ad99;
+  text-align: center;
+}
+.sf-links {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.sf-dot {
+  color: #5b7863;
+  font-weight: 800;
+}
+.sf-ver-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 .link-btn {
   background: none;
@@ -900,14 +922,17 @@ body[data-mode="night"] .foot-btn.primary {
   font-size: 12px;
   cursor: pointer;
   text-decoration: none;
+  padding: 2px 4px;
 }
+.link-btn:hover { text-decoration: underline; }
 .ver-tag {
-  background: rgba(104, 211, 145, 0.16);
-  border: 1px solid rgba(104, 211, 145, 0.45);
+  background: rgba(104, 211, 145, 0.14);
+  border: 1px solid rgba(104, 211, 145, 0.4);
   color: #b7f4c9;
   font-weight: 800;
   font-size: 11px;
-  padding: 2px 8px;
+  letter-spacing: 0.03em;
+  padding: 3px 12px;
   border-radius: 999px;
 }
 

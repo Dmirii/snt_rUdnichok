@@ -5,7 +5,7 @@
   const WorldMod = window.RODNICHOK.World;
 
   const SAVE_KEY = 'rodnichok_save_v1';
-  const APP_VERSION = 'V14 · v1.14.0';
+  const APP_VERSION = 'V15 · v1.15.0';
   const TIME_SPEEDS = [0.5, 1, 2, 4];
   const TRACK_AUTO_DAY = 0;
   const TRACK_AUTO_NIGHT = 2;
@@ -311,16 +311,32 @@
     }
   ];
 
-  // ==================== РЕСУРСЫ ИЗОБРАЖЕНИЙ ====================
+  // ==================== РЕСУРСЫ ИЗОБРАЖЕНИЙ (ПРИОРИТЕТ СТАРТОВОГО ЭКРАНА) ====================
   const imgs = {};
-  function loadImg(key, src) {
+  let restPreloaded = false;
+  function loadImg(key, src, onLoad) {
+    if (imgs[key]) return imgs[key];
     const im = new Image();
+    if (onLoad) im.onload = onLoad;
     im.src = src;
     imgs[key] = im;
     return im;
   }
-  Object.keys(CAST).forEach(k => loadImg(k, CAST[k].sheet));
-  loadImg('logo', 'assets/logo-sheet.jpg');
+  function preloadRestAssets() {
+    if (restPreloaded) return;
+    restPreloaded = true;
+    Object.keys(CAST).forEach(k => loadImg(k, CAST[k].sheet));
+    if (WorldMod && typeof WorldMod.startPreload === 'function') {
+      WorldMod.startPreload();
+    }
+  }
+  loadImg('logo', 'assets/logo-sheet.webp?v=15', () => {
+    renderStartPrevs(true);
+    preloadRestAssets();
+  });
+  loadImg('player_male', CAST.player_male.sheet, () => renderStartPrevs(true));
+  loadImg('player_female', CAST.player_female.sheet, () => renderStartPrevs(true));
+  setTimeout(preloadRestAssets, 450);
 
   // ==================== DOM ====================
   const $ = id => document.getElementById(id);
@@ -465,6 +481,7 @@
   let uiAccum = 0;
   let miniAccum = 0;
   let camAccum = 0;
+  let startPrevAccum = 0;
   let timeSpeedIdx = 1;
   let timeScale = 1;
   let worldMin = 620;
@@ -3142,22 +3159,53 @@
     }
   }
 
-  function renderStartPrevs() {
+  let startLogoPlaceholderDrawn = false;
+
+  function renderStartPrevs(force) {
     const logoIm = imgs.logo;
-    if (logoIm && logoIm.complete && logoIm.naturalWidth > 0) {
-      const lc = el.logoCanvas.getContext('2d');
-      const blinkOn = Math.floor(elapsed * 1.4) % 4 !== 1;
-      const sy = blinkOn ? 0 : 360;
-      lc.clearRect(0, 0, 520, 292);
-      lc.drawImage(logoIm, 0, sy, 640, 360, 0, 0, 520, 292);
+    const lc = el.logoCanvas && el.logoCanvas.getContext ? el.logoCanvas.getContext('2d') : null;
+    if (lc) {
+      if (logoIm && logoIm.complete && logoIm.naturalWidth > 0) {
+        // Базовый выровненный кадр (табличка, ветки и вертолёт стоят абсолютно неподвижно)
+        lc.drawImage(logoIm, 0, 0, 640, 360, 0, 0, 520, 292);
+        // Мягкое плавное дыхание тёплого света в треснувших буквах «Р» и «О» — без скачков и лагов
+        const pulse = 0.5 + 0.5 * Math.sin(elapsed * 2.1);
+        const glowAlpha = 0.16 + 0.84 * Math.pow(pulse, 1.5);
+        lc.save();
+        lc.globalAlpha = glowAlpha;
+        lc.drawImage(logoIm, 112, 360 + 92, 144, 114, 112 * 520 / 640, 92 * 292 / 360, 144 * 520 / 640, 114 * 292 / 360);
+        lc.restore();
+      } else if (!startLogoPlaceholderDrawn || force) {
+        startLogoPlaceholderDrawn = true;
+        lc.fillStyle = '#1d4e3b';
+        lc.fillRect(0, 0, 520, 292);
+        lc.strokeStyle = '#68d391';
+        lc.lineWidth = 3;
+        lc.beginPath();
+        lc.roundRect(76, 86, 368, 116, 14);
+        lc.fillStyle = '#263a2c';
+        lc.fill();
+        lc.stroke();
+        lc.fillStyle = '#ffe599';
+        lc.font = 'bold 34px sans-serif';
+        lc.textAlign = 'center';
+        lc.fillText('СНТ «РОДНИЧОК»', 260, 152);
+        lc.fillStyle = '#a9d3b6';
+        lc.font = 'bold 13px sans-serif';
+        lc.fillText('Загрузка вывески…', 260, 182);
+      }
     }
     const drawPrev = (key, cnv) => {
+      if (!cnv || !cnv.getContext) return;
       const im = imgs[key];
+      const c = cnv.getContext('2d');
       if (im && im.complete && im.naturalWidth > 0) {
-        const c = cnv.getContext('2d');
-        const f = Math.floor(elapsed * 2.5) % 2;
+        const f = Math.floor(elapsed * 2.2) % 2;
         c.clearRect(0, 0, 96, 96);
         c.drawImage(im, f * 192, 0, 192, 192, 0, 0, 96, 96);
+      } else if (force) {
+        c.fillStyle = '#1f3326';
+        c.fillRect(0, 0, 96, 96);
       }
     };
     drawPrev('player_male', el.pickMaleCam);
@@ -3594,6 +3642,7 @@
   }
 
   function startSession(resume) {
+    preloadRestAssets();
     if (resume) loadGame();
     worldMin = (Math.max(1, state.day) - 1) * 1440 + state.timeMin;
     nextChatMin = worldMin + 28;
@@ -3656,7 +3705,11 @@
     elapsed += dt;
 
     if (!state.started) {
-      renderStartPrevs();
+      startPrevAccum += dt;
+      if (startPrevAccum >= 0.042) {
+        startPrevAccum = 0;
+        renderStartPrevs(false);
+      }
       return;
     }
 
@@ -4084,12 +4137,13 @@
   }
 
   // ==================== ИНИЦИАЛИЗАЦИЯ ====================
-  if (el.appVersionTag) el.appVersionTag.textContent = `${APP_VERSION} · Offline`;
+  if (el.appVersionTag) el.appVersionTag.textContent = APP_VERSION;
   WorldMod.onReady(() => {
     if (state.started) renderWorld();
   });
   bindEvents();
   resize();
+  renderStartPrevs(true);
   if (localStorage.getItem(SAVE_KEY)) {
     el.btnContinue.classList.remove('hidden');
   }

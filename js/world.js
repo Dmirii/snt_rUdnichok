@@ -203,8 +203,11 @@ window.RODNICHOK.World = (function () {
   let waterTile = null;
   let asphaltTile = null;
   let readyCallback = null;
+  let preloadStarted = false;
 
-  if (typeof Image !== 'undefined') {
+  function startPreload() {
+    if (preloadStarted || typeof Image === 'undefined') return;
+    preloadStarted = true;
     const onLoadOne = () => {
       cacheKey = '';
       if (readyCallback) readyCallback();
@@ -827,6 +830,7 @@ window.RODNICHOK.World = (function () {
 
   function buildCache(seasonId, isNight, upgrades) {
     if (typeof document === 'undefined') return null;
+    startPreload();
     const up = upgrades || {};
     activeUpgrades = up;
     const readyTag =
@@ -1483,6 +1487,7 @@ window.RODNICHOK.World = (function () {
       return true;
     },
     onReady(fn) { readyCallback = fn; },
+    startPreload,
     invalidate() { cacheKey = ''; },
     riverCenterY,
     isInRiver,
