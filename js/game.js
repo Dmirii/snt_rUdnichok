@@ -5,7 +5,7 @@
   const WorldMod = window.RODNICHOK.World;
 
   const SAVE_KEY = 'rodnichok_save_v1';
-  const APP_VERSION = 'V24 · v1.24.0';
+  const APP_VERSION = 'V25 · v1.25.0';
   const TIME_SPEEDS = [0.5, 1, 2, 4];
   const TRACK_AUTO_DAY = 0;
   const TRACK_AUTO_NIGHT = 2;
@@ -97,7 +97,7 @@
       snowPenalty: 0.65,
       beamLen: 270,
       beamSpread: 0.48,
-      cost: 420,
+      cost: 1250,
       desc: 'Мощный протектор берёт весеннюю распутицу и возит щебень с Поги!'
     },
     {
@@ -110,7 +110,7 @@
       snowPenalty: 0.95,
       beamLen: 360,
       beamSpread: 0.56,
-      cost: 1050,
+      cost: 3400,
       desc: 'Дальний ксенон, отвал от зимних сугробов и гудок от лесной нечисти!'
     }
   ];
@@ -122,7 +122,7 @@
       name: 'Раскорчёвка участка',
       img: 'assets/shop/clearing.webp?v=7',
       desc: 'Срубить бурьян, выкорчевать старые пни и вывезти хлам. (Бесплатно: нажмите [E] 4 раза на участке!)',
-      cost: 160
+      cost: 320
     },
     {
       id: 'bytovka',
@@ -130,7 +130,7 @@
       name: 'Дачная бытовка',
       img: 'assets/shop/bytovka.webp?v=7',
       desc: 'Уютный деревянный вагончик с крылечком для ночёвки, чая и хранения лопаты (+Тепло зимой).',
-      cost: 220,
+      cost: 450,
       req: ['cleared']
     },
     {
@@ -139,7 +139,7 @@
       name: 'Электричество 220В',
       img: 'assets/shop/electric.webp?v=7',
       desc: 'Столб со щитком, кабель, тёплый уличный фонарь на участке и экономия батареи в блэкаут!',
-      cost: 240,
+      cost: 680,
       req: ['cleared']
     },
     {
@@ -148,7 +148,7 @@
       name: 'Забор и калитка «№ 13»',
       img: 'assets/shop/fence.webp?v=7',
       desc: 'Свежий штакетник с калиткой на кованых петлях и фонариком — защита двора и порядок.',
-      cost: 260,
+      cost: 780,
       req: ['cleared']
     },
     {
@@ -156,8 +156,8 @@
       stage: 'Этап 5',
       name: 'Высокие грядки и рассада',
       img: 'assets/shop/beds.webp?v=7',
-      desc: 'Ухоженные грядки с томатами, тыквой и кабачками — регулярный урожай (+140 ₽ за сбор)!',
-      cost: 180,
+      desc: 'Ухоженные грядки с томатами, тыквой и кабачками — регулярный урожай (+65 ₽ за сбор)!',
+      cost: 520,
       req: ['cleared']
     },
     {
@@ -165,8 +165,8 @@
       stage: 'Этап 6',
       name: 'Плодовый сад и кусты',
       img: 'assets/shop/orchard.webp?v=7',
-      desc: 'Яблони с румяными яблоками и цветущие ягодные кусты (+90 ₽ к урожаю и +60 ₽ в день)!',
-      cost: 240,
+      desc: 'Яблони с румяными яблоками и цветущие ягодные кусты (+55 ₽ к урожаю и +45 ₽ в день)!',
+      cost: 950,
       req: ['cleared']
     },
     {
@@ -175,7 +175,7 @@
       name: 'Большой дачный дом',
       img: 'assets/shop/house.webp?v=7',
       desc: 'Тёплый бревенчатый коттедж с верандой и печкой: держит Тепло зимой и даёт +25 Дзена!',
-      cost: 480,
+      cost: 2600,
       req: ['bytovka']
     },
     {
@@ -183,8 +183,8 @@
       stage: 'Этап 8',
       name: 'Теплица из поликарбоната',
       img: 'assets/shop/greenhouse.webp?v=7',
-      desc: 'Спелые овощи круглый год, +180 ₽ к сбору и +150 ₽ пассивного дохода каждое утро!',
-      cost: 340,
+      desc: 'Спелые овощи круглый год, +110 ₽ к сбору и +120 ₽ пассивного дохода каждое утро!',
+      cost: 1450,
       req: ['beds']
     },
     {
@@ -192,8 +192,8 @@
       stage: 'Этап 9',
       name: 'Колодец со срубом',
       img: 'assets/shop/well.webp?v=7',
-      desc: 'Чистая вода прямо во дворе: полив грядок (+50 ₽ к урожаю) и быстрое умывание.',
-      cost: 280,
+      desc: 'Чистая вода прямо во дворе: полив грядок (+35 ₽ к урожаю) и быстрое умывание.',
+      cost: 880,
       req: ['cleared']
     },
     {
@@ -202,7 +202,7 @@
       name: 'Русская дачная баня',
       img: 'assets/shop/banya.webp?v=7',
       desc: 'Настоящий сруб с парной и дровником — можно топить баньку [E] для 100% Дзена и Тепла!',
-      cost: 600,
+      cost: 3200,
       req: ['house']
     }
   ];
@@ -213,8 +213,8 @@
       stage: 'Инструмент',
       name: 'Бензокоса «Патриот»',
       img: 'assets/shop/trimmer.webp?v=9',
-      desc: 'Как у Дениса с 44-го — 5 лет пашет! Защита Дзена от триммера Михалыча и +40 ₽ к урожаю.',
-      cost: 190
+      desc: 'Как у Дениса с 44-го — 5 лет пашет! Защита Дзена от триммера Михалыча и +25 ₽ к урожаю.',
+      cost: 620
     },
     {
       id: 'powerbank',
@@ -222,23 +222,23 @@
       name: 'Станция «226 В» + Прожектор',
       img: 'assets/shop/powerbank.webp?v=9',
       desc: 'Заряжен к плановым отключениям Россетей: вдвое экономит батарею и +35% к дальности луча!',
-      cost: 240
+      cost: 780
     },
     {
       id: 'drainage',
       stage: 'Дренаж',
       name: 'Насос и жёлоб Grand Line',
       img: 'assets/shop/drainage.webp?v=9',
-      desc: 'Коричневый водосток и насос от потопов на Средней линии: +60 ₽ к урожаю и +80 ₽ в день!',
-      cost: 290
+      desc: 'Коричневый водосток и насос от потопов на Средней линии: +35 ₽ к урожаю и +60 ₽ в день!',
+      cost: 980
     },
     {
       id: 'rdcfarm',
       stage: 'Крипта СНТ',
       name: 'Ферма RDC в сарае',
       img: 'assets/shop/rdcfarm.webp?v=9',
-      desc: 'Тайный риг Коли в сарае: майнит +3 RDC каждое утро и поддерживает высокий курс биржи!',
-      cost: 500
+      desc: 'Тайный риг Коли в сарае: майнит +2 RDC каждое утро и поддерживает высокий курс биржи!',
+      cost: 1850
     }
   ];
 
@@ -251,8 +251,8 @@
       askText: 'Соседи, доброго вечера! Если у кого есть лишние яблоки и груши — заберу с 4-й линии на сидр!',
       doneText: 'Вот это урожай!! Спасибо, сосед — варенья и сидра теперь до зимы хватит!',
       pickX: 500, pickY: 1495, pickPrompt: '[E] Собрать ящики яблок/груш на Уч. 13',
-      dropX: 752, dropY: 1222, dropPrompt: '[E] Отдать яблоки Анатолию Семёнычу (+230 ₽)',
-      reward: 230
+      dropX: 752, dropY: 1222, dropPrompt: '[E] Отдать яблоки Анатолию Семёнычу (+125 ₽)',
+      reward: 125
     },
     {
       id: 'hose',
@@ -262,8 +262,8 @@
       askText: 'Народ, добрый день! Нет ли у кого куска бензошланга 15–20 см? Косилку перебираю, мой потрескался в хлам!',
       doneText: 'Выручил на все сто! Поставил шланг, мотор снова заурчал с пол-оборота!',
       pickX: 525, pickY: 720, pickPrompt: '[E] Взять кусок шланга в мастерской Кеши (Уч. 18)',
-      dropX: 805, dropY: 720, dropPrompt: '[E] Занести бензошланг Антону на 3-ю линию (+210 ₽)',
-      reward: 210
+      dropX: 805, dropY: 720, dropPrompt: '[E] Занести бензошланг Антону на 3-ю линию (+115 ₽)',
+      reward: 115
     },
     {
       id: 'banya_tank',
@@ -273,8 +273,8 @@
       askText: 'Всем привет! Кто поможет доставить/запаять бак бани 80 л? На 6-й линии шов потёк!',
       doneText: 'Шов как заводской! Вечером заходите в баньку, с меня берёзовый веник!',
       pickX: 525, pickY: 720, pickPrompt: '[E] Запаять бак 80 л сваркой у Кеши (Уч. 18)',
-      dropX: 1645, dropY: 720, dropPrompt: '[E] Доставить бак 80 л на 6-ю линию (+250 ₽)',
-      reward: 250
+      dropX: 1645, dropY: 720, dropPrompt: '[E] Доставить бак 80 л на 6-ю линию (+145 ₽)',
+      reward: 145
     },
     {
       id: 'gutter',
@@ -284,8 +284,8 @@
       askText: 'У Магазина ждёт коричневый жёлоб Grand Line полтора метра — кто подвезёт к 4-й линии?',
       doneText: 'Идеально состыковалось! Цвет один в один, выручили по-соседски!',
       pickX: 752, pickY: 1222, pickPrompt: '[E] Забрать жёлоб Grand Line у Магазина',
-      dropX: 1085, dropY: 720, dropPrompt: '[E] Привезти водосток Кириллу к 4-й (+220 ₽)',
-      reward: 220
+      dropX: 1085, dropY: 720, dropPrompt: '[E] Привезти водосток Кириллу к 4-й (+120 ₽)',
+      reward: 120
     },
     {
       id: 'strawberry',
@@ -295,8 +295,8 @@
       askText: 'Добрый вечер! Поделитесь усами клубники — нужно ровно 8 розеток к 18:40, пока въезжаю в ворота!',
       doneText: 'Отличные розеточки! Грядка на 44-м спасена, большое спасибо!',
       pickX: 500, pickY: 1495, pickPrompt: '[E] Накопать 8 усов клубники на Уч. 13',
-      dropX: 1085, dropY: 720, dropPrompt: '[E] Передать усы клубники Денису на 44-й (+190 ₽)',
-      reward: 190
+      dropX: 1085, dropY: 720, dropPrompt: '[E] Передать усы клубники Денису на 44-й (+95 ₽)',
+      reward: 95
     },
     {
       id: 'peat',
@@ -306,8 +306,8 @@
       askText: 'Соседи, привезли биг-бэг торфа к КПП А-120 — помогите дотащить до грядок на 2-ю линию!',
       doneText: 'Вот это доставка! Прям от шлагбаума к грядкам — огромный плюс к карме!',
       pickX: 1200, pickY: 1760, pickPrompt: '[E] Забрать биг-бэг торфа у КПП А-120',
-      dropX: 775, dropY: 976, dropPrompt: '[E] Завезти торф Оксане на 2-ю линию (+240 ₽)',
-      reward: 240
+      dropX: 775, dropY: 976, dropPrompt: '[E] Завезти торф Оксане на 2-ю линию (+135 ₽)',
+      reward: 135
     },
     {
       id: 'trimmer_line',
@@ -317,8 +317,8 @@
       askText: 'Сосед, выручай! Оборвалась леска на бензотриммере у крыльца — прихвати катушку от Магазина на Уч. 19!',
       doneText: 'Вооот спасибо, сосед!! Поставлю новую леску и до обеда шуметь не буду!',
       pickX: 752, pickY: 1222, pickPrompt: '[E] Взять катушку лески у Магазина для Михалыча',
-      dropX: 500, dropY: 976, dropPrompt: '[E] Отдать леску Михалычу у крыльца Уч. 19 (+215 ₽)',
-      reward: 215
+      dropX: 500, dropY: 976, dropPrompt: '[E] Отдать леску Михалычу у крыльца Уч. 19 (+115 ₽)',
+      reward: 115
     }
   ];
 
@@ -450,8 +450,8 @@
     season: 'summer',
     day: 1,
     timeMin: 620, // 10:20 утра
-    rubles: 280,
-    rdc: 12,
+    rubles: 120,
+    rdc: 2,
     rdcRate: 35,
     zen: 90,
     heat: 92,
@@ -1402,10 +1402,10 @@
     applyThemeBody();
     scheduleEventRest(75);
     if (byPlayer) {
-      state.rubles += 140;
+      state.rubles += 95;
       state.rep += 8;
       state.zen = Math.min(100, state.zen + 10);
-      floatText(player.x, player.y - 24, '+140 ₽ Свет в СНТ!', '#68d391');
+      floatText(player.x, player.y - 24, '+95 ₽ Свет в СНТ!', '#68d391');
       const okContact = getContact('denis');
       addChatMessage({
         ini: okContact.ini,
@@ -1853,7 +1853,7 @@
       { ini: cEng.ini, bg: cEng.bg, sender: cEng.name, text: '✅ Информация по трассе: основной проезд у КПП будет свободен с 6:00!', landmarkId: 'kpp' },
       {
         ini: cEng.ini, bg: cEng.bg, sender: cEng.name,
-        text: '✅ Сегодня плановый осмотр ТП-63 с 10:00 до 17:00. Подойдите к трансформатору проверить фазы (+25 ₽)!',
+        text: '✅ Сегодня плановый осмотр ТП-63 с 10:00 до 17:00. Подойдите к трансформатору проверить фазы (+20 ₽)!',
         landmarkId: 'tp63',
         onPost: () => { tpCooldown = 0; },
         taskDoneCheck: () => tpInspectSeq > curTpSeq,
@@ -2030,9 +2030,9 @@
             }
           },
           {
-            label: 'Починить сваркой у Кеши бесплатно (-Дзен, +70 ₽)',
+            label: 'Починить сваркой у Кеши бесплатно (-Дзен, +40 ₽)',
             onPick: () => {
-              state.rubles += 70;
+              state.rubles += 40;
               state.zen = Math.max(10, state.zen - 8);
               AudioFX.playWeld();
               addChatMessage({ charId: 'kesha', sender: CAST.kesha.name, text: 'Прихватил на века! Дымит немного, но держится намертво!', specialFrame: 5 });
@@ -2152,20 +2152,20 @@
       }
       // Начисление пассивного дохода с улучшений
       if (state.upgrades.greenhouse) {
-        state.rubles += 150;
-        floatText(player.x, player.y - 30, '+150 ₽ Теплица', '#68d391');
+        state.rubles += 120;
+        floatText(player.x, player.y - 30, '+120 ₽ Теплица', '#68d391');
       }
       if (state.upgrades.orchard) {
-        state.rubles += 60;
-        floatText(player.x, player.y - 46, '+60 ₽ Фруктовый сад', '#f6c445');
+        state.rubles += 45;
+        floatText(player.x, player.y - 46, '+45 ₽ Фруктовый сад', '#f6c445');
       }
       if (state.tools.drainage) {
-        state.rubles += 80;
-        floatText(player.x, player.y - 60, '+80 ₽ Насос и дренаж', '#63b3ed');
+        state.rubles += 60;
+        floatText(player.x, player.y - 60, '+60 ₽ Насос и дренаж', '#63b3ed');
       }
       if (state.tools.rdcfarm) {
-        state.rdc += 3;
-        floatText(player.x, player.y - 74, '+3 RDC Ферма в сарае', '#90cdf4');
+        state.rdc += 2;
+        floatText(player.x, player.y - 74, '+2 RDC Ферма в сарае', '#90cdf4');
       }
       saveGame();
     }
@@ -2250,7 +2250,7 @@
       if (!h.dropped && h.x > 1420) {
         h.dropped = true;
         const dropPos = WorldMod.findSafePoint(h.x, h.y + 40, 18);
-        const crateObj = { x: dropPos.x, y: dropPos.y, r: 22, bonus: 220 };
+        const crateObj = { x: dropPos.x, y: dropPos.y, r: 22, bonus: 130 };
         entities.crates.push(crateObj);
         AudioFX.playHeliBlip();
         floatText(h.x, h.y + 10, '📦 Сброс Василия!', '#63b3ed');
@@ -2431,29 +2431,29 @@
     // 4. Перепуск воды на Средней дороге (потоп)
     for (let i = 0; i < entities.floods.length; i++) {
       if (Math.hypot(player.x - entities.floods[i].x, player.y - entities.floods[i].y) < 95) {
-        return { id: 'flood', idx: i, label: '[E] Прочистить перепуск воды на Средней (+180 ₽)' };
+        return { id: 'flood', idx: i, label: '[E] Прочистить перепуск воды на Средней (+120 ₽)' };
       }
     }
     // 4б. Зимние снежные сугробы
     for (let i = 0; i < entities.snowdrifts.length; i++) {
       if (Math.hypot(player.x - entities.snowdrifts[i].x, player.y - entities.snowdrifts[i].y) < 92) {
-        return { id: 'snowdrift', idx: i, label: '[E] Расчистить сугроб лопатой (+175 ₽)' };
+        return { id: 'snowdrift', idx: i, label: '[E] Расчистить сугроб лопатой (+115 ₽)' };
       }
     }
     // 4в. Осенние завалы листвы и веток
     for (let i = 0; i < entities.leafPiles.length; i++) {
       if (Math.hypot(player.x - entities.leafPiles[i].x, player.y - entities.leafPiles[i].y) < 90) {
-        return { id: 'leaf_pile', idx: i, label: '[E] Убрать завал листвы и веток (+155 ₽)' };
+        return { id: 'leaf_pile', idx: i, label: '[E] Убрать завал листвы и веток (+95 ₽)' };
       }
     }
     // 5. Потерявшаяся большая чёрная собака
     if (entities.dog && Math.hypot(player.x - entities.dog.x, player.y - entities.dog.y) < 86) {
-      return { id: 'dog', label: '[E] Успокоить большую чёрную собаку (+140 ₽)' };
+      return { id: 'dog', label: '[E] Успокоить большую чёрную собаку (+90 ₽)' };
     }
     // 6. Кот Бабы Зины или рыжий котик у ПУХТО
     for (let i = 0; i < entities.cats.length; i++) {
       if (Math.hypot(player.x - entities.cats[i].x, player.y - entities.cats[i].y) < 78) {
-        return { id: 'cat', idx: i, label: `[E] Погладить и вернуть котика (+110 ₽)` };
+        return { id: 'cat', idx: i, label: `[E] Погладить и вернуть котика (+65 ₽)` };
       }
     }
     // 7. Заказ взаимовыручки из дачного чата (достаёт прямо с дороги вдоль забора)
@@ -2468,16 +2468,16 @@
     }
     // 7б. Михалыч и триммер на Участке № 19 (достаёт с дороги и со всех сторон забора)
     if (isMihalychTaskActive() && (distToRect(player.x, player.y, MIHALYCH_RECT) < 88 || Math.hypot(player.x - MIHALYCH_SPOT.x, player.y - MIHALYCH_SPOT.y) < 105)) {
-      return { id: 'mihalych_talk', label: '[E] Уладить дело с триммером Михалыча (+90 ₽, +12% Дзен)' };
+      return { id: 'mihalych_talk', label: '[E] Уладить дело с триммером Михалыча (+55 ₽, +12% Дзен)' };
     }
     // 8. Пост ДПС на трассе А-120
     if (entities.dpsPost && !entities.dpsPost.checked && Math.hypot(player.x - entities.dpsPost.x, player.y - entities.dpsPost.y) < 98) {
-      return { id: 'dps_check', label: '[E] Показать документы экипажу ДПС (+50 ₽)' };
+      return { id: 'dps_check', label: '[E] Показать документы экипажу ДПС (+35 ₽)' };
     }
     // 9. Раскорчёвка Участка № 13 (первые 4 этапа расчистки бурьяна и пней!)
     if (!state.upgrades.cleared && Math.hypot(player.x - 500, player.y - 1465) < 150) {
       const step = state.upgrades.clearedSteps || 0;
-      return { id: 'clear_plot', label: `[E] Раскорчевать бурьян и пни (${step}/4) (+45 ₽)` };
+      return { id: 'clear_plot', label: `[E] Раскорчевать бурьян и пни (${step}/4) (+20 ₽)` };
     }
     // 10. Баня на Участке № 13
     if (state.upgrades.banya && (state.zen < 96 || state.heat < 96) && Math.hypot(player.x - 555, player.y - 1522) < 68) {
@@ -2489,14 +2489,14 @@
     }
     // 12. Финал Чёрного Дачника: включение освещения 8-й линии у леса
     if (state.story.blackDachnik >= 3 && state.story.blackDachnik < 4 && Math.hypot(player.x - 2320, player.y - 860) < 135) {
-      return { id: 'story_8line', label: '[E] Включить свет 8-й линии и закрепить табличку Уч. 0 (+400 ₽)' };
+      return { id: 'story_8line', label: '[E] Включить свет 8-й линии и закрепить табличку Уч. 0 (+300 ₽)' };
     }
     // 13. Старый Родник / Плотина (с учётом реального контура плотины и обоих берегов!)
     if (!state.lettersFound.o && (distToRect(player.x, player.y, DAM_RECT) < 95 || Math.hypot(player.x - 2290, player.y - 325) < 165)) {
       return { id: 'letter_o', label: '[E] Обыскать кладку плотины Винокурки (буква «О»)' };
     }
     if (state.lettersFound.o && state.lettersFound.r && state.story.vinokurka >= 3 && state.story.vinokurka < 4 && (distToRect(player.x, player.y, DAM_RECT) < 98 || Math.hypot(player.x - 2290, player.y - 325) < 168)) {
-      return { id: 'story_dam', label: '[E] Забрать тайник плотины и закрепить вывеску СНТ (+500 ₽)' };
+      return { id: 'story_dam', label: '[E] Забрать тайник плотины и закрепить вывеску СНТ (+380 ₽)' };
     }
     if (!state.lettersFound.r && Math.hypot(player.x - 500, player.y - 255) < 125) {
       return { id: 'letter_r', label: '[E] Осмотреть старый Родник (Уч. № 0, буква «Р»)' };
@@ -2512,7 +2512,7 @@
     }
     // 15. Трактор у магазина (вплотную — 1 раз в день!)
     if (tractorDoneDay !== state.day && distToRect(player.x, player.y, { x: 800, y: 1184, w: 94, h: 42 }) < 44) {
-      return { id: 'tractor_check', label: '[E] Подкачать колесо трактора СНТ (+30 ₽)' };
+      return { id: 'tractor_check', label: '[E] Подкачать колесо трактора СНТ (+25 ₽)' };
     }
     // 16. Магазин и Правление
     if (distToRect(player.x, player.y, { x: 716, y: 1104, w: 126, h: 90 }) < 72 || Math.hypot(player.x - 781, player.y - 1170) < 115) {
@@ -2523,7 +2523,7 @@
     }
     // 17. Контейнеры ПУХТО — сдача вторсырья и уборка
     if (puhtoCooldown <= 0 && distToRect(player.x, player.y, { x: 1564, y: 1422, w: 112, h: 66 }) < 76) {
-      return { id: 'puhto_sort', label: '[E] Сдать вторсырьё и хлам у ПУХТО (+35 ₽)' };
+      return { id: 'puhto_sort', label: '[E] Сдать вторсырьё и хлам у ПУХТО (+20 ₽)' };
     }
     // 18. Старый Родник (после нахождения буквы «Р» — напиться воды)
     if (state.lettersFound.r && springCooldown <= 0 && Math.hypot(player.x - 500, player.y - 250) < 92) {
@@ -2542,7 +2542,7 @@
       return {
         id: 'tp_inspect',
         label: tpCooldown <= 0
-          ? '[E] Проверить щиток и фазы на ТП-63 (+25 ₽)'
+          ? '[E] Проверить щиток и фазы на ТП-63 (+20 ₽)'
           : '[E] Щиток ТП-63 (проверить напряжение)'
       };
     }
@@ -2581,29 +2581,29 @@
     } else if (act.id === 'crate') {
       const c = entities.crates.splice(act.idx, 1)[0];
       state.rubles += c.bonus;
-      state.rdc += 4;
+      state.rdc += 2;
       AudioFX.playCoin();
-      floatText(player.x, player.y - 24, `+${c.bonus} ₽ +4 RDC!`, '#f6c445');
+      floatText(player.x, player.y - 24, `+${c.bonus} ₽ +2 RDC!`, '#f6c445');
       scheduleEventRest(60);
       if (pingTarget && pingTarget.followRef === c) { pingTarget = null; focusNextGoal(true); }
     } else if (act.id === 'fire') {
       const f = entities.fires.splice(act.idx, 1)[0];
-      state.rubles += 160;
+      state.rubles += 110;
       state.rep += 10;
       state.stats.firesPutOut = (state.stats.firesPutOut || 0) + 1;
       AudioFX.playWater();
-      floatText(player.x, player.y - 24, '+160 ₽ Пожар потушен!', '#68d391');
+      floatText(player.x, player.y - 24, '+110 ₽ Пожар потушен!', '#68d391');
       addChatMessage({ charId: 'yura', sender: CAST.yura.name, text: 'Отлично сработано! Настоящий контроль, зачёт по пожарной!', specialFrame: 4 });
       scheduleEventRest(75);
       if (pingTarget && pingTarget.followRef === f) { pingTarget = null; focusNextGoal(true); }
     } else if (act.id === 'flood') {
       const fl = entities.floods.splice(act.idx, 1)[0];
-      state.rubles += 180;
+      state.rubles += 120;
       state.rep += 12;
       state.stats.floodsCleared = (state.stats.floodsCleared || 0) + 1;
       if (state.story.vinokurka < 2) state.story.vinokurka = 2;
       AudioFX.playWater();
-      floatText(player.x, player.y - 24, '+180 ₽ Перепуск воды открыт!', '#63b3ed');
+      floatText(player.x, player.y - 24, '+120 ₽ Перепуск воды открыт!', '#63b3ed');
       const cFlDone = getContact('sveta');
       addChatMessage({ ini: cFlDone.ini, bg: cFlDone.bg, sender: cFlDone.name, text: 'Вода пошла через Среднюю линию, труба свободна! Огромное спасибо, сосед! 🌊' });
       scheduleEventRest(75);
@@ -2611,11 +2611,11 @@
     } else if (act.id === 'snowdrift') {
       const sn = entities.snowdrifts.splice(act.idx, 1)[0];
       spawnSeasonalBurst(sn.x, sn.y, 'snow');
-      state.rubles += 175;
+      state.rubles += 115;
       state.rep += 12;
       state.heat = Math.min(100, state.heat + 8);
       AudioFX.playCoin();
-      floatText(sn.x, sn.y - 24, '+175 ₽ Проезд расчищен!', '#90cdf4');
+      floatText(sn.x, sn.y - 24, '+115 ₽ Проезд расчищен!', '#90cdf4');
       const cSnowOk = getContact('valera');
       addChatMessage({ ini: cSnowOk.ini, bg: cSnowOk.bg, sender: cSnowOk.name, text: `❄ Спасибо, сосед! Сугроб (${sn.label}) убран — проезд снова чистый!` });
       scheduleEventRest(70);
@@ -2623,10 +2623,10 @@
     } else if (act.id === 'leaf_pile') {
       const lf = entities.leafPiles.splice(act.idx, 1)[0];
       spawnSeasonalBurst(lf.x, lf.y, 'leaves');
-      state.rubles += 155;
+      state.rubles += 95;
       state.rep += 10;
       AudioFX.playCoin();
-      floatText(lf.x, lf.y - 24, '+155 ₽ Листва убрана!', '#f6ad55');
+      floatText(lf.x, lf.y - 24, '+95 ₽ Листва убрана!', '#f6ad55');
       const cLeafOk = getContact('sveta');
       addChatMessage({ ini: cLeafOk.ini, bg: cLeafOk.bg, sender: cLeafOk.name, text: `🍂 Чистота! Завал листвы (${lf.label}) разобран, водосток не забьёт!` });
       scheduleEventRest(70);
@@ -2634,24 +2634,24 @@
     } else if (act.id === 'dog') {
       const dog = entities.dog;
       entities.dog = null;
-      state.rubles += 140;
+      state.rubles += 90;
       state.zen = Math.min(100, state.zen + 15);
       state.rep += 10;
       state.stats.petsSaved = (state.stats.petsSaved || 0) + 1;
       if (state.story.blackDachnik < 2) state.story.blackDachnik = 2;
       AudioFX.playCoin();
-      floatText(player.x, player.y - 24, '+140 ₽ Пёс спасён! Бирка «Уч. 0»', '#f6c445');
+      floatText(player.x, player.y - 24, '+90 ₽ Пёс спасён! Бирка «Уч. 0»', '#f6c445');
       const cDogDone = getContact('katya');
       addChatMessage({ ini: cDogDone.ini, bg: cDogDone.bg, sender: cDogDone.name, text: 'Собака нашлась, хозяин счастлив! А на ошейнике у него была старая бирка «Участок № 0 · 1992» — проверь Родник за 1-й линией!' });
       scheduleEventRest(70);
       if (pingTarget && pingTarget.followRef === dog) { pingTarget = null; focusNextGoal(true); }
     } else if (act.id === 'cat') {
       const cat = entities.cats.splice(act.idx, 1)[0];
-      state.rubles += 110;
+      state.rubles += 65;
       state.zen = Math.min(100, state.zen + 20);
       state.stats.petsSaved = (state.stats.petsSaved || 0) + 1;
       AudioFX.playMeow();
-      floatText(player.x, player.y - 24, '+110 ₽ +20% Дзен!', '#f6ad55');
+      floatText(player.x, player.y - 24, '+65 ₽ +20% Дзен!', '#f6ad55');
       if (cat.label && cat.label.indexOf('ПУХТО') >= 0) {
         const cCatDone = getContact('toma');
         addChatMessage({ ini: cCatDone.ini, bg: cCatDone.bg, sender: cCatDone.name, text: 'Рыжика у контейнеров подобрали и отогрели! Спасибо вам, добрые соседи! 🧡' });
@@ -2668,11 +2668,11 @@
     } else if (act.id === 'mihalych_talk') {
       mihalychQuietDay = state.day;
       mihalychSeq++;
-      state.rubles += 90;
+      state.rubles += 55;
       state.rep += 6;
       state.zen = Math.min(100, state.zen + 12);
       AudioFX.playCoin();
-      floatText(player.x, player.y - 24, '🤫 +90 ₽ +12% Дзен · Триммер затих!', '#68d391');
+      floatText(player.x, player.y - 24, '🤫 +55 ₽ +12% Дзен · Триммер затих!', '#68d391');
       const cMih = getContact('mihalych');
       addChatMessage({
         ini: cMih.ini,
@@ -2705,10 +2705,10 @@
         state.zen = Math.max(10, state.zen - 10);
         floatText(player.x, player.y - 24, '🚓 ДПС: Включите фары/фонарик!', '#fc8181');
       } else {
-        state.rubles += 50;
+        state.rubles += 35;
         state.rep += 5;
         AudioFX.playCoin();
-        floatText(player.x, player.y - 24, '+50 ₽ Документы в порядке!', '#63b3ed');
+        floatText(player.x, player.y - 24, '+35 ₽ Документы в порядке!', '#63b3ed');
         const cDpsOk = getContact('pasha');
         addChatMessage({ ini: cDpsOk.ini, bg: cDpsOk.bg, sender: cDpsOk.name, text: 'Инспектор похвалил за фары и порядок на А-120 — СНТ «Родничок» держит марку! 🚓' });
       }
@@ -2720,7 +2720,7 @@
       const clumpCoords = [[460, 1410], [550, 1412], [458, 1506], [552, 1506]];
       const cc = clumpCoords[nextStep - 1] || [player.x, player.y];
       spawnClearingBurst(cc[0], cc[1]);
-      state.rubles += 45 * inc;
+      state.rubles += 20 * inc;
       state.rep += 8 * inc;
       AudioFX.playWeld();
       if (nextStep >= 4) {
@@ -2734,7 +2734,7 @@
         });
         focusNextGoal(true);
       } else {
-        floatText(cc[0], cc[1] - 18, `🪓 Раскорчёвка ${nextStep}/4 (+${45 * inc} ₽)`, '#ffe28a');
+        floatText(cc[0], cc[1] - 18, `🪓 Раскорчёвка ${nextStep}/4 (+${20 * inc} ₽)`, '#ffe28a');
       }
       WorldMod.invalidate();
     } else if (act.id === 'banya_rest') {
@@ -2744,14 +2744,14 @@
       floatText(player.x, player.y - 24, '🧖 Пара в баньке! 100% Дзен и Тепло', '#68d391');
     } else if (act.id === 'harvest') {
       harvestReady = false;
-      harvestCooldown = 14;
+      harvestCooldown = 75;
       const bonus =
-        (state.upgrades.beds ? 140 : 60) +
-        (state.upgrades.orchard ? 90 : 0) +
-        (state.upgrades.greenhouse ? 180 : 0) +
-        (state.upgrades.well ? 50 : 0) +
-        (state.tools.trimmer ? 40 : 0) +
-        (state.tools.drainage ? 60 : 0);
+        (state.upgrades.beds ? 65 : 45) +
+        (state.upgrades.orchard ? 55 : 0) +
+        (state.upgrades.greenhouse ? 110 : 0) +
+        (state.upgrades.well ? 35 : 0) +
+        (state.tools.trimmer ? 25 : 0) +
+        (state.tools.drainage ? 35 : 0);
       state.rubles += bonus;
       state.zen = Math.min(100, state.zen + 12);
       AudioFX.playCoin();
@@ -2759,9 +2759,9 @@
     } else if (act.id === 'letter_o') {
       state.lettersFound.o = true;
       if (state.story.vinokurka < 3) state.story.vinokurka = 3;
-      state.rubles += 250;
+      state.rubles += 180;
       AudioFX.playCoin();
-      floatText(player.x, player.y - 24, 'Найдена буква «О» и ключ Сани-Рыбака!', '#f6c445');
+      floatText(player.x, player.y - 24, 'Найдена буква «О» и ключ Сани-Рыбака! +180 ₽', '#f6c445');
       addChatMessage({
         charId: 'dyadya_dima',
         sender: CAST.dyadya_dima.name,
@@ -2777,10 +2777,10 @@
       state.lettersFound.r = true;
       state.lettersFound.springKey = true;
       if (state.story.blackDachnik < 3) state.story.blackDachnik = 3;
-      state.rubles += 350;
+      state.rubles += 240;
       state.rep += 25;
       AudioFX.playCoin();
-      floatText(player.x, player.y - 24, 'Буква «Р» и Реестр Уч. № 0!', '#68d391');
+      floatText(player.x, player.y - 24, 'Буква «Р» и Реестр Уч. № 0! +240 ₽', '#68d391');
       addChatMessage({
         charId: 'vitalich',
         sender: CAST.vitalich.name,
@@ -2794,34 +2794,34 @@
       focusNextGoal(true);
     } else if (act.id === 'story_8line') {
       state.story.blackDachnik = 4;
-      state.rubles += 400;
+      state.rubles += 300;
       state.rep += 40;
       state.zen = 100;
       AudioFX.playCoin();
-      floatText(player.x, player.y - 26, '💡 Глава 4/4: Свет 8-й линии включён! +400 ₽', '#8ce6b0');
+      floatText(player.x, player.y - 26, '💡 Глава 4/4: Свет 8-й линии включён! +300 ₽', '#8ce6b0');
       const c8done = getContact('valera');
       addChatMessage({ ini: c8done.ini, bg: c8done.bg, sender: c8done.name, text: '✅ УРА!! Уличное освещение по 8-й линии от средней дороги к лесу восстановлено! Табличка Уч. № 0 установлена — дух Чёрного дачника обрёл покой!' });
       pingTarget = null;
       focusNextGoal(true);
     } else if (act.id === 'story_dam') {
       state.story.vinokurka = 4;
-      state.rubles += 500;
-      state.rdc += 10;
+      state.rubles += 380;
+      state.rdc += 6;
       state.rep += 40;
       AudioFX.playCoin();
-      floatText(player.x, player.y - 26, '🏆 Глава 4/4: Вывеска спасена! +500 ₽ +10 RDC', '#ffe89e');
+      floatText(player.x, player.y - 26, '🏆 Глава 4/4: Вывеска спасена! +380 ₽ +6 RDC', '#ffe89e');
       addChatMessage({ charId: 'vitalich', sender: CAST.vitalich.name, text: 'СНТ «РОДНИЧОК» сияет без сбоев, а за плотиной 1862 г. найден старый сундук мельника! Слава почётному дачнику с 13-го участка!!', specialFrame: 5 });
       pingTarget = null;
       focusNextGoal(true);
     } else if (act.id === 'pond_fish') {
-      fishCooldown = 18;
+      fishCooldown = 42;
       const catches = [
-        { name: 'Золотистый карасик', val: 55 },
-        { name: 'Полосатый окунёк', val: 70 },
-        { name: 'Крупная щучка Винокурки', val: 95 },
-        { name: 'Зеркальный карп', val: 115 },
-        { name: 'Пожарное ведро с блёснами', val: 40 },
-        { name: 'Тот самый поплавок Василия', val: 85 }
+        { name: 'Золотистый карасик', val: 30 },
+        { name: 'Полосатый окунёк', val: 40 },
+        { name: 'Крупная щучка Винокурки', val: 50 },
+        { name: 'Зеркальный карп', val: 65 },
+        { name: 'Пожарное ведро с блёснами', val: 25 },
+        { name: 'Тот самый поплавок Василия', val: 45 }
       ];
       const loot = catches[Math.floor(Math.random() * catches.length)];
       state.rubles += loot.val;
@@ -2833,11 +2833,11 @@
       floatText(player.x, player.y - 26, `🐟 ${loot.name}! +${loot.val} ₽ +10% Дзен`, '#81e6d9');
       clearPingIfAt(1341, 1252, 125);
     } else if (act.id === 'puhto_sort') {
-      puhtoCooldown = 22;
-      state.rubles += 35;
+      puhtoCooldown = 45;
+      state.rubles += 20;
       state.rep += 3;
       AudioFX.playCoin();
-      floatText(player.x, player.y - 24, '♻ Сортировка у ПУХТО! +35 ₽ +3 Реп', '#68d391');
+      floatText(player.x, player.y - 24, '♻ Сортировка у ПУХТО! +20 ₽ +3 Реп', '#68d391');
       clearPingIfAt(1622, 1514, 110);
     } else if (act.id === 'spring_drink') {
       springCooldown = 20;
@@ -2853,10 +2853,10 @@
       clearPingIfAt(534, 1460, 95);
     } else if (act.id === 'tractor_check') {
       tractorDoneDay = state.day;
-      state.rubles += 30;
+      state.rubles += 25;
       state.rep += 3;
       AudioFX.playCoin();
-      floatText(player.x, player.y - 24, '🚜 Колесо подкачано! +30 ₽', '#f6c445');
+      floatText(player.x, player.y - 24, '🚜 Колесо подкачано! +25 ₽', '#f6c445');
       clearPingIfAt(845, 1220, 95);
     } else if (act.id === 'kpp_wave') {
       kppCooldown = 20;
@@ -2867,11 +2867,11 @@
     } else if (act.id === 'tp_inspect') {
       AudioFX.playSwitch(false);
       if (tpCooldown <= 0) {
-        tpCooldown = 30;
-        state.rubles += 25;
+        tpCooldown = 60;
+        state.rubles += 20;
         state.rep += 3;
         AudioFX.playCoin();
-        floatText(player.x, player.y - 24, '⚡ +25 ₽ ТП-63: 228 В на всех фазах!', '#68d391');
+        floatText(player.x, player.y - 24, '⚡ +20 ₽ ТП-63: 228 В на всех фазах!', '#68d391');
       } else {
         floatText(player.x, player.y - 24, '⚡ ТП-63: 228 В · Автоматы в норме', '#90cdf4');
       }
@@ -2898,8 +2898,8 @@
         flashAnim = 1.0;
         haptic(55);
         state.snappedPhotos++;
-        state.rubles += 260;
-        state.rdc += 6;
+        state.rubles += 160;
+        state.rdc += 3;
         state.rep += 15;
         state.bestiary[m.kind] = true;
         m.snapped = true;
@@ -2910,7 +2910,7 @@
           state.story.vinokurka = 1;
         }
         const mName = m.kind === 'chernyi' ? 'Чёрного дачника' : 'Чудища Винокурки';
-        floatText(m.x, m.y - 28, `📷 ЧЁТКИЙ КАДР! +260 ₽`, '#ffe28a');
+        floatText(m.x, m.y - 28, `📷 ЧЁТКИЙ КАДР! +160 ₽ +3 RDC`, '#ffe28a');
         addChatMessage({
           charId: m.kind === 'chernyi' ? 'chernyi' : 'chudishe',
           sender: m.kind === 'chernyi' ? 'КАДР ИЗ ЧАТА' : 'СРОЧНО В ЧАТ!',
@@ -3948,7 +3948,7 @@
       const missingReq = (u.req || []).find(r => !state.upgrades[r]);
       const locked = !owned && !!missingReq;
       const actualCost = u.id === 'cleared'
-        ? Math.max(40, (4 - (state.upgrades.clearedSteps || 0)) * 40)
+        ? Math.max(80, (4 - (state.upgrades.clearedSteps || 0)) * 80)
         : u.cost;
 
       const card = document.createElement('div');
@@ -4123,7 +4123,7 @@
           state.rubles -= t.cost;
           state.tools[t.id] = true;
           state.rep += 10;
-          if (t.id === 'rdcfarm') state.rdc += 5;
+          if (t.id === 'rdcfarm') state.rdc += 3;
           AudioFX.playCoin();
           updateHud();
           openShop();
@@ -5009,11 +5009,11 @@
             } else {
               AudioFX.playSwitch(false);
               if (tpCooldown <= 0) {
-                tpCooldown = 30;
-                state.rubles += 25;
+                tpCooldown = 60;
+                state.rubles += 20;
                 state.rep += 3;
                 AudioFX.playCoin();
-                floatText(player.x, player.y - 24, '⚡ +25 ₽ ТП-63: 228 В на всех фазах!', '#68d391');
+                floatText(player.x, player.y - 24, '⚡ +20 ₽ ТП-63: 228 В на всех фазах!', '#68d391');
               } else {
                 floatText(player.x, player.y - 24, '⚡ ТП-63: 228 В · Автоматы в норме', '#90cdf4');
               }
@@ -5029,9 +5029,9 @@
             if (!state.lettersFound.o) {
               state.lettersFound.o = true;
               if (state.story.vinokurka < 3) state.story.vinokurka = 3;
-              state.rubles += 250;
+              state.rubles += 180;
               AudioFX.playCoin();
-              floatText(player.x, player.y - 24, 'Найдена буква «О» и ключ Сани-Рыбака!', '#f6c445');
+              floatText(player.x, player.y - 24, 'Найдена буква «О» и ключ Сани-Рыбака! +180 ₽', '#f6c445');
               addChatMessage({
                 charId: 'dyadya_dima',
                 sender: CAST.dyadya_dima.name,
@@ -5049,11 +5049,11 @@
             }
             if (state.lettersFound.r && state.story.vinokurka >= 3 && state.story.vinokurka < 4) {
               state.story.vinokurka = 4;
-              state.rubles += 500;
-              state.rdc += 10;
+              state.rubles += 380;
+              state.rdc += 6;
               state.rep += 40;
               AudioFX.playCoin();
-              floatText(player.x, player.y - 26, '🏆 Глава 4/4: Вывеска спасена! +500 ₽ +10 RDC', '#ffe89e');
+              floatText(player.x, player.y - 26, '🏆 Глава 4/4: Вывеска спасена! +380 ₽ +6 RDC', '#ffe89e');
               addChatMessage({ charId: 'vitalich', sender: CAST.vitalich.name, text: 'СНТ «РОДНИЧОК» сияет без сбоев, а за плотиной 1862 г. найден старый сундук мельника! Слава почётному дачнику с 13-го участка!!', specialFrame: 5 });
               pingTarget = null;
               focusNextGoal(true);
@@ -5069,10 +5069,10 @@
               state.lettersFound.r = true;
               state.lettersFound.springKey = true;
               if (state.story.blackDachnik < 3) state.story.blackDachnik = 3;
-              state.rubles += 350;
+              state.rubles += 240;
               state.rep += 25;
               AudioFX.playCoin();
-              floatText(player.x, player.y - 24, 'Буква «Р» и Реестр Уч. № 0!', '#68d391');
+              floatText(player.x, player.y - 24, 'Буква «Р» и Реестр Уч. № 0! +240 ₽', '#68d391');
               addChatMessage({
                 charId: 'vitalich',
                 sender: CAST.vitalich.name,
