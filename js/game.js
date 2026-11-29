@@ -5,7 +5,7 @@
   const WorldMod = window.RODNICHOK.World;
 
   const SAVE_KEY = 'rodnichok_save_v1';
-  const APP_VERSION = 'V19 · v1.19.0';
+  const APP_VERSION = 'V20 · v1.20.0';
   const TIME_SPEEDS = [0.5, 1, 2, 4];
   const TRACK_AUTO_DAY = 0;
   const TRACK_AUTO_NIGHT = 2;
@@ -523,7 +523,9 @@
   let entities = {
     heli: null,         // пролетающий вертолёт Василия
     crates: [],         // парашютные ящики
-    fires: [],          // искры сухой травы / бочки
+    fires: [],          // искры сухой травы / бочки (лето / ранняя осень)
+    snowdrifts: [],     // зимние снежные сугробы на проездах
+    leafPiles: [],      // осенние завалы листвы и веток
     cats: [],           // сбежавшие коты Бабы Зины и котик у ПУХТО
     dog: null,          // большая чёрная собака без фосфора на центральной линии
     floods: [],         // потоп на Средней дороге (перепуск воды!)
@@ -645,7 +647,9 @@
       case 'cat': return '✓ Котик спасён';
       case 'order': return '✓ Помощь оказана';
       case 'crate': return '✓ Груз забран';
-      case 'fire': return '✓ Пожар потушен';
+      case 'fire': return state.season === 'winter' ? '❄ Потухло под снегом' : '✓ Пожар потушен';
+      case 'snow': return state.season === 'winter' ? '✓ Снег расчищен' : '☀ Растаяло';
+      case 'leaves': return state.season === 'autumn' ? '✓ Проезд расчищен' : '❄ Сезон сменился';
       case 'monster': return (t.followRef && t.followRef.snapped) ? '✓ Снято' : '⏱ Исчезло';
       default: return '✓ Выполнено';
     }
@@ -660,6 +664,8 @@
       case 'blackout': return !!state.blackout && blackoutSeq === t.seq;
       case 'dps': return entities.dpsPost === t.followRef && !(t.followRef && t.followRef.checked);
       case 'flood': return entities.floods.includes(t.followRef);
+      case 'snow': return entities.snowdrifts.includes(t.followRef);
+      case 'leaves': return entities.leafPiles.includes(t.followRef);
       case 'dog': return entities.dog === t.followRef;
       case 'cat': return entities.cats.includes(t.followRef);
       case 'order': return state.activeOrder === t.orderRef;
@@ -905,6 +911,30 @@
         urgent: true
       });
     }
+    for (let i = 0; i < entities.snowdrifts.length; i++) {
+      const sn = entities.snowdrifts[i];
+      goals.push({
+        id: 'snow_' + i,
+        icon: '❄',
+        label: 'Убрать сугроб: ' + sn.label,
+        x: sn.x,
+        y: sn.y,
+        followRef: sn,
+        urgent: true
+      });
+    }
+    for (let i = 0; i < entities.leafPiles.length; i++) {
+      const lf = entities.leafPiles[i];
+      goals.push({
+        id: 'leaves_' + i,
+        icon: '🍂',
+        label: 'Убрать листву: ' + lf.label,
+        x: lf.x,
+        y: lf.y,
+        followRef: lf,
+        urgent: false
+      });
+    }
     if (entities.dog) {
       goals.push({
         id: 'dog',
@@ -1032,6 +1062,8 @@
       entities.crates.includes(ref) ||
       entities.cats.includes(ref) ||
       entities.floods.includes(ref) ||
+      entities.snowdrifts.includes(ref) ||
+      entities.leafPiles.includes(ref) ||
       entities.dog === ref ||
       entities.dpsPost === ref ||
       entities.monster === ref;
@@ -1061,6 +1093,8 @@
   function activeMajorEventsCount() {
     return entities.fires.length +
       entities.floods.length +
+      entities.snowdrifts.length +
+      entities.leafPiles.length +
       (entities.dog ? 1 : 0) +
       (state.activeOrder ? 1 : 0) +
       (entities.dpsPost ? 1 : 0) +
@@ -1534,6 +1568,7 @@
   }
 
   function spawnFire() {
+    if (state.season === 'winter') return;
     if (entities.fires.length >= 2) return;
     const spots = [
       { x: 920, y: 780, label: 'бочка на 3-й линии' },
@@ -1550,9 +1585,56 @@
       charId: 'yura',
       sender: CAST.yura.name,
       text: `Пожарная тревога! Горит ${sp.label}! Бегите тушить — ориентир отмечен стрелкой! «Жгу бочку — контроль!»`,
-      target: { x: fireObj.x, y: fireObj.y, label: 'Пожар: ' + sp.label, tagLabel: '🔥 Найти пожар на карте', icon: '🔥', followRef: fireObj, urgent: true, taskKind: 'fire', doneLabel: '✓ Пожар потушен' },
+      target: { x: fireObj.x, y: fireObj.y, label: 'Пожар: ' + sp.label, tagLabel: '🔥 Найти пожар на карте', icon: '🔥', followRef: fireObj, urgent: true, taskKind: 'fire' },
       type: 'alert',
       specialFrame: 2
+    });
+  }
+
+  function spawnSnowdrift() {
+    if (state.season !== 'winter' || entities.snowdrifts.length >= 2) return;
+    const spots = [
+      { x: 1200, y: 1685, label: 'въезд у КПП А-120' },
+      { x: 781, y: 1320, label: 'Центральная у Магазина' },
+      { x: 1341, y: 1320, label: 'проезд у ТП-63 (4-я/5-я)' },
+      { x: 560, y: 1600, label: 'выезд с Участка № 13' }
+    ];
+    const sp = spots[Math.floor(Math.random() * spots.length)];
+    const snowObj = { x: sp.x, y: sp.y, r: 34, label: sp.label };
+    entities.snowdrifts.push(snowObj);
+    setPing(snowObj.x, snowObj.y, 'Убрать сугроб: ' + sp.label, 58, '❄', snowObj, true);
+    AudioFX.playAlert();
+    const cSnow = getContact('valera');
+    addChatMessage({
+      ini: cSnow.ini,
+      bg: cSnow.bg,
+      sender: cSnow.name,
+      text: `❄ Замело проезд (${sp.label}) — сугроб по колено, машины и скорая не проедут! Нужна лопата!`,
+      target: { x: snowObj.x, y: snowObj.y, label: 'Убрать сугроб: ' + sp.label, tagLabel: '❄ Найти сугроб на карте', icon: '❄', followRef: snowObj, urgent: true, taskKind: 'snow' },
+      type: 'alert'
+    });
+  }
+
+  function spawnLeafPile() {
+    if (state.season !== 'autumn' || entities.leafPiles.length >= 2) return;
+    const spots = [
+      { x: 1061, y: 1320, label: 'дорога у Правления' },
+      { x: 1480, y: 1040, label: 'водосток на Средней дороге' },
+      { x: 1740, y: 1320, label: 'проезд на 6-й линии' },
+      { x: 1200, y: 1600, label: 'дорога к КПП А-120' }
+    ];
+    const sp = spots[Math.floor(Math.random() * spots.length)];
+    const leafObj = { x: sp.x, y: sp.y, r: 32, label: sp.label };
+    entities.leafPiles.push(leafObj);
+    setPing(leafObj.x, leafObj.y, 'Завал листвы: ' + sp.label, 55, '🍂', leafObj, false);
+    const cLeaf = getContact('sveta');
+    addChatMessage({
+      ini: cLeaf.ini,
+      bg: cLeaf.bg,
+      sender: cLeaf.name,
+      text: `🍂 Шквальный ветер навалил мокрую листву и ветки (${sp.label}) — забит водосток! Помогите расчистить проезд!`,
+      target: { x: leafObj.x, y: leafObj.y, label: 'Завал листвы: ' + sp.label, tagLabel: '🍂 К завалу на карте', icon: '🍂', followRef: leafObj, urgent: false, taskKind: 'leaves' },
+      type: 'alert'
     });
   }
 
@@ -1633,12 +1715,33 @@
       },
       { charId: 'kolya', sender: CAST.kolya.name, text: `Курс «РодниКоина» сейчас ${state.rdcRate} ₽ за 1 RDC! Кто ставит риг в сарае?`, specialFrame: 4 }
     ];
+    if (state.season === 'winter') {
+      chatter.push(
+        { ini: cEng.ini, bg: cEng.bg, sender: cEng.name, text: '❄ На А-120 гололёд, а линии заметает снегом — кто с лопатой, расчищайте проезды! После работы грейтесь в баньке!' },
+        { charId: 'dyadya_dima', sender: CAST.dyadya_dima.name, text: 'Зимой следи за шкалой тепла 🔥 сверху! Погреться можно в доме или в баньке на Уч. 13!', landmarkId: 'plot13', specialFrame: 5 }
+      );
+    } else if (state.season === 'spring') {
+      chatter.push(
+        { ini: cBoard.ini, bg: cBoard.bg, sender: cBoard.name, text: '🌱 Весенний паводок пошёл с полей! Проверяйте перепуски воды на Средней дороге, чтобы не затопило участки!' },
+        { ini: cRnd.ini, bg: cRnd.bg, sender: cRnd.name, text: 'Кто привозил торф и рассаду томатов — самое время засадить грядки и теплицу!' }
+      );
+    } else if (state.season === 'summer') {
+      chatter.push(
+        { charId: 'yura', sender: CAST.yura.name, text: '☀ Жара в «Родничке»! Следите за кострами и бочками по линиям — тушить сразу!', specialFrame: 2 },
+        { ini: cMorning.ini, bg: cMorning.bg, sender: cMorning.name, text: 'С утра покосил сныть триммером — аромат на всю 2-ю линию! Вжжжжж!!', landmarkId: 'semyon' }
+      );
+    } else if (state.season === 'autumn') {
+      chatter.push(
+        { ini: cEng.ini, bg: cEng.bg, sender: cEng.name, text: '🍂 Осенью ветки бьют по проводам у ТП-63, да и мокрая листва забивает канавы! Будьте начеку!' },
+        { ini: cRnd.ini, bg: cRnd.bg, sender: cRnd.name, text: 'Собрал два ведра антоновки на участке — можно и сидр поставить на зиму 🍎' }
+      );
+    }
     const picked = chatter[Math.floor(Math.random() * chatter.length)];
     if (picked.onPost) picked.onPost();
     addChatMessage(picked);
   }
 
-  // Привязанные ко времени суток события дачников и редкие ночные легенды (с передышкой между ними!)
+  // Привязанные ко времени суток и СЕЗОНУ события дачников и редкие ночные легенды
   function triggerTimedWorldEvent() {
     const night = isNightMode();
     if (night) {
@@ -1659,20 +1762,74 @@
 
     const hour = state.timeMin / 60;
     const r = Math.random();
+    const s = state.season;
+
+    if (s === 'winter') {
+      // Зима: уборка сугробов, скользкая трасса ДПС, котики и помощь соседям (пожаров нет!)
+      if (hour >= 6 && hour < 17) {
+        if (r < 0.44 && entities.snowdrifts.length < 2) spawnSnowdrift();
+        else if (r < 0.70) spawnDpsRaid();
+        else if (!state.activeOrder) spawnNeighborOrder();
+        else spawnSnowdrift();
+      } else {
+        if (r < 0.42) {
+          if (Math.random() < 0.5) spawnCat();
+          else spawnTrashCat();
+        } else if (r < 0.72 && entities.snowdrifts.length < 2) spawnSnowdrift();
+        else if (!state.activeOrder) spawnNeighborOrder();
+        else triggerRandomChatter();
+      }
+      return;
+    }
+
+    if (s === 'spring') {
+      // Весна: половодье и перепуск талой воды на Средней, заказы рассады/торфа, потеряшки
+      if (hour >= 6 && hour < 17) {
+        if (r < 0.42 && entities.floods.length < 1) spawnFlood();
+        else if (r < 0.70 && !state.activeOrder) spawnNeighborOrder();
+        else if (r < 0.85) spawnDpsRaid();
+        else if (!entities.dog) spawnDog();
+        else spawnFlood();
+      } else {
+        if (r < 0.42) {
+          if (Math.random() < 0.5) spawnCat();
+          else spawnTrashCat();
+        } else if (r < 0.75 && !state.activeOrder) spawnNeighborOrder();
+        else triggerRandomChatter();
+      }
+      return;
+    }
+
+    if (s === 'autumn') {
+      // Осень: уборка мокрой листвы и веток, дождевой перепуск воды, ДПС и опрос правления
+      if (hour >= 6 && hour < 17) {
+        if (r < 0.40 && entities.leafPiles.length < 2) spawnLeafPile();
+        else if (r < 0.65 && entities.floods.length < 1) spawnFlood();
+        else if (r < 0.84 && !state.activeOrder) spawnNeighborOrder();
+        else spawnDpsRaid();
+      } else {
+        if (r < 0.35 && entities.leafPiles.length < 2) spawnLeafPile();
+        else if (r < 0.65) {
+          if (Math.random() < 0.5) spawnCat();
+          else spawnTrashCat();
+        } else if (!state.activeOrder) spawnNeighborOrder();
+        else triggerRandomChatter();
+      }
+      return;
+    }
+
+    // Лето (жара, костры/бочка Юры, вертолёты Василия, потеряшка и заказы)
     if (hour >= 6 && hour < 11.5) {
-      // Утро: трасса А-120 / заказы соседей / пропавшая собака
-      if (r < 0.34) spawnDpsRaid();
-      else if (r < 0.70 && !state.activeOrder) spawnNeighborOrder();
+      if (r < 0.32) spawnDpsRaid();
+      else if (r < 0.66 && !state.activeOrder) spawnNeighborOrder();
       else if (!entities.dog) spawnDog();
       else spawnHelicopter();
     } else if (hour >= 11.5 && hour < 17) {
-      // День: вертолёт Василия / бочка Юры / перепуск воды на Средней
-      if (r < 0.36) spawnHelicopter();
-      else if (r < 0.66) spawnFire();
-      else if (r < 0.90) spawnFlood();
-      else if (!state.activeOrder) spawnNeighborOrder();
+      if (r < 0.34) spawnHelicopter();
+      else if (r < 0.74) spawnFire();
+      else if (r < 0.88 && !state.activeOrder) spawnNeighborOrder();
+      else spawnFlood();
     } else {
-      // Вечер: котики, заказы или опрос ревизионной комиссии
       if (r < 0.42) {
         if (Math.random() < 0.5) spawnCat();
         else spawnTrashCat();
@@ -1741,6 +1898,18 @@
             mult *= 0.48;
             break;
           }
+        }
+      }
+      for (let i = 0; i < entities.snowdrifts.length; i++) {
+        if (Math.hypot(player.x - entities.snowdrifts[i].x, player.y - entities.snowdrifts[i].y) < 58) {
+          mult *= 0.55;
+          break;
+        }
+      }
+      for (let i = 0; i < entities.leafPiles.length; i++) {
+        if (Math.hypot(player.x - entities.leafPiles[i].x, player.y - entities.leafPiles[i].y) < 55) {
+          mult *= 0.64;
+          break;
         }
       }
       if (pal.mudFactor > 0.45 && g === 'road') mult *= veh.mudPenalty;
@@ -2025,6 +2194,25 @@
     }
   }
 
+  function spawnSeasonalBurst(cx, cy, kind) {
+    const cols = kind === 'snow'
+      ? ['#ffffff', '#e6f4ff', '#bfe2ff', '#d6ecff']
+      : ['#e38329', '#f2b830', '#b8501c', '#8c4416'];
+    for (let i = 0; i < 18; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const spd = 40 + Math.random() * 90;
+      entities.particles.push({
+        x: cx,
+        y: cy,
+        vx: Math.cos(a) * spd,
+        vy: Math.sin(a) * spd - 52,
+        r: 2.8 + Math.random() * 3.2,
+        color: cols[i % cols.length],
+        life: 0.5 + Math.random() * 0.38
+      });
+    }
+  }
+
   function distToRect(px, py, r) {
     const dx = Math.max(r.x - px, 0, px - (r.x + r.w));
     const dy = Math.max(r.y - py, 0, py - (r.y + r.h));
@@ -2055,6 +2243,18 @@
     for (let i = 0; i < entities.floods.length; i++) {
       if (Math.hypot(player.x - entities.floods[i].x, player.y - entities.floods[i].y) < 95) {
         return { id: 'flood', idx: i, label: '[E] Прочистить перепуск воды на Средней (+180 ₽)' };
+      }
+    }
+    // 4б. Зимние снежные сугробы
+    for (let i = 0; i < entities.snowdrifts.length; i++) {
+      if (Math.hypot(player.x - entities.snowdrifts[i].x, player.y - entities.snowdrifts[i].y) < 92) {
+        return { id: 'snowdrift', idx: i, label: '[E] Расчистить сугроб лопатой (+175 ₽)' };
+      }
+    }
+    // 4в. Осенние завалы листвы и веток
+    for (let i = 0; i < entities.leafPiles.length; i++) {
+      if (Math.hypot(player.x - entities.leafPiles[i].x, player.y - entities.leafPiles[i].y) < 90) {
+        return { id: 'leaf_pile', idx: i, label: '[E] Убрать завал листвы и веток (+155 ₽)' };
       }
     }
     // 5. Потерявшаяся большая чёрная собака
@@ -2215,6 +2415,29 @@
       addChatMessage({ ini: cFlDone.ini, bg: cFlDone.bg, sender: cFlDone.name, text: 'Вода пошла через Среднюю линию, труба свободна! Огромное спасибо, сосед! 🌊' });
       scheduleEventRest(75);
       if (pingTarget && pingTarget.followRef === fl) { pingTarget = null; focusNextGoal(true); }
+    } else if (act.id === 'snowdrift') {
+      const sn = entities.snowdrifts.splice(act.idx, 1)[0];
+      spawnSeasonalBurst(sn.x, sn.y, 'snow');
+      state.rubles += 175;
+      state.rep += 12;
+      state.heat = Math.min(100, state.heat + 8);
+      AudioFX.playCoin();
+      floatText(sn.x, sn.y - 24, '+175 ₽ Проезд расчищен!', '#90cdf4');
+      const cSnowOk = getContact('valera');
+      addChatMessage({ ini: cSnowOk.ini, bg: cSnowOk.bg, sender: cSnowOk.name, text: `❄ Спасибо, сосед! Сугроб (${sn.label}) убран — проезд снова чистый!` });
+      scheduleEventRest(70);
+      if (pingTarget && pingTarget.followRef === sn) { pingTarget = null; focusNextGoal(true); }
+    } else if (act.id === 'leaf_pile') {
+      const lf = entities.leafPiles.splice(act.idx, 1)[0];
+      spawnSeasonalBurst(lf.x, lf.y, 'leaves');
+      state.rubles += 155;
+      state.rep += 10;
+      AudioFX.playCoin();
+      floatText(lf.x, lf.y - 24, '+155 ₽ Листва убрана!', '#f6ad55');
+      const cLeafOk = getContact('sveta');
+      addChatMessage({ ini: cLeafOk.ini, bg: cLeafOk.bg, sender: cLeafOk.name, text: `🍂 Чистота! Завал листвы (${lf.label}) разобран, водосток не забьёт!` });
+      scheduleEventRest(70);
+      if (pingTarget && pingTarget.followRef === lf) { pingTarget = null; focusNextGoal(true); }
     } else if (act.id === 'dog') {
       const dog = entities.dog;
       entities.dog = null;
@@ -2718,6 +2941,42 @@
       ctx.font = 'bold 11px sans-serif';
       ctx.textAlign = 'center';
       ctx.fillText('🌊 ЗАТОПЛЕНИЕ · [E] Перепуск', fl.x, fl.y - 38);
+    });
+
+    // 5б2. Зимние сугробы и осенние завалы листвы
+    entities.snowdrifts.forEach(sn => {
+      ctx.fillStyle = 'rgba(20, 48, 72, 0.24)';
+      ctx.beginPath(); ctx.ellipse(sn.x, sn.y + 8, 42, 18, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#edf6ff';
+      ctx.strokeStyle = '#9ec6e6';
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.ellipse(sn.x - 10, sn.y, 26, 15, -0.1, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(sn.x + 12, sn.y + 2, 22, 13, 0.12, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath(); ctx.ellipse(sn.x, sn.y - 6, 20, 12, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#e0f4ff';
+      ctx.font = 'bold 11px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('❄ СУГРОБ · [E] Убрать снег', sn.x, sn.y - 24);
+    });
+
+    entities.leafPiles.forEach(lf => {
+      ctx.fillStyle = 'rgba(25, 18, 8, 0.24)';
+      ctx.beginPath(); ctx.ellipse(lf.x, lf.y + 7, 38, 16, 0, 0, Math.PI * 2); ctx.fill();
+      const leafCols = ['#c9621d', '#e58e26', '#9e4716', '#f2b830'];
+      for (let i = 0; i < 4; i++) {
+        ctx.fillStyle = leafCols[i];
+        ctx.beginPath();
+        ctx.ellipse(lf.x + (i - 1.5) * 10, lf.y + (i % 2 ? 3 : -2), 16, 10, i * 0.4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.strokeStyle = '#5c3114';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.moveTo(lf.x - 20, lf.y + 4); ctx.lineTo(lf.x + 18, lf.y - 5); ctx.stroke();
+      ctx.fillStyle = '#ffe8b5';
+      ctx.font = 'bold 11px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('🍂 ЛИСТВА · [E] Убрать', lf.x, lf.y - 22);
     });
 
     // 5в. Гражданские машины трассы А-120 + Патруль ДПС (Форносово / у тюрьмы)
@@ -3741,15 +4000,47 @@
 
   function setSeason(sId) {
     if (!WorldMod.SEASONS[sId]) return;
+    const prev = state.season;
     state.season = sId;
     applyThemeBody();
+
+    // Убираем сезонно-чуждые явления при смене времени года
+    if (sId !== 'winter' && entities.snowdrifts.length) {
+      entities.snowdrifts.length = 0;
+    }
+    if (sId !== 'autumn' && entities.leafPiles.length) {
+      entities.leafPiles.length = 0;
+    }
+    if (sId === 'winter' && entities.fires.length) {
+      entities.fires.length = 0;
+    }
+    if (pingTarget && pingTarget.followRef && !isFollowRefAlive(pingTarget.followRef)) {
+      pingTarget = null;
+      focusNextGoal(true);
+    }
+
     const pal = WorldMod.SEASONS[sId];
+    const seasonTips = {
+      spring: 'Тает снег — следи за половодьем на Средней дороге, открывай перепуски воды и засаживай грядки!',
+      summer: 'Жаркое лето — поливай огород, туши бочки и траву, встречай вертолёт Василия!',
+      autumn: 'Дожди и ветер — убирай завалы листвы с дорог и следи за рубильником ТП-63!',
+      winter: 'Мороз и метель — убирай сугробы на проездах и грейся в доме или баньке!'
+    };
     addChatMessage({
       charId: 'dyadya_dima',
       sender: CAST.dyadya_dima.name,
-      text: `Наступил сезон: ${pal.icon} ${pal.name}! Следи за дорогами и погодой в «Родничке»!`,
+      text: `Наступил сезон: ${pal.icon} ${pal.name}! ${seasonTips[sId] || ''}`,
       specialFrame: 1
     });
+
+    if (prev !== sId && state.started && !state.blackout && activeMajorEventsCount() < 2) {
+      if (sId === 'winter' && entities.snowdrifts.length === 0) spawnSnowdrift();
+      else if (sId === 'autumn' && entities.leafPiles.length === 0) spawnLeafPile();
+      else if (sId === 'spring' && entities.floods.length === 0) spawnFlood();
+      else if (sId === 'summer' && entities.fires.length === 0) spawnFire();
+    }
+
+    syncChatTaskButtons();
     saveGame();
   }
 
@@ -4155,6 +4446,8 @@
       if (entities.dog) clickTargets.unshift({ x: entities.dog.x, y: entities.dog.y, r: 58, id: 'dog', label: 'Потерявшаяся собака', ico: '🐶', pinX: entities.dog.x, pinY: entities.dog.y });
       entities.cats.forEach(c => clickTargets.unshift({ x: c.x, y: c.y, r: 52, id: 'cat', label: c.label || 'Котик', ico: '🐈', pinX: c.x, pinY: c.y }));
       entities.floods.forEach(fl => clickTargets.unshift({ x: fl.x, y: fl.y, r: 72, id: 'flood', label: 'Перепуск воды на Средней', ico: '🌊', pinX: fl.x, pinY: fl.y }));
+      entities.snowdrifts.forEach(sn => clickTargets.unshift({ x: sn.x, y: sn.y, r: 68, id: 'snowdrift', label: 'Сугроб: ' + sn.label, ico: '❄', pinX: sn.x, pinY: sn.y }));
+      entities.leafPiles.forEach(lf => clickTargets.unshift({ x: lf.x, y: lf.y, r: 66, id: 'leaf_pile', label: 'Листва: ' + lf.label, ico: '🍂', pinX: lf.x, pinY: lf.y }));
       entities.fires.forEach(f => clickTargets.unshift({ x: f.x, y: f.y, r: 60, id: 'fire', label: 'Пожар', ico: '🔥', pinX: f.x, pinY: f.y }));
       entities.crates.forEach(c => clickTargets.unshift({ x: c.x, y: c.y, r: 56, id: 'crate', label: 'Сброс Василия', ico: '📦', pinX: c.x, pinY: c.y }));
       if (entities.dpsPost) clickTargets.unshift({ x: entities.dpsPost.x, y: entities.dpsPost.y, r: 68, id: 'dps_check', label: 'Экипаж ДПС', ico: '🚓', pinX: entities.dpsPost.x, pinY: entities.dpsPost.y });
