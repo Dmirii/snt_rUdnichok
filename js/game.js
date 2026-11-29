@@ -5,7 +5,7 @@
   const WorldMod = window.RODNICHOK.World;
 
   const SAVE_KEY = 'rodnichok_save_v1';
-  const APP_VERSION = 'V18 · v1.18.0';
+  const APP_VERSION = 'V19 · v1.19.0';
   const TIME_SPEEDS = [0.5, 1, 2, 4];
   const TRACK_AUTO_DAY = 0;
   const TRACK_AUTO_NIGHT = 2;
@@ -506,6 +506,7 @@
   let activePoll = null;
   let unreadCount = 0;
   let blackoutSeq = 0;
+  let tpInspectSeq = 0;
   const chatTasks = [];
 
   // Текущий говорящий портрет
@@ -1084,6 +1085,18 @@
     AudioFX.playCoin();
   }
 
+  function clearPingIfAt(x, y, rad, matchIcon) {
+    if (!pingTarget) return false;
+    const hitIcon = matchIcon && pingTarget.icon === matchIcon;
+    const hitDist = Math.hypot(pingTarget.x - x, pingTarget.y - y) <= (rad || 85);
+    if (hitIcon || (hitDist && (!pingTarget.urgent || !!matchIcon))) {
+      pingTarget = null;
+      focusNextGoal(true);
+      return true;
+    }
+    return false;
+  }
+
   function focusNextGoal(preferUrgent) {
     const goals = getActiveGoals();
     if (!goals.length) {
@@ -1212,10 +1225,8 @@
     if (!isNightMode()) {
       entities.monster = null;
     }
-    if (pingTarget && pingTarget.icon === '⚡') {
-      pingTarget = null;
-      focusNextGoal(true);
-    }
+    tpInspectSeq++;
+    clearPingIfAt(1341, 1460, 85, '⚡');
     syncChatTaskButtons();
     saveGame();
   }
@@ -1591,9 +1602,17 @@
     const cMorning = getContact('mihalych');
     const cRnd = pickRandomContact();
 
+    const curTpSeq = tpInspectSeq;
     const chatter = [
       { ini: cEng.ini, bg: cEng.bg, sender: cEng.name, text: '✅ Информация по трассе: основной проезд у КПП будет свободен с 6:00!', landmarkId: 'kpp' },
-      { ini: cEng.ini, bg: cEng.bg, sender: cEng.name, text: '✅ Сегодня плановый осмотр ТП-63 с 10:00 до 17:00. Зарядите телефоны и повербанки на всякий случай!', landmarkId: 'tp63' },
+      {
+        ini: cEng.ini, bg: cEng.bg, sender: cEng.name,
+        text: '✅ Сегодня плановый осмотр ТП-63 с 10:00 до 17:00. Подойдите к трансформатору проверить фазы (+25 ₽)!',
+        landmarkId: 'tp63',
+        onPost: () => { tpCooldown = 0; },
+        taskDoneCheck: () => tpInspectSeq > curTpSeq,
+        doneLabel: '✓ ТП-63 проверена'
+      },
       { ini: cBoard.ini, bg: cBoard.bg, sender: cBoard.name, text: 'По вывозу мусора ПУХТО — машина задерживается, контейнер скоро заберут!', landmarkId: 'puhto' },
       { ini: cMower.ini, bg: cMower.bg, sender: cMower.name, text: 'У меня бензокоса «Патриот» уже 5 лет пашет, не нарадуюсь! Въезжать в СНТ буду к 18:40.' },
       { ini: cCat.ini, bg: cCat.bg, sender: cCat.name, text: 'Здравствуйте, подымлю немного мангалом на 194-м, спасибо за понимание! 🌿' },
@@ -1604,10 +1623,19 @@
       { ini: cRnd.ini, bg: cRnd.bg, sender: cRnd.name, text: 'У пожарного пруда сегодня отличный клёв на червя, карасик идёт как по часам! 🐟', landmarkId: 'pond' },
       { ini: cRnd.ini, bg: cRnd.bg, sender: cRnd.name, text: 'Только записал ваш номер в телефон, теперь не потеряемся! Если что — я на линии до вечера.' },
       { ini: cRnd.ini, bg: cRnd.bg, sender: cRnd.name, text: 'Погода шепчет — самое время протопить баньку или пойти погулять с чаем у Винокурки! ☕' },
-      { charId: 'dyadya_dima', sender: CAST.dyadya_dima.name, text: 'Старожилы говорят, буквы «Р» и «О» утащила нечисть за старую плотину на Винокурке...', landmarkId: 'dam', specialFrame: 5 },
+      {
+        charId: 'dyadya_dima', sender: CAST.dyadya_dima.name,
+        text: 'Старожилы говорят, буквы «Р» и «О» утащила нечисть за старую плотину на Винокурке...',
+        landmarkId: 'dam',
+        taskDoneCheck: () => !!state.lettersFound.o,
+        doneLabel: '✓ Буква «О» найдена',
+        specialFrame: 5
+      },
       { charId: 'kolya', sender: CAST.kolya.name, text: `Курс «РодниКоина» сейчас ${state.rdcRate} ₽ за 1 RDC! Кто ставит риг в сарае?`, specialFrame: 4 }
     ];
-    addChatMessage(chatter[Math.floor(Math.random() * chatter.length)]);
+    const picked = chatter[Math.floor(Math.random() * chatter.length)];
+    if (picked.onPost) picked.onPost();
+    addChatMessage(picked);
   }
 
   // Привязанные ко времени суток события дачников и редкие ночные легенды (с передышкой между ними!)
@@ -2367,33 +2395,39 @@
       AudioFX.playWater();
       setTimeout(() => AudioFX.playCoin(), 140);
       floatText(player.x, player.y - 26, `🐟 ${loot.name}! +${loot.val} ₽ +10% Дзен`, '#81e6d9');
+      clearPingIfAt(1341, 1200, 110);
     } else if (act.id === 'puhto_sort') {
       puhtoCooldown = 22;
       state.rubles += 35;
       state.rep += 3;
       AudioFX.playCoin();
       floatText(player.x, player.y - 24, '♻ Сортировка у ПУХТО! +35 ₽ +3 Реп', '#68d391');
+      clearPingIfAt(1622, 1470, 95);
     } else if (act.id === 'spring_drink') {
       springCooldown = 20;
       state.zen = Math.min(100, state.zen + 15);
       AudioFX.playWater();
       floatText(player.x, player.y - 24, '💧 Ледяная вода Родника! +15% Дзен', '#90cdf4');
+      clearPingIfAt(500, 260, 95);
     } else if (act.id === 'well_drink') {
       wellCooldown = 20;
       state.zen = Math.min(100, state.zen + 12);
       AudioFX.playWater();
       floatText(player.x, player.y - 24, '🪣 Водичка из своего колодца! +12% Дзен', '#90cdf4');
+      clearPingIfAt(534, 1460, 95);
     } else if (act.id === 'tractor_check') {
       tractorDoneDay = state.day;
       state.rubles += 30;
       state.rep += 3;
       AudioFX.playCoin();
       floatText(player.x, player.y - 24, '🚜 Колесо подкачано! +30 ₽', '#f6c445');
+      clearPingIfAt(845, 1220, 95);
     } else if (act.id === 'kpp_wave') {
       kppCooldown = 20;
       state.zen = Math.min(100, state.zen + 3);
       AudioFX.playSwitch(false);
       floatText(player.x, player.y - 24, '🚧 Сторож КПП: «Доброго пути, сосед!»', '#cbd6ce');
+      clearPingIfAt(1200, 1760, 95);
     } else if (act.id === 'tp_inspect') {
       AudioFX.playSwitch(false);
       if (tpCooldown <= 0) {
@@ -2405,7 +2439,12 @@
       } else {
         floatText(player.x, player.y - 24, '⚡ ТП-63: 228 В · Автоматы в норме', '#90cdf4');
       }
+      tpInspectSeq++;
+      clearPingIfAt(1341, 1460, 85, '⚡');
     } else if (act.id === 'shop') {
+      if (pingTarget && pingTarget.icon !== '🧺' && pingTarget.icon !== '📬') {
+        clearPingIfAt(781, 1200, 95);
+      }
       openShop();
     }
     updateHud();
@@ -4138,7 +4177,10 @@
               } else {
                 floatText(player.x, player.y - 24, '⚡ ТП-63: 228 В · Автоматы в норме', '#90cdf4');
               }
+              tpInspectSeq++;
+              clearPingIfAt(1341, 1460, 85, '⚡');
             }
+            syncChatTaskButtons();
             updateHud();
             saveGame();
             return;
@@ -4315,10 +4357,9 @@
         entities.monster = null;
         if (hadBlackout) {
           nextBlackoutMin = Math.max(nextBlackoutMin, worldMin + 280);
-          if (pingTarget && pingTarget.icon === '⚡') {
-            pingTarget = null;
-            focusNextGoal(true);
-          }
+          tpInspectSeq++;
+          clearPingIfAt(1341, 1460, 85, '⚡');
+          syncChatTaskButtons();
           floatText(player.x, player.y - 26, '☀ Свет включён: режим «Родничок»!', '#68d391');
         } else {
           floatText(player.x, player.y - 26, '☀ Режим «Родничок» включён', '#ffe28a');
