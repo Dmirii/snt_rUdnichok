@@ -5,7 +5,7 @@
   const WorldMod = window.RODNICHOK.World;
 
   const SAVE_KEY = 'rodnichok_save_v1';
-  const APP_VERSION = 'V23 · v1.23.0';
+  const APP_VERSION = 'V24 · v1.24.0';
   const TIME_SPEEDS = [0.5, 1, 2, 4];
   const TRACK_AUTO_DAY = 0;
   const TRACK_AUTO_NIGHT = 2;
@@ -530,6 +530,8 @@
   let tpInspectSeq = 0;
   let mihalychSeq = 0;
   let mihalychQuietDay = 0;
+  let autoSaveAccum = 0;
+  let skipUnloadSave = false;
   const chatTasks = [];
 
   // Текущий говорящий портрет
@@ -906,9 +908,10 @@
         icon: '⚡',
         label: 'Блэкаут: рубильник ТП-63!',
         x: 1341,
-        y: 1455,
+        y: 1516,
         followRef: null,
-        urgent: true
+        urgent: true,
+        taskKind: 'blackout'
       });
     }
     for (let i = 0; i < entities.crates.length; i++) {
@@ -1390,6 +1393,7 @@
     if (worldMin >= nextMonsterMin && !entities.monster && Math.random() < 0.35) {
       spawnNightLegend();
     }
+    saveGame();
   }
 
   function fixBlackout(byPlayer) {
@@ -1633,6 +1637,7 @@
       text: tmpl.askText,
       target: { x: tmpl.pickX, y: tmpl.pickY, label: `Забрать: ${tmpl.itemName}`, tagLabel: `🧺 Помочь (${tmpl.itemName})`, icon: '🧺', urgent: false, taskKind: 'order', orderRef: state.activeOrder, doneLabel: '✓ Помощь оказана' }
     });
+    saveGame();
   }
 
   function spawnNightLegend() {
@@ -2162,6 +2167,13 @@
         state.rdc += 3;
         floatText(player.x, player.y - 74, '+3 RDC Ферма в сарае', '#90cdf4');
       }
+      saveGame();
+    }
+
+    autoSaveAccum += dt;
+    if (autoSaveAccum >= 6) {
+      autoSaveAccum = 0;
+      saveGame();
     }
 
     // На рассвете (05:20–20:59) автоматически снимаем ручное удержание дня, чтобы следующая ночь пришла по расписанию
@@ -4257,9 +4269,123 @@
   }
 
   // ==================== СОХРАНЕНИЕ ====================
+  function getEntityRefKey(ref) {
+    if (!ref) return null;
+    let idx = entities.fires.indexOf(ref); if (idx >= 0) return `fire:${idx}`;
+    idx = entities.floods.indexOf(ref); if (idx >= 0) return `flood:${idx}`;
+    idx = entities.snowdrifts.indexOf(ref); if (idx >= 0) return `snow:${idx}`;
+    idx = entities.leafPiles.indexOf(ref); if (idx >= 0) return `leaf:${idx}`;
+    idx = entities.crates.indexOf(ref); if (idx >= 0) return `crate:${idx}`;
+    idx = entities.cats.indexOf(ref); if (idx >= 0) return `cat:${idx}`;
+    if (entities.dog === ref) return 'dog';
+    if (entities.dpsPost === ref) return 'dps';
+    return null;
+  }
+
+  function resolveEntityRefKey(key) {
+    if (!key || typeof key !== 'string') return null;
+    if (key === 'dog') return entities.dog || null;
+    if (key === 'dps') return entities.dpsPost || null;
+    const parts = key.split(':');
+    const idx = parseInt(parts[1], 10);
+    if (Number.isNaN(idx) || idx < 0) return null;
+    switch (parts[0]) {
+      case 'fire': return entities.fires[idx] || null;
+      case 'flood': return entities.floods[idx] || null;
+      case 'snow': return entities.snowdrifts[idx] || null;
+      case 'leaf': return entities.leafPiles[idx] || null;
+      case 'crate': return entities.crates[idx] || null;
+      case 'cat': return entities.cats[idx] || null;
+      default: return null;
+    }
+  }
+
+  function serializePing(p) {
+    if (!p) return null;
+    const refKey = p.followRef ? getEntityRefKey(p.followRef) : null;
+    if (p.followRef && !refKey) return null;
+    return {
+      x: p.x,
+      y: p.y,
+      label: p.label,
+      icon: p.icon,
+      ttl: p.ttl,
+      urgent: !!p.urgent,
+      manual: !!p.manual,
+      taskKind: p.taskKind || null,
+      tpSeq: typeof p.tpSeq === 'number' ? p.tpSeq : 0,
+      mihSeq: typeof p.mihSeq === 'number' ? p.mihSeq : 0,
+      refKey
+    };
+  }
+
+  function deserializePing(p) {
+    if (!p || typeof p.x !== 'number' || typeof p.y !== 'number') return null;
+    let followRef = null;
+    if (p.refKey) {
+      followRef = resolveEntityRefKey(p.refKey);
+      if (!followRef) return null;
+    }
+    const obj = {
+      x: followRef ? followRef.x : p.x,
+      y: followRef ? followRef.y : p.y,
+      label: p.label || 'Цель',
+      icon: p.icon || '📍',
+      ttl: typeof p.ttl === 'number' && p.ttl > 0 ? p.ttl : 180,
+      followRef,
+      urgent: !!p.urgent,
+      manual: !!p.manual,
+      taskKind: p.taskKind || null,
+      tpSeq: typeof p.tpSeq === 'number' ? p.tpSeq : tpInspectSeq,
+      mihSeq: typeof p.mihSeq === 'number' ? p.mihSeq : mihalychSeq
+    };
+    return isPingStillRelevant(obj) ? obj : null;
+  }
+
   function saveGame() {
+    if (skipUnloadSave || !state.started) return;
     try {
-      localStorage.setItem(SAVE_KEY, JSON.stringify({ state, player: { x: player.x, y: player.y } }));
+      const tasks = {
+        fires: entities.fires.map(f => ({ x: f.x, y: f.y, r: f.r, label: f.label })),
+        floods: entities.floods.map(fl => ({ x: fl.x, y: fl.y, r: fl.r, label: fl.label })),
+        snowdrifts: entities.snowdrifts.map(sn => ({ x: sn.x, y: sn.y, r: sn.r, label: sn.label })),
+        leafPiles: entities.leafPiles.map(lf => ({ x: lf.x, y: lf.y, r: lf.r, label: lf.label })),
+        crates: entities.crates.map(c => ({ x: c.x, y: c.y, r: c.r, bonus: c.bonus })),
+        cats: entities.cats.map(c => ({ x: c.x, y: c.y, r: c.r, vx: c.vx, vy: c.vy, label: c.label || '' })),
+        dog: entities.dog ? { x: entities.dog.x, y: entities.dog.y, r: entities.dog.r, vx: entities.dog.vx, vy: entities.dog.vy } : null,
+        dpsPost: (entities.dpsPost && !entities.dpsPost.checked)
+          ? { x: entities.dpsPost.x, y: entities.dpsPost.y, r: entities.dpsPost.r, checked: false, label: entities.dpsPost.label, ttl: entities.dpsPost.ttl }
+          : null
+      };
+      const meta = {
+        mihalychQuietDay,
+        tractorDoneDay,
+        harvestReady,
+        harvestCooldown,
+        fishCooldown,
+        puhtoCooldown,
+        springCooldown,
+        wellCooldown,
+        kppCooldown,
+        tpCooldown,
+        tpInspectSeq,
+        mihalychSeq,
+        blackoutSeq,
+        timeSpeedIdx,
+        rateTimer,
+        goalCycleIdx
+      };
+      const pings = {
+        current: serializePing(pingTarget),
+        saved: savedPings.map(serializePing).filter(Boolean)
+      };
+      localStorage.setItem(SAVE_KEY, JSON.stringify({
+        state,
+        player: { x: player.x, y: player.y, angle: player.angle },
+        meta,
+        tasks,
+        pings
+      }));
     } catch {}
   }
 
@@ -4273,11 +4399,15 @@
         const baseTools = Object.assign({}, state.tools);
         const baseStory = Object.assign({}, state.story);
         const baseStats = Object.assign({}, state.stats);
+        const baseLetters = Object.assign({}, state.lettersFound);
+        const baseBestiary = Object.assign({}, state.bestiary);
         Object.assign(state, d.state);
         state.upgrades = Object.assign(baseUpgrades, d.state.upgrades || {});
         state.tools = Object.assign(baseTools, d.state.tools || {});
         state.story = Object.assign(baseStory, d.state.story || {});
         state.stats = Object.assign(baseStats, d.state.stats || {});
+        state.lettersFound = Object.assign(baseLetters, d.state.lettersFound || {});
+        state.bestiary = Object.assign(baseBestiary, d.state.bestiary || {});
         if (!Array.isArray(state.ownedVehicles)) {
           state.ownedVehicles = [true, state.vehicleIdx >= 1, state.vehicleIdx >= 2];
         }
@@ -4294,10 +4424,51 @@
           if (state.upgrades.house) state.upgrades.bytovka = true;
           if (state.upgrades.greenhouse) state.upgrades.beds = true;
         }
+        if (d.meta && typeof d.meta === 'object') {
+          const m = d.meta;
+          if (typeof m.mihalychQuietDay === 'number') mihalychQuietDay = m.mihalychQuietDay;
+          if (typeof m.tractorDoneDay === 'number') tractorDoneDay = m.tractorDoneDay;
+          if (typeof m.harvestReady === 'boolean') harvestReady = m.harvestReady;
+          if (typeof m.harvestCooldown === 'number') harvestCooldown = m.harvestCooldown;
+          if (typeof m.fishCooldown === 'number') fishCooldown = m.fishCooldown;
+          if (typeof m.puhtoCooldown === 'number') puhtoCooldown = m.puhtoCooldown;
+          if (typeof m.springCooldown === 'number') springCooldown = m.springCooldown;
+          if (typeof m.wellCooldown === 'number') wellCooldown = m.wellCooldown;
+          if (typeof m.kppCooldown === 'number') kppCooldown = m.kppCooldown;
+          if (typeof m.tpCooldown === 'number') tpCooldown = m.tpCooldown;
+          if (typeof m.tpInspectSeq === 'number') tpInspectSeq = m.tpInspectSeq;
+          if (typeof m.mihalychSeq === 'number') mihalychSeq = m.mihalychSeq;
+          if (typeof m.blackoutSeq === 'number') blackoutSeq = m.blackoutSeq;
+          if (typeof m.timeSpeedIdx === 'number' && m.timeSpeedIdx >= 0 && m.timeSpeedIdx < TIME_SPEEDS.length) {
+            timeSpeedIdx = m.timeSpeedIdx;
+            timeScale = TIME_SPEEDS[timeSpeedIdx] || 1;
+          }
+          if (typeof m.rateTimer === 'number') rateTimer = m.rateTimer;
+          if (typeof m.goalCycleIdx === 'number') goalCycleIdx = m.goalCycleIdx;
+        }
+        if (d.tasks && typeof d.tasks === 'object') {
+          const t = d.tasks;
+          entities.fires = Array.isArray(t.fires) ? t.fires.map(f => ({ ...f })) : [];
+          entities.floods = Array.isArray(t.floods) ? t.floods.map(fl => ({ ...fl })) : [];
+          entities.snowdrifts = Array.isArray(t.snowdrifts) ? t.snowdrifts.map(sn => ({ ...sn })) : [];
+          entities.leafPiles = Array.isArray(t.leafPiles) ? t.leafPiles.map(lf => ({ ...lf })) : [];
+          entities.crates = Array.isArray(t.crates) ? t.crates.map(c => ({ ...c })) : [];
+          entities.cats = Array.isArray(t.cats) ? t.cats.map(c => ({ ...c })) : [];
+          entities.dog = t.dog ? { ...t.dog } : null;
+          entities.dpsPost = t.dpsPost ? { ...t.dpsPost } : null;
+        }
+        if (d.pings && typeof d.pings === 'object') {
+          savedPings = Array.isArray(d.pings.saved) ? d.pings.saved.map(deserializePing).filter(Boolean) : [];
+          pingTarget = deserializePing(d.pings.current);
+        } else {
+          savedPings = [];
+          pingTarget = null;
+        }
         WorldMod.invalidate();
         if (d.player) {
           player.x = d.player.x;
           player.y = d.player.y;
+          if (typeof d.player.angle === 'number') player.angle = d.player.angle;
           if (WorldMod.isBlocked(player.x, player.y, player.r)) {
             const safe = WorldMod.findSafePoint(player.x, player.y, player.r);
             player.x = safe.x;
@@ -4315,10 +4486,12 @@
   let pendingStart = false;
 
   function finishStartSession(resume, opts) {
+    skipUnloadSave = false;
+    let loadedSave = false;
     if (!resume && opts && opts.resetSave) {
       try { localStorage.removeItem(SAVE_KEY); } catch {}
     }
-    if (resume) loadGame();
+    if (resume) loadedSave = loadGame();
     worldMin = (Math.max(1, state.day) - 1) * 1440 + state.timeMin;
     nextChatMin = worldMin + 28;
     nextEventMin = worldMin + 90;
@@ -4331,7 +4504,12 @@
     AudioFX.setGameActive(true);
     applyThemeBody();
     updateHud();
-    if (!pingTarget) {
+    if (pingTarget) {
+      const distM = Math.max(1, Math.round(Math.hypot(pingTarget.x - player.x, pingTarget.y - player.y) / 12));
+      el.missionText.textContent = `${pingTarget.icon} ${pingTarget.label}`;
+      if (el.missionNav) el.missionNav.textContent = `🧭 ${distM} м`;
+      if (el.missionToast) el.missionToast.classList.toggle('urgent', !!pingTarget.urgent);
+    } else {
       focusNextGoal(true);
     }
 
@@ -4342,23 +4520,93 @@
 
     if (el.chatFeed.children.length === 0) {
       const heroId = state.heroGender === 'female' ? 'player_female' : 'player_male';
-      addChatMessage({
-        charId: 'dyadya_dima',
-        sender: CAST.dyadya_dima.name,
-        text: 'С новосельем на 13-м! Участок 30 лет пустовал и зарос бурьяном — жми [E] на месте (раскорчевать 4 раза), а потом ставь бытовку, свет, забор и дом через [🏡 Магазин / B]!',
-        landmarkId: 'plot13',
-        taskDoneCheck: () => !!state.upgrades.cleared,
-        doneLabel: '✓ Участок расчищен',
-        specialFrame: 5
-      });
-      setTimeout(() => {
+      const hasSavedProgress = loadedSave && (
+        state.day > 1 ||
+        state.upgrades.cleared ||
+        (state.upgrades.clearedSteps || 0) > 0 ||
+        state.story.blackDachnik > 0 ||
+        state.story.vinokurka > 0 ||
+        (state.stats.ordersDone || 0) > 0 ||
+        !!state.activeOrder ||
+        state.blackout
+      );
+      if (hasSavedProgress) {
+        const plotDone = PLOT_UPGRADES.filter(u => !!state.upgrades[u.id]).length;
         addChatMessage({
-          charId: heroId,
-          sender: CAST[heroId].name,
-          text: 'Понял, соседи! Топор в руках — сейчас расчистим 6 соток и отстроим усадьбу с нуля!',
-          type: 'player'
+          charId: 'dyadya_dima',
+          sender: CAST.dyadya_dima.name,
+          text: `С возвращением на Участок № 13! День ${state.day}, построек: ${plotDone}/${PLOT_UPGRADES.length}, баланс ${Math.round(state.rubles)} ₽.`,
+          landmarkId: !state.upgrades.cleared ? 'plot13' : undefined,
+          taskDoneCheck: !state.upgrades.cleared ? (() => !!state.upgrades.cleared) : undefined,
+          doneLabel: '✓ Участок расчищен',
+          specialFrame: 5
         });
-      }, 900);
+        if (state.blackout) {
+          addChatMessage({
+            charId: 'kolya',
+            sender: CAST.kolya.name,
+            text: 'Напоминаю: на ТП-63 выбило фазу — в СНТ всё ещё блэкаут!',
+            target: {
+              x: 1341, y: 1516,
+              label: 'Блэкаут: рубильник ТП-63!',
+              tagLabel: '⚡ К трансформатору ТП-63',
+              icon: '⚡', urgent: true,
+              taskKind: 'blackout', seq: blackoutSeq, doneLabel: '✓ Свет восстановлен'
+            },
+            type: 'alert',
+            specialFrame: 2
+          });
+        }
+        if (state.activeOrder) {
+          const ord = state.activeOrder;
+          addChatMessage({
+            ini: ord.ini,
+            bg: ord.bg,
+            sender: ord.sender,
+            text: `Жду помощи по заказу: «${ord.itemName}» (+${ord.reward} ₽)!`,
+            target: {
+              x: ord.picked ? ord.dropX : ord.pickX,
+              y: ord.picked ? ord.dropY : ord.pickY,
+              label: ord.picked ? `Отнести: ${ord.itemName}` : `Забрать: ${ord.itemName}`,
+              tagLabel: ord.picked ? `📬 Отнести (${ord.itemName})` : `🧺 Помочь (${ord.itemName})`,
+              icon: ord.picked ? '📬' : '🧺',
+              urgent: false,
+              taskKind: 'order',
+              orderRef: ord,
+              doneLabel: '✓ Помощь оказана'
+            }
+          });
+        }
+        if (entities.fires.length > 0) {
+          const f = entities.fires[0];
+          addChatMessage({
+            charId: 'yura',
+            sender: CAST.yura.name,
+            text: `Горит ${f.label}! Поторопитесь потушить!`,
+            target: { x: f.x, y: f.y, label: 'Пожар: ' + f.label, tagLabel: '🔥 Найти пожар на карте', icon: '🔥', followRef: f, urgent: true, taskKind: 'fire' },
+            type: 'alert',
+            specialFrame: 2
+          });
+        }
+      } else {
+        addChatMessage({
+          charId: 'dyadya_dima',
+          sender: CAST.dyadya_dima.name,
+          text: 'С новосельем на 13-м! Участок 30 лет пустовал и зарос бурьяном — жми [E] на месте (раскорчевать 4 раза), а потом ставь бытовку, свет, забор и дом через [🏡 Магазин / B]!',
+          landmarkId: 'plot13',
+          taskDoneCheck: () => !!state.upgrades.cleared,
+          doneLabel: '✓ Участок расчищен',
+          specialFrame: 5
+        });
+        setTimeout(() => {
+          addChatMessage({
+            charId: heroId,
+            sender: CAST[heroId].name,
+            text: 'Понял, соседи! Топор в руках — сейчас расчистим 6 соток и отстроим усадьбу с нуля!',
+            type: 'player'
+          });
+        }, 900);
+      }
     }
     saveGame();
     if (opts && opts.showTutorial) {
@@ -5096,6 +5344,7 @@
     $('btn-open-credits').addEventListener('click', () => el.creditsOverlay.classList.remove('hidden'));
     $('btn-pause-credits').addEventListener('click', () => el.creditsOverlay.classList.remove('hidden'));
     $('btn-reset-save').addEventListener('click', () => {
+      skipUnloadSave = true;
       localStorage.removeItem(SAVE_KEY);
       window.location.reload();
     });
@@ -5118,6 +5367,8 @@
         AudioFX.onResume();
       }
     });
+    window.addEventListener('pagehide', saveGame);
+    window.addEventListener('beforeunload', saveGame);
 
     // Нативный Android-мост
     window.RODNICHOK_NATIVE = {
