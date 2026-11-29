@@ -5,7 +5,7 @@
   const WorldMod = window.RODNICHOK.World;
 
   const SAVE_KEY = 'rodnichok_save_v1';
-  const APP_VERSION = 'V22 · v1.22.0';
+  const APP_VERSION = 'V23 · v1.23.0';
   const TIME_SPEEDS = [0.5, 1, 2, 4];
   const TRACK_AUTO_DAY = 0;
   const TRACK_AUTO_NIGHT = 2;
@@ -4413,9 +4413,30 @@
 
   const TUTORIAL_STEPS = [
     {
+      getTarget: () => $('touch-joy'),
+      showTouchControls: true,
+      isRound: true,
+      title: '🕹 Джойстик — движение',
+      desc: 'Води пальцем по кругу слева внизу, чтобы ходить по СНТ и рулить тачкой, великом или квадриком. На компьютере двигайся клавишами WASD или стрелками!'
+    },
+    {
+      getTarget: () => $('btn-touch-act'),
+      showTouchControls: true,
+      isRound: true,
+      title: '✋ Рука — действие',
+      desc: 'Главная кнопка для дел рядом: расчистить участок, собрать урожай, порыбачить, потушить пожар, починить ТП-63 и сдать заказ (в пути — сигнал). На ПК — [E] или Пробел!'
+    },
+    {
+      getTarget: () => $('btn-touch-flash'),
+      showTouchControls: true,
+      isRound: true,
+      title: '🔦 Фонарик и съёмка',
+      desc: 'Ночью и при блэкауте включает или гасит фонарик, чтобы беречь Дзен. А если рядом монстр «...ДНИЧКА» — жми сюда, чтобы сделать фото-улику за награду! На ПК — [F].'
+    },
+    {
       getTarget: () => el.missionToast,
       title: '🧭 Главная цель и задания',
-      desc: 'Здесь всегда показан главный шаг: расчисть Участок № 13 кнопкой [E / ✋], ищи буквы «Р» и «О», туши пожары и чини свет. Нажми сюда, чтобы включить стрелку к цели!'
+      desc: 'Здесь всегда показан главный шаг: расчисть Участок № 13 кнопкой [E / ✋], ищи буквы «Р» и «О», туши пожары и чини свет. Нажми сюда, чтобы переключить стрелку к цели!'
     },
     {
       getTarget: () => (window.innerWidth <= 920 ? $('mobile-mini-bar') : el.sidebar),
@@ -4432,7 +4453,7 @@
     {
       getTarget: () => $('btn-toggle-mode'),
       title: '🌙 Задания и «...ДНИЧОК»',
-      desc: 'Днём строй, рыбачь в пруду и выполняй просьбы соседей. А ночью или при блэкауте ТП-63 жми [F / 🔦] — свети фонариком и фотографируй легенд!'
+      desc: 'Днём строй, рыбачь в пруду и выполняй просьбы соседей. А переключателем 🌙 / [Q] можно в любой момент включить ночной режим «...ДНИЧОК» (или вернуть день ☀)!'
     }
   ];
 
@@ -4462,6 +4483,7 @@
     const sy = Math.max(4, r.top - pad);
     const sw = Math.min(vw - sx - 4, Math.max(36, r.width + pad * 2));
     const sh = Math.min(vh - sy - 4, Math.max(32, r.height + pad * 2));
+    spot.classList.toggle('round', !!step.isRound);
     spot.style.left = `${sx}px`;
     spot.style.top = `${sy}px`;
     spot.style.width = `${sw}px`;
@@ -4508,6 +4530,9 @@
     if (window.innerWidth <= 920 && el.sidebar.classList.contains('open')) {
       closeMobileChat();
     }
+    const tc = $('touch-controls');
+    if (tc) tc.classList.toggle('tut-preview', !!step.showTouchControls);
+    if (el.stageWrap) el.stageWrap.classList.toggle('tut-touch-mode', !!step.showTouchControls);
     $('tut-step-badge').textContent = `Шаг ${tutStep + 1} из ${TUTORIAL_STEPS.length}`;
     $('tut-title').textContent = step.title;
     $('tut-desc').textContent = typeof step.getDesc === 'function' ? step.getDesc() : step.desc;
@@ -4533,6 +4558,9 @@
     if (!ov) return;
     tutActive = false;
     ov.classList.add('hidden');
+    const tc = $('touch-controls');
+    if (tc) tc.classList.remove('tut-preview');
+    if (el.stageWrap) el.stageWrap.classList.remove('tut-touch-mode');
     if (state.started && el.pauseOverlay.classList.contains('hidden')) {
       state.paused = false;
     }
