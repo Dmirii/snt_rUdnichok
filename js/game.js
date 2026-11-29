@@ -5,7 +5,7 @@
   const WorldMod = window.RODNICHOK.World;
 
   const SAVE_KEY = 'rodnichok_save_v1';
-  const APP_VERSION = 'V16 · v1.16.0';
+  const APP_VERSION = 'V17 · v1.17.0';
   const TIME_SPEEDS = [0.5, 1, 2, 4];
   const TRACK_AUTO_DAY = 0;
   const TRACK_AUTO_NIGHT = 2;
@@ -505,6 +505,8 @@
   let goalCycleIdx = 0;
   let activePoll = null;
   let unreadCount = 0;
+  let blackoutSeq = 0;
+  const chatTasks = [];
 
   // Текущий говорящий портрет
   let speaker = {
@@ -630,6 +632,65 @@
     el.mobSpText.textContent = quote;
   }
 
+  function resolveTaskDoneLabel(entry) {
+    if (entry.doneLabel) return entry.doneLabel;
+    const t = entry.target;
+    if (!t) return '✓ Выполнено';
+    switch (t.taskKind) {
+      case 'blackout': return '✓ Свет восстановлен';
+      case 'dps': return (t.followRef && t.followRef.checked) ? '✓ ДПС пройдено' : '⏱ Пост уехал';
+      case 'flood': return '✓ Вода спущена';
+      case 'dog': return '✓ Собака спасена';
+      case 'cat': return '✓ Котик спасён';
+      case 'order': return '✓ Помощь оказана';
+      case 'crate': return '✓ Груз забран';
+      case 'fire': return '✓ Пожар потушен';
+      case 'monster': return (t.followRef && t.followRef.snapped) ? '✓ Снято' : '⏱ Исчезло';
+      default: return '✓ Выполнено';
+    }
+  }
+
+  function isChatTaskActive(entry) {
+    if (!entry) return true;
+    if (entry.doneCheck) return !entry.doneCheck();
+    const t = entry.target;
+    if (!t) return true;
+    switch (t.taskKind) {
+      case 'blackout': return !!state.blackout && blackoutSeq === t.seq;
+      case 'dps': return entities.dpsPost === t.followRef && !(t.followRef && t.followRef.checked);
+      case 'flood': return entities.floods.includes(t.followRef);
+      case 'dog': return entities.dog === t.followRef;
+      case 'cat': return entities.cats.includes(t.followRef);
+      case 'order': return state.activeOrder === t.orderRef;
+      case 'crate': return entities.crates.includes(t.followRef);
+      case 'fire': return entities.fires.includes(t.followRef);
+      case 'monster': return entities.monster === t.followRef;
+      default:
+        return t.followRef ? isFollowRefAlive(t.followRef) : true;
+    }
+  }
+
+  function syncChatTaskButtons() {
+    for (let i = chatTasks.length - 1; i >= 0; i--) {
+      const entry = chatTasks[i];
+      if (!entry || !entry.msg || entry.msg.parentElement !== el.chatFeed) {
+        chatTasks.splice(i, 1);
+        continue;
+      }
+      if (!entry.done && entry.target && entry.target.taskKind === 'order' && state.activeOrder === entry.target.orderRef && state.activeOrder.picked) {
+        const nextLbl = `📬 Отнести (${state.activeOrder.itemName})`;
+        if (entry.btn.textContent !== nextLbl) entry.btn.textContent = nextLbl;
+      }
+      if (!entry.done && !isChatTaskActive(entry)) {
+        entry.done = true;
+        entry.btn.disabled = true;
+        entry.btn.classList.add('done');
+        entry.btn.textContent = resolveTaskDoneLabel(entry);
+        entry.msg.classList.add('task-done');
+      }
+    }
+  }
+
   function addChatMessage(opts) {
     const msg = document.createElement('div');
     msg.className = 'chat-msg' + (opts.type ? ' ' + opts.type : '');
@@ -682,15 +743,36 @@
       const tgtBtn = document.createElement('button');
       tgtBtn.className = 'c-tag';
       tgtBtn.textContent = opts.target.tagLabel || `${opts.target.icon || '📍'} Показать на карте`;
+      const taskEntry = {
+        msg,
+        btn: tgtBtn,
+        target: opts.target,
+        doneLabel: opts.target.doneLabel || opts.doneLabel || null,
+        done: false
+      };
+      chatTasks.push(taskEntry);
       tgtBtn.addEventListener('click', () => {
+        syncChatTaskButtons();
+        if (taskEntry.done || tgtBtn.disabled || !isChatTaskActive(taskEntry)) return;
+        const t = opts.target;
+        let px = t.x;
+        let py = t.y;
+        let plabel = t.label;
+        let picon = t.icon || '📍';
+        if (t.taskKind === 'order' && state.activeOrder === t.orderRef && state.activeOrder.picked) {
+          px = state.activeOrder.dropX;
+          py = state.activeOrder.dropY;
+          plabel = `Отнести: ${state.activeOrder.itemName}`;
+          picon = '📬';
+        }
         setPing(
-          opts.target.x,
-          opts.target.y,
-          opts.target.label,
+          px,
+          py,
+          plabel,
           95,
-          opts.target.icon || '📍',
-          opts.target.followRef || null,
-          !!opts.target.urgent
+          picon,
+          t.followRef || null,
+          !!t.urgent
         );
         closeMobileChat();
       });
@@ -703,7 +785,22 @@
         const tagBtn = document.createElement('button');
         tagBtn.className = 'c-tag';
         tagBtn.textContent = lm.tag;
+        let lmEntry = null;
+        if (opts.taskDoneCheck) {
+          lmEntry = {
+            msg,
+            btn: tagBtn,
+            doneCheck: opts.taskDoneCheck,
+            doneLabel: opts.doneLabel || '✓ Выполнено',
+            done: false
+          };
+          chatTasks.push(lmEntry);
+        }
         tagBtn.addEventListener('click', () => {
+          if (lmEntry) {
+            syncChatTaskButtons();
+            if (lmEntry.done || tagBtn.disabled) return;
+          }
           setPing(lm.x, lm.y, lm.name, 65, '📍', null, false);
           closeMobileChat();
         });
@@ -733,6 +830,7 @@
     while (el.chatFeed.children.length > 36) {
       el.chatFeed.removeChild(el.chatFeed.firstChild);
     }
+    syncChatTaskButtons();
     el.chatFeed.scrollTop = el.chatFeed.scrollHeight;
 
     if (opts.charId) {
@@ -1047,6 +1145,8 @@
     if (state.blackout) return;
     state.manualDay = false;
     state.blackout = true;
+    blackoutSeq++;
+    const curBlackoutSeq = blackoutSeq;
     AudioFX.playSwitch(true);
     haptic(70);
     applyThemeBody();
@@ -1058,7 +1158,13 @@
       charId: 'kolya',
       sender: CAST.kolya.name,
       text: reason || 'Упс... На ТП-1372/ТП-63 опять выбило фазу! Пойду проверю, у меня просто... чайник грелся...',
-      target: { x: 1341, y: 1455, label: 'Блэкаут: рубильник ТП-63!', tagLabel: '⚡ К трансформатору ТП-63', icon: '⚡', urgent: true },
+      target: {
+        x: 1341, y: 1455,
+        label: 'Блэкаут: рубильник ТП-63!',
+        tagLabel: '⚡ К трансформатору ТП-63',
+        icon: '⚡', urgent: true,
+        taskKind: 'blackout', seq: curBlackoutSeq, doneLabel: '✓ Свет восстановлен'
+      },
       type: 'alert',
       specialFrame: 2
     });
@@ -1110,6 +1216,7 @@
       pingTarget = null;
       focusNextGoal(true);
     }
+    syncChatTaskButtons();
     saveGame();
   }
 
@@ -1189,6 +1296,7 @@
       if (entities.dpsPost.ttl <= 0) {
         entities.dpsPost = null;
         scheduleEventRest(70);
+        syncChatTaskButtons();
       }
     }
   }
@@ -1215,7 +1323,7 @@
       bg: sp.bg1,
       sender: sp.who1,
       text: sp.msg1,
-      target: { x: sp.x, y: sp.y, label: sp.label, tagLabel: '🚓 Пост ДПС на трассе', icon: '🚓', followRef: entities.dpsPost, urgent: false },
+      target: { x: sp.x, y: sp.y, label: sp.label, tagLabel: '🚓 Пост ДПС на трассе', icon: '🚓', followRef: entities.dpsPost, urgent: false, taskKind: 'dps' },
       type: 'alert'
     });
     if (!entities.traffic.some(t => t.isDps)) {
@@ -1246,7 +1354,7 @@
       bg: cFl.bg,
       sender: cFl.name,
       text: 'По затоплению: Средняя дорога срабатывает как дамба — нет водоотведения через неё! Срочно нужен перепуск воды на 5-й/средней!',
-      target: { x: fObj.x, y: fObj.y, label: 'Перепуск воды (Средняя дорога)', tagLabel: '🌊 К затору на Средней', icon: '🌊', followRef: fObj, urgent: true },
+      target: { x: fObj.x, y: fObj.y, label: 'Перепуск воды (Средняя дорога)', tagLabel: '🌊 К затору на Средней', icon: '🌊', followRef: fObj, urgent: true, taskKind: 'flood', doneLabel: '✓ Вода спущена' },
       type: 'alert'
     });
   }
@@ -1264,7 +1372,7 @@
       bg: cDog.bg,
       sender: cDog.name,
       text: 'Добрый день! По центральной линии бегает большая чёрная собака с коротким хвостиком, похожа на дога. Наверное чья-то потеряшка!',
-      target: { x: p.x, y: p.y, label: 'Большая чёрная собака', tagLabel: '🐕 Найти потеряшку', icon: '🐕', followRef: entities.dog, urgent: false }
+      target: { x: p.x, y: p.y, label: 'Большая чёрная собака', tagLabel: '🐕 Найти потеряшку', icon: '🐕', followRef: entities.dog, urgent: false, taskKind: 'dog', doneLabel: '✓ Собака спасена' }
     });
     setTimeout(() => {
       addChatMessage({
@@ -1291,7 +1399,7 @@
       bg: cCat.bg,
       sender: cCat.name,
       text: 'Здравствуйте! Видела рыжего котика у контейнеров ПУХТО, никто не терял? Сидит у баков, мурлычет!',
-      target: { x: catObj.x, y: catObj.y, label: 'Рыжий котик у ПУХТО', tagLabel: '🐈 К контейнерам ПУХТО', icon: '🐈', followRef: catObj, urgent: false }
+      target: { x: catObj.x, y: catObj.y, label: 'Рыжий котик у ПУХТО', tagLabel: '🐈 К контейнерам ПУХТО', icon: '🐈', followRef: catObj, urgent: false, taskKind: 'cat', doneLabel: '✓ Котик спасён' }
     });
   }
 
@@ -1322,7 +1430,7 @@
       bg: tmpl.bg,
       sender: tmpl.sender,
       text: tmpl.askText,
-      target: { x: tmpl.pickX, y: tmpl.pickY, label: `Забрать: ${tmpl.itemName}`, tagLabel: `🧺 Помочь (${tmpl.itemName})`, icon: '🧺', urgent: false }
+      target: { x: tmpl.pickX, y: tmpl.pickY, label: `Забрать: ${tmpl.itemName}`, tagLabel: `🧺 Помочь (${tmpl.itemName})`, icon: '🧺', urgent: false, taskKind: 'order', orderRef: state.activeOrder, doneLabel: '✓ Помощь оказана' }
     });
   }
 
@@ -1354,7 +1462,7 @@
         bg: cFish.bg,
         sender: cFish.name,
         text: 'ОНО опять вылезло у мостика через Винокурку!! Успейте щёлкнуть на камеру [F]!',
-        target: { x: entities.monster.x, y: entities.monster.y, label: 'Чудище Винокурки [F]', tagLabel: '👁 Найти Чудище', icon: '👁', followRef: entities.monster, urgent: true },
+        target: { x: entities.monster.x, y: entities.monster.y, label: 'Чудище Винокурки [F]', tagLabel: '👁 Найти Чудище', icon: '👁', followRef: entities.monster, urgent: true, taskKind: 'monster' },
         evidenceId: 'img_0219',
         type: 'legend'
       });
@@ -1380,7 +1488,7 @@
         bg: '#1a202c',
         sender: 'Уч. № 0 (в сети: 1992 г.)',
         text: 'Магазин ещё открыт?.. Кто сдвинул колышек на 8-й линии?..',
-        target: { x: entities.monster.x, y: entities.monster.y, label: 'Чёрный дачник [F]', tagLabel: '👁 Найти на 8-й линии', icon: '👁', followRef: entities.monster, urgent: true },
+        target: { x: entities.monster.x, y: entities.monster.y, label: 'Чёрный дачник [F]', tagLabel: '👁 Найти на 8-й линии', icon: '👁', followRef: entities.monster, urgent: true, taskKind: 'monster' },
         evidenceId: 'img_0214',
         type: 'legend'
       });
@@ -1431,7 +1539,7 @@
       charId: 'yura',
       sender: CAST.yura.name,
       text: `Пожарная тревога! Горит ${sp.label}! Бегите тушить — ориентир отмечен стрелкой! «Жгу бочку — контроль!»`,
-      target: { x: fireObj.x, y: fireObj.y, label: 'Пожар: ' + sp.label, tagLabel: '🔥 Найти пожар на карте', icon: '🔥', followRef: fireObj, urgent: true },
+      target: { x: fireObj.x, y: fireObj.y, label: 'Пожар: ' + sp.label, tagLabel: '🔥 Найти пожар на карте', icon: '🔥', followRef: fireObj, urgent: true, taskKind: 'fire', doneLabel: '✓ Пожар потушен' },
       type: 'alert',
       specialFrame: 2
     });
@@ -1450,7 +1558,7 @@
       charId: 'baba_zina',
       sender: CAST.baba_zina.name,
       text: 'Ой, батюшки!! Мой Рыжик с 74-го участка сбежал к 73-му! Верните котика, дам малинового варенья!',
-      target: { x: catObj.x, y: catObj.y, label: 'Кот Бабы Зины', tagLabel: '🐈 Найти котика', icon: '🐈', followRef: catObj, urgent: false },
+      target: { x: catObj.x, y: catObj.y, label: 'Кот Бабы Зины', tagLabel: '🐈 Найти котика', icon: '🐈', followRef: catObj, urgent: false, taskKind: 'cat', doneLabel: '✓ Котик спасён' },
       specialFrame: 4
     });
   }
@@ -1771,7 +1879,7 @@
           charId: 'vasiliy',
           sender: CAST.vasiliy.name,
           text: 'Груз сброшен на парашюте! Кто первый заберёт — тому тушёнка и RDC!',
-          target: { x: crateObj.x, y: crateObj.y, label: 'Сброс Василия', tagLabel: '📦 К посылке на карте', icon: '📦', followRef: crateObj, urgent: true },
+          target: { x: crateObj.x, y: crateObj.y, label: 'Сброс Василия', tagLabel: '📦 К посылке на карте', icon: '📦', followRef: crateObj, urgent: true, taskKind: 'crate', doneLabel: '✓ Груз забран' },
           specialFrame: 5
         });
       }
@@ -1810,6 +1918,7 @@
         entities.monster = null;
         scheduleMonsterRest(240 + Math.random() * 120);
         scheduleEventRest(75);
+        syncChatTaskButtons();
       }
     }
 
@@ -2190,7 +2299,15 @@
       state.rubles += 250;
       AudioFX.playCoin();
       floatText(player.x, player.y - 24, 'Найдена буква «О» и ключ Сани-Рыбака!', '#f6c445');
-      addChatMessage({ charId: 'dyadya_dima', sender: CAST.dyadya_dima.name, text: 'У плотины нашёл отвалившуюся букву «О» и ключ на 17 Сани-Рыбака!! Загляни к старому Роднику за 1-й линией!', landmarkId: 'spring0', specialFrame: 5 });
+      addChatMessage({
+        charId: 'dyadya_dima',
+        sender: CAST.dyadya_dima.name,
+        text: 'У плотины нашёл отвалившуюся букву «О» и ключ на 17 Сани-Рыбака!! Загляни к старому Роднику за 1-й линией!',
+        landmarkId: 'spring0',
+        taskDoneCheck: () => !!state.lettersFound.r,
+        doneLabel: '✓ Родник пройден',
+        specialFrame: 5
+      });
     } else if (act.id === 'letter_r') {
       state.lettersFound.r = true;
       state.lettersFound.springKey = true;
@@ -2199,7 +2316,15 @@
       state.rep += 25;
       AudioFX.playCoin();
       floatText(player.x, player.y - 24, 'Буква «Р» и Реестр Уч. № 0!', '#68d391');
-      addChatMessage({ charId: 'vitalich', sender: CAST.vitalich.name, text: 'НЕВЕРОЯТНО!! На Роднике найден старый реестр Участка № 0 и буква «Р»! Осталось включить свет на 8-й линии у леса!', landmarkId: 'lane8', specialFrame: 5 });
+      addChatMessage({
+        charId: 'vitalich',
+        sender: CAST.vitalich.name,
+        text: 'НЕВЕРОЯТНО!! На Роднике найден старый реестр Участка № 0 и буква «Р»! Осталось включить свет на 8-й линии у леса!',
+        landmarkId: 'lane8',
+        taskDoneCheck: () => state.story.blackDachnik >= 4,
+        doneLabel: '✓ Свет 8-й линии включён',
+        specialFrame: 5
+      });
       focusNextGoal(true);
     } else if (act.id === 'story_8line') {
       state.story.blackDachnik = 4;
@@ -2299,6 +2424,7 @@
         state.rdc += 6;
         state.rep += 15;
         state.bestiary[m.kind] = true;
+        m.snapped = true;
         if (m.kind === 'chernyi' && state.story.blackDachnik < 1) {
           state.story.blackDachnik = 1;
         }
@@ -3214,6 +3340,7 @@
 
   // ==================== ОБНОВЛЕНИЕ HUD И МОДАЛОК ====================
   function updateHud() {
+    syncChatTaskButtons();
     el.hudRubles.textContent = `${state.rubles} ₽`;
     el.hudRdc.textContent = `${state.rdc} RDC`;
 
@@ -3669,6 +3796,8 @@
         sender: CAST.dyadya_dima.name,
         text: 'С новосельем на 13-м! Участок 30 лет пустовал и зарос бурьяном — жми [E] на месте (раскорчевать 4 раза), а потом ставь бытовку, свет, забор и дом через [🏡 Магазин / B]!',
         landmarkId: 'plot13',
+        taskDoneCheck: () => !!state.upgrades.cleared,
+        doneLabel: '✓ Участок расчищен',
         specialFrame: 5
       });
       setTimeout(() => {
@@ -4022,6 +4151,7 @@
 
     // Мобильный чат и мини-плашка
     const openMobileChat = () => {
+      syncChatTaskButtons();
       el.sidebar.classList.add('open');
       el.sidebarBackdrop.classList.remove('hidden');
       unreadCount = 0;

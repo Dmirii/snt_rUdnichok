@@ -635,6 +635,11 @@ body[data-mode="night"] #chat-feed {
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
 }
 .chat-msg.alert { border-left: 4px solid var(--danger); }
+.chat-msg.alert.task-done,
+.chat-msg.legend.task-done {
+  border-left-color: #6c8472;
+  opacity: 0.88;
+}
 .chat-msg.legend { border-left: 4px solid #f6ad55; background: rgba(246, 173, 85, 0.14); }
 .chat-msg.player { border-left: 4px solid var(--accent); }
 
@@ -682,6 +687,17 @@ body[data-mode="night"] .c-tag {
   border-color: var(--gold);
   background: rgba(246, 173, 85, 0.14);
   color: var(--gold);
+}
+.c-tag.done,
+.c-tag:disabled,
+body[data-mode="night"] .c-tag.done,
+body[data-mode="night"] .c-tag:disabled {
+  border-color: rgba(130, 152, 138, 0.45);
+  background: rgba(130, 152, 138, 0.12);
+  color: var(--muted);
+  cursor: default;
+  opacity: 0.78;
+  pointer-events: none;
 }
 
 /* Полароид-превью фото в чате, как у Коли в ночном макете */
