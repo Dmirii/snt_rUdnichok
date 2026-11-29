@@ -5,7 +5,7 @@
   const WorldMod = window.RODNICHOK.World;
 
   const SAVE_KEY = 'rodnichok_save_v1';
-  const APP_VERSION = 'V20 · v1.20.0';
+  const APP_VERSION = 'V21 · v1.21.0';
   const TIME_SPEEDS = [0.5, 1, 2, 4];
   const TRACK_AUTO_DAY = 0;
   const TRACK_AUTO_NIGHT = 2;
@@ -311,9 +311,10 @@
     }
   ];
 
-  // ==================== РЕСУРСЫ ИЗОБРАЖЕНИЙ (ПРИОРИТЕТ СТАРТОВОГО ЭКРАНА) ====================
+  // ==================== РЕСУРСЫ ИЗОБРАЖЕНИЙ (ПРИОРИТЕТ: СТАРТ → КАРТА → СОСЕДИ) ====================
   const imgs = {};
   let restPreloaded = false;
+  let castPreloaded = false;
   function loadImg(key, src, onLoad) {
     if (imgs[key]) return imgs[key];
     const im = new Image();
@@ -322,13 +323,21 @@
     imgs[key] = im;
     return im;
   }
+  function preloadCastAssets() {
+    if (castPreloaded) return;
+    castPreloaded = true;
+    if (CAST.dyadya_dima) loadImg('dyadya_dima', CAST.dyadya_dima.sheet);
+    Object.keys(CAST).forEach(k => loadImg(k, CAST[k].sheet));
+  }
   function preloadRestAssets() {
     if (restPreloaded) return;
     restPreloaded = true;
-    Object.keys(CAST).forEach(k => loadImg(k, CAST[k].sheet));
-    if (WorldMod && typeof WorldMod.startPreload === 'function') {
+    if (WorldMod && typeof WorldMod.whenReady === 'function') {
+      WorldMod.whenReady(preloadCastAssets);
+    } else if (WorldMod && typeof WorldMod.startPreload === 'function') {
       WorldMod.startPreload();
     }
+    setTimeout(preloadCastAssets, 1100);
   }
   loadImg('logo', 'assets/logo-sheet.webp?v=15', () => {
     renderStartPrevs(true);
@@ -336,7 +345,7 @@
   });
   loadImg('player_male', CAST.player_male.sheet, () => renderStartPrevs(true));
   loadImg('player_female', CAST.player_female.sheet, () => renderStartPrevs(true));
-  setTimeout(preloadRestAssets, 450);
+  setTimeout(preloadRestAssets, 250);
 
   // ==================== DOM ====================
   const $ = id => document.getElementById(id);
@@ -4082,7 +4091,7 @@
           if (state.upgrades.house) state.upgrades.bytovka = true;
           if (state.upgrades.greenhouse) state.upgrades.beds = true;
         }
-        WorldMod.buildCache(state.season, isNightMode(), state.upgrades);
+        WorldMod.invalidate();
         if (d.player) {
           player.x = d.player.x;
           player.y = d.player.y;
@@ -4100,8 +4109,12 @@
     return false;
   }
 
-  function startSession(resume, opts) {
-    preloadRestAssets();
+  let pendingStart = false;
+
+  function finishStartSession(resume, opts) {
+    if (!resume && opts && opts.resetSave) {
+      try { localStorage.removeItem(SAVE_KEY); } catch {}
+    }
     if (resume) loadGame();
     worldMin = (Math.max(1, state.day) - 1) * 1440 + state.timeMin;
     nextChatMin = worldMin + 28;
@@ -4112,14 +4125,17 @@
     state.paused = false;
     initTraffic();
     updateTimeSpeedUI();
-    el.startOverlay.classList.add('hidden');
-    AudioFX.unlock();
     AudioFX.setGameActive(true);
     applyThemeBody();
     updateHud();
     if (!pingTarget) {
       focusNextGoal(true);
     }
+
+    if (viewW > 0 && viewH > 0) {
+      renderWorld();
+    }
+    el.startOverlay.classList.add('hidden');
 
     if (el.chatFeed.children.length === 0) {
       const heroId = state.heroGender === 'female' ? 'player_female' : 'player_male';
@@ -4145,6 +4161,47 @@
     if (opts && opts.showTutorial) {
       startTutorial();
     }
+  }
+
+  function startSession(resume, opts) {
+    if (pendingStart) return;
+    AudioFX.unlock();
+    preloadRestAssets();
+
+    const canWaitWorld = WorldMod && typeof WorldMod.isReady === 'function' && typeof WorldMod.whenReady === 'function';
+    if (!canWaitWorld || WorldMod.isReady()) {
+      finishStartSession(resume, opts);
+      return;
+    }
+
+    pendingStart = true;
+    const btnNew = $('btn-start-new');
+    const btnCont = el.btnContinue;
+    const activeBtn = resume ? btnCont : btnNew;
+    const prevText = activeBtn ? activeBtn.textContent : '';
+    if (activeBtn) {
+      activeBtn.classList.add('is-loading');
+      activeBtn.textContent = '⏳ Загружаем дома и дороги…';
+    }
+    if (btnNew) btnNew.disabled = true;
+    if (btnCont) btnCont.disabled = true;
+
+    let launched = false;
+    const launch = () => {
+      if (launched) return;
+      launched = true;
+      pendingStart = false;
+      if (activeBtn) {
+        activeBtn.classList.remove('is-loading');
+        activeBtn.textContent = prevText;
+      }
+      if (btnNew) btnNew.disabled = false;
+      if (btnCont) btnCont.disabled = false;
+      finishStartSession(resume, opts);
+    };
+
+    WorldMod.whenReady(launch);
+    setTimeout(launch, 4500);
   }
 
   // ==================== ПОШАГОВЫЙ ТУТОРИАЛ ПРИ НОВОЙ ИГРЕ ====================
@@ -4595,10 +4652,13 @@
     });
 
     $('btn-start-new').addEventListener('click', () => {
-      localStorage.removeItem(SAVE_KEY);
-      startSession(false, { showTutorial: true });
+      if (pendingStart) return;
+      startSession(false, { showTutorial: true, resetSave: true });
     });
-    el.btnContinue.addEventListener('click', () => startSession(true));
+    el.btnContinue.addEventListener('click', () => {
+      if (pendingStart) return;
+      startSession(true);
+    });
 
     // Кнопки туториала и паузы
     if ($('btn-tut-next')) {

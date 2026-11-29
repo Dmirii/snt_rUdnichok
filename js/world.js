@@ -203,38 +203,81 @@ window.RODNICHOK.World = (function () {
   let waterTile = null;
   let asphaltTile = null;
   let readyCallback = null;
+  let readyWaiters = [];
   let preloadStarted = false;
+
+  function isStaticImgReady(im) {
+    return !!im && (im._settled || (im.complete && im.naturalWidth > 0));
+  }
+
+  function isReady() {
+    return isStaticImgReady(atlasImg) &&
+      isStaticImgReady(grassTile) &&
+      isStaticImgReady(roadTile) &&
+      isStaticImgReady(waterTile) &&
+      isStaticImgReady(asphaltTile);
+  }
+
+  function flushWaiters() {
+    if (!readyWaiters.length) return;
+    const list = readyWaiters.splice(0, readyWaiters.length);
+    for (let i = 0; i < list.length; i++) {
+      try { list[i](); } catch {}
+    }
+  }
+
+  function whenReady(fn) {
+    startPreload();
+    if (isReady()) {
+      flushWaiters();
+      if (fn) fn();
+      return true;
+    }
+    if (fn && !readyWaiters.includes(fn)) {
+      readyWaiters.push(fn);
+    }
+    return false;
+  }
 
   function startPreload() {
     if (preloadStarted || typeof Image === 'undefined') return;
     preloadStarted = true;
-    const onLoadOne = () => {
-      cacheKey = '';
-      if (readyCallback) readyCallback();
+
+    const loadStatic = (src) => {
+      const im = new Image();
+      im._settled = false;
+      const done = () => {
+        if (im._settled) return;
+        im._settled = true;
+        if (isReady()) {
+          cacheKey = '';
+          flushWaiters();
+          if (readyCallback) readyCallback();
+        } else if (cacheCanvas) {
+          cacheKey = '';
+          if (readyCallback) readyCallback();
+        }
+      };
+      im.onload = done;
+      im.onerror = done;
+      im.src = src;
+      if (im.complete && im.naturalWidth > 0) im._settled = true;
+      return im;
     };
-    atlasImg = new Image();
-    atlasImg.onload = onLoadOne;
-    atlasImg.src = 'assets/world_atlas.webp?v=11';
+
+    atlasImg = loadStatic('assets/world_atlas.webp?v=11');
+    grassTile = loadStatic('assets/tile_grass.webp?v=7');
+    roadTile = loadStatic('assets/tile_road.webp?v=7');
+    waterTile = loadStatic('assets/tile_water.webp?v=7');
+    asphaltTile = loadStatic('assets/tile_asphalt.webp?v=7');
 
     vehAtlasImg = new Image();
-    vehAtlasImg.onload = onLoadOne;
+    vehAtlasImg.onload = () => {
+      if (readyCallback) readyCallback();
+    };
     vehAtlasImg.src = 'assets/vehicles_atlas.webp?v=9';
 
-    grassTile = new Image();
-    grassTile.onload = onLoadOne;
-    grassTile.src = 'assets/tile_grass.webp?v=7';
-
-    roadTile = new Image();
-    roadTile.onload = onLoadOne;
-    roadTile.src = 'assets/tile_road.webp?v=7';
-
-    waterTile = new Image();
-    waterTile.onload = onLoadOne;
-    waterTile.src = 'assets/tile_water.webp?v=7';
-
-    asphaltTile = new Image();
-    asphaltTile.onload = onLoadOne;
-    asphaltTile.src = 'assets/tile_asphalt.webp?v=7';
+    if (isReady()) flushWaiters();
   }
 
   function makeGlowSprite(r, g, b, size) {
@@ -1487,6 +1530,8 @@ window.RODNICHOK.World = (function () {
       return true;
     },
     onReady(fn) { readyCallback = fn; },
+    isReady,
+    whenReady,
     startPreload,
     invalidate() { cacheKey = ''; },
     riverCenterY,

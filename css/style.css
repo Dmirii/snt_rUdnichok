@@ -922,6 +922,7 @@ body[data-mode="night"] .foot-btn.primary {
 .cta-btn.primary { background: #2f855a; border-color: #68d391; color: #fff; }
 .cta-btn.secondary { background: #26372c; border-color: #4b6854; color: #edf5ef; }
 .cta-btn.danger { background: #822727; border-color: #fc8181; color: #fff; }
+.cta-btn.is-loading { opacity: 0.86; cursor: wait; }
 
 .start-footer {
   margin-top: 14px;
