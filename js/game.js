@@ -5,7 +5,7 @@
   const WorldMod = window.RODNICHOK.World;
 
   const SAVE_KEY = 'rodnichok_save_v1';
-  const APP_VERSION = 'V21 · v1.21.0';
+  const APP_VERSION = 'V22 · v1.22.0';
   const TIME_SPEEDS = [0.5, 1, 2, 4];
   const TRACK_AUTO_DAY = 0;
   const TRACK_AUTO_NIGHT = 2;
@@ -251,7 +251,7 @@
       askText: 'Соседи, доброго вечера! Если у кого есть лишние яблоки и груши — заберу с 4-й линии на сидр!',
       doneText: 'Вот это урожай!! Спасибо, сосед — варенья и сидра теперь до зимы хватит!',
       pickX: 500, pickY: 1495, pickPrompt: '[E] Собрать ящики яблок/груш на Уч. 13',
-      dropX: 781, dropY: 1170, dropPrompt: '[E] Отдать яблоки Анатолию Семёнычу (+230 ₽)',
+      dropX: 752, dropY: 1222, dropPrompt: '[E] Отдать яблоки Анатолию Семёнычу (+230 ₽)',
       reward: 230
     },
     {
@@ -283,7 +283,7 @@
       ini: 'КР', bg: '#4a5568',
       askText: 'У Магазина ждёт коричневый жёлоб Grand Line полтора метра — кто подвезёт к 4-й линии?',
       doneText: 'Идеально состыковалось! Цвет один в один, выручили по-соседски!',
-      pickX: 781, pickY: 1170, pickPrompt: '[E] Забрать жёлоб Grand Line у Магазина',
+      pickX: 752, pickY: 1222, pickPrompt: '[E] Забрать жёлоб Grand Line у Магазина',
       dropX: 1085, dropY: 720, dropPrompt: '[E] Привезти водосток Кириллу к 4-й (+220 ₽)',
       reward: 220
     },
@@ -306,8 +306,19 @@
       askText: 'Соседи, привезли биг-бэг торфа к КПП А-120 — помогите дотащить до грядок на 2-ю линию!',
       doneText: 'Вот это доставка! Прям от шлагбаума к грядкам — огромный плюс к карме!',
       pickX: 1200, pickY: 1760, pickPrompt: '[E] Забрать биг-бэг торфа у КПП А-120',
-      dropX: 728, dropY: 945, dropPrompt: '[E] Завезти торф Оксане на 2-ю линию (+240 ₽)',
+      dropX: 775, dropY: 976, dropPrompt: '[E] Завезти торф Оксане на 2-ю линию (+240 ₽)',
       reward: 240
+    },
+    {
+      id: 'trimmer_line',
+      itemName: 'Леска 2,4 мм для триммера',
+      sender: 'Михалыч 19уч (косит с 7 утра!!)',
+      ini: 'МХ', bg: '#744210',
+      askText: 'Сосед, выручай! Оборвалась леска на бензотриммере у крыльца — прихвати катушку от Магазина на Уч. 19!',
+      doneText: 'Вооот спасибо, сосед!! Поставлю новую леску и до обеда шуметь не буду!',
+      pickX: 752, pickY: 1222, pickPrompt: '[E] Взять катушку лески у Магазина для Михалыча',
+      dropX: 500, dropY: 976, dropPrompt: '[E] Отдать леску Михалычу у крыльца Уч. 19 (+215 ₽)',
+      reward: 215
     }
   ];
 
@@ -511,11 +522,14 @@
   let flashAnim = 0;
   let activePrompt = null;
   let pingTarget = null;
+  let savedPings = [];
   let goalCycleIdx = 0;
   let activePoll = null;
   let unreadCount = 0;
   let blackoutSeq = 0;
   let tpInspectSeq = 0;
+  let mihalychSeq = 0;
+  let mihalychQuietDay = 0;
   const chatTasks = [];
 
   // Текущий говорящий портрет
@@ -785,10 +799,11 @@
           px,
           py,
           plabel,
-          95,
+          240,
           picon,
           t.followRef || null,
-          !!t.urgent
+          !!t.urgent,
+          { manual: true, taskKind: t.taskKind || null, tpSeq: tpInspectSeq, mihSeq: mihalychSeq }
         );
         closeMobileChat();
       });
@@ -802,12 +817,19 @@
         tagBtn.className = 'c-tag';
         tagBtn.textContent = lm.tag;
         let lmEntry = null;
-        if (opts.taskDoneCheck) {
+        const lmKind = lm.id === 'semyon'
+          ? 'mihalych'
+          : (lm.id === 'tp63' ? 'tp_inspect' : (lm.id === 'dam' ? 'dam' : (lm.id === 'spring0' ? 'spring' : lm.id)));
+        const curMihSeq = mihalychSeq;
+        const doneCheckFn = opts.taskDoneCheck || (lm.id === 'semyon' ? () => mihalychSeq > curMihSeq : null);
+        const doneLbl = opts.doneLabel || (lm.id === 'semyon' ? '✓ Вопрос с триммером решён' : '✓ Выполнено');
+        if (doneCheckFn) {
           lmEntry = {
             msg,
             btn: tagBtn,
-            doneCheck: opts.taskDoneCheck,
-            doneLabel: opts.doneLabel || '✓ Выполнено',
+            taskKind: lmKind,
+            doneCheck: doneCheckFn,
+            doneLabel: doneLbl,
             done: false
           };
           chatTasks.push(lmEntry);
@@ -817,7 +839,12 @@
             syncChatTaskButtons();
             if (lmEntry.done || tagBtn.disabled) return;
           }
-          setPing(lm.x, lm.y, lm.name, 65, '📍', null, false);
+          setPing(lm.x, lm.y, lm.name, 240, '📍', null, false, {
+            manual: true,
+            taskKind: lmKind,
+            tpSeq: tpInspectSeq,
+            mihSeq: curMihSeq
+          });
           closeMobileChat();
         });
         body.appendChild(tagBtn);
@@ -932,6 +959,19 @@
         urgent: true
       });
     }
+    if (state.activeOrder) {
+      const ord = state.activeOrder;
+      goals.push({
+        id: 'order',
+        icon: ord.picked ? '📬' : '🧺',
+        label: ord.picked ? `Отнести: ${ord.itemName}` : `Забрать: ${ord.itemName}`,
+        x: ord.picked ? ord.dropX : ord.pickX,
+        y: ord.picked ? ord.dropY : ord.pickY,
+        followRef: null,
+        urgent: false,
+        taskKind: 'order'
+      });
+    }
     for (let i = 0; i < entities.leafPiles.length; i++) {
       const lf = entities.leafPiles[i];
       goals.push({
@@ -964,18 +1004,6 @@
         x: c.x,
         y: c.y,
         followRef: c,
-        urgent: false
-      });
-    }
-    if (state.activeOrder) {
-      const ord = state.activeOrder;
-      goals.push({
-        id: 'order',
-        icon: ord.picked ? '📬' : '🧺',
-        label: ord.picked ? `Отнести: ${ord.itemName}` : `Забрать: ${ord.itemName}`,
-        x: ord.picked ? ord.dropX : ord.pickX,
-        y: ord.picked ? ord.dropY : ord.pickY,
-        followRef: null,
         urgent: false
       });
     }
@@ -1027,7 +1055,7 @@
         icon: '🔎',
         label: 'Буква «О» на плотине Винокурки',
         x: 2290,
-        y: 310,
+        y: 412,
         followRef: null,
         urgent: false
       });
@@ -1037,7 +1065,7 @@
         icon: '🔎',
         label: 'Буква «Р» у Родника (Уч. № 0)',
         x: 500,
-        y: 260,
+        y: 294,
         followRef: null,
         urgent: false
       });
@@ -1057,12 +1085,35 @@
         icon: '🏆',
         label: 'Закрепить вывеску СНТ у плотины (финал)',
         x: 2290,
-        y: 310,
+        y: 412,
         followRef: null,
         urgent: false
       });
     }
+    if (hasPendingMihalychChat()) {
+      goals.push({
+        id: 'mihalych_talk',
+        icon: '🌿',
+        label: 'Уладить триммер Михалыча (Уч. 19)',
+        x: MIHALYCH_SPOT.x,
+        y: MIHALYCH_SPOT.y,
+        followRef: null,
+        urgent: false,
+        taskKind: 'mihalych'
+      });
+    }
     return goals;
+  }
+
+  const MIHALYCH_SPOT = { x: 500, y: 976 };
+  const MIHALYCH_RECT = { x: 448, y: 868, w: 94, h: 76 };
+
+  function hasPendingMihalychChat() {
+    return chatTasks.some(t => !t.done && t.taskKind === 'mihalych');
+  }
+
+  function isMihalychTaskActive() {
+    return hasPendingMihalychChat() || (!isNightMode() && state.season === 'summer' && mihalychQuietDay !== state.day);
   }
 
   function isFollowRefAlive(ref) {
@@ -1111,15 +1162,91 @@
       (entities.monster ? 1 : 0);
   }
 
-  function setPing(x, y, label, duration, icon, followRef, urgent) {
+  function isPingStillRelevant(p) {
+    if (!p) return false;
+    if (p.followRef) {
+      if (!isFollowRefAlive(p.followRef)) return false;
+      if (p.followRef === entities.dpsPost && entities.dpsPost.checked) return false;
+      if (p.followRef === entities.monster && entities.monster.snapped) return false;
+    }
+    if (p.taskKind === 'blackout' || (p.icon === '⚡' && p.label && p.label.indexOf('Блэкаут') >= 0)) {
+      return !!state.blackout;
+    }
+    if (p.taskKind === 'tp_inspect') {
+      if (typeof p.tpSeq === 'number' && tpInspectSeq > p.tpSeq) return false;
+    }
+    if (p.taskKind === 'mihalych' || (p.label && p.label.indexOf('Михалыч') >= 0)) {
+      if (typeof p.mihSeq === 'number' && mihalychSeq > p.mihSeq) return false;
+      if (mihalychQuietDay === state.day) return false;
+    }
+    if (p.taskKind === 'order' || p.icon === '🧺' || p.icon === '📬') {
+      if (!state.activeOrder) return false;
+      if (state.activeOrder.picked) {
+        p.x = state.activeOrder.dropX;
+        p.y = state.activeOrder.dropY;
+        p.icon = '📬';
+        p.label = `Отнести: ${state.activeOrder.itemName}`;
+      } else {
+        p.x = state.activeOrder.pickX;
+        p.y = state.activeOrder.pickY;
+        p.icon = '🧺';
+        p.label = `Забрать: ${state.activeOrder.itemName}`;
+      }
+      return true;
+    }
+    if (p.label) {
+      if (p.label.indexOf('Расчистить') >= 0 || p.label.indexOf('Раскорчевать') >= 0) return !state.upgrades.cleared;
+      if (p.label.indexOf('«О»') >= 0) return !state.lettersFound.o;
+      if (p.label.indexOf('«Р»') >= 0) return !state.lettersFound.r;
+      if (p.label.indexOf('8-й линии') >= 0) return state.story.blackDachnik < 4;
+      if (p.label.indexOf('Закрепить вывеску') >= 0) return state.story.vinokurka < 4;
+      if (p.label.indexOf('урожай') >= 0) return !!harvestReady;
+    }
+    return true;
+  }
+
+  function popRestorablePing() {
+    while (savedPings.length > 0) {
+      const prev = savedPings.pop();
+      if (isPingStillRelevant(prev)) return prev;
+    }
+    return null;
+  }
+
+  function setPing(x, y, label, duration, icon, followRef, urgent, opts) {
+    const o = opts || {};
+    const nextIcon = icon || '📍';
+    const isSamePing = pingTarget && (
+      (followRef && pingTarget.followRef === followRef) ||
+      (pingTarget.icon === nextIcon && Math.hypot(pingTarget.x - x, pingTarget.y - y) < 32 && pingTarget.label === label)
+    );
+    if (pingTarget && !isSamePing && !o.preserveSaved) {
+      if ((urgent || o.interrupt) && isPingStillRelevant(pingTarget)) {
+        savedPings = savedPings.filter(s => !(
+          (pingTarget.followRef && s.followRef === pingTarget.followRef) ||
+          (s.icon === pingTarget.icon && Math.hypot(s.x - pingTarget.x, s.y - pingTarget.y) < 32 && s.label === pingTarget.label)
+        ));
+        savedPings.push({ ...pingTarget });
+        if (savedPings.length > 6) savedPings.shift();
+      } else if (o.manual) {
+        savedPings = [];
+      }
+    }
+
+    const persistent = !!urgent || !!followRef || o.taskKind === 'order' || nextIcon === '🧺' || nextIcon === '📬';
+    const ttlSec = persistent ? 9999 : Math.max(duration || 180, 180);
     pingTarget = {
       x,
       y,
       label,
-      icon: icon || '📍',
-      ttl: duration || 45,
+      icon: nextIcon,
+      ttl: ttlSec,
       followRef: followRef || null,
-      urgent: !!urgent
+      urgent: !!urgent,
+      manual: !!o.manual,
+      taskKind: o.taskKind || (pingTarget && isSamePing ? pingTarget.taskKind : null),
+      tpSeq: typeof o.tpSeq === 'number' ? o.tpSeq : tpInspectSeq,
+      mihSeq: typeof o.mihSeq === 'number' ? o.mihSeq : mihalychSeq
     };
     const distM = Math.max(1, Math.round(Math.hypot(x - player.x, y - player.y) / 12));
     el.missionText.textContent = `${pingTarget.icon} ${label}`;
@@ -1142,8 +1269,25 @@
 
   function focusNextGoal(preferUrgent) {
     const goals = getActiveGoals();
+    if (preferUrgent) {
+      const hasUrgent = goals.some(g => g.urgent);
+      if (!hasUrgent) {
+        const restored = popRestorablePing();
+        if (restored) {
+          setPing(restored.x, restored.y, restored.label, restored.ttl, restored.icon, restored.followRef, restored.urgent, {
+            preserveSaved: true,
+            manual: restored.manual,
+            taskKind: restored.taskKind,
+            tpSeq: restored.tpSeq,
+            mihSeq: restored.mihSeq
+          });
+          floatText(player.x, player.y - 34, `↩ Возврат: ${restored.label}`, '#ffe89e');
+          return;
+        }
+      }
+    }
     if (!goals.length) {
-      setPing(500, 1520, 'Участок № 13', 45, '🏡', null, false);
+      setPing(500, 1520, 'Участок № 13', 180, '🏡', null, false, { preserveSaved: true });
       return;
     }
     let idx = 0;
@@ -1154,7 +1298,10 @@
       goalCycleIdx = 0;
     }
     const g = goals[idx];
-    setPing(g.x, g.y, g.label, 85, g.icon, g.followRef, g.urgent);
+    setPing(g.x, g.y, g.label, 200, g.icon, g.followRef, g.urgent, {
+      preserveSaved: true,
+      taskKind: g.taskKind || null
+    });
   }
 
   function showPoll(title, options) {
@@ -1207,7 +1354,7 @@
     haptic(70);
     applyThemeBody();
 
-    setPing(1341, 1455, 'Блэкаут: рубильник ТП-63!', 55, '⚡', null, true);
+    setPing(1341, 1516, 'Блэкаут: рубильник ТП-63!', 240, '⚡', null, true, { taskKind: 'blackout' });
     nextBlackoutMin = worldMin + 300 + Math.random() * 140;
     scheduleEventRest(80);
     addChatMessage({
@@ -1215,7 +1362,7 @@
       sender: CAST.kolya.name,
       text: reason || 'Упс... На ТП-1372/ТП-63 опять выбило фазу! Пойду проверю, у меня просто... чайник грелся...',
       target: {
-        x: 1341, y: 1455,
+        x: 1341, y: 1516,
         label: 'Блэкаут: рубильник ТП-63!',
         tagLabel: '⚡ К трансформатору ТП-63',
         icon: '⚡', urgent: true,
@@ -1269,7 +1416,7 @@
       entities.monster = null;
     }
     tpInspectSeq++;
-    clearPingIfAt(1341, 1460, 85, '⚡');
+    clearPingIfAt(1341, 1485, 110, '⚡');
     syncChatTaskButtons();
     saveGame();
   }
@@ -1401,7 +1548,7 @@
     if (entities.floods.length >= 1) return;
     const fObj = { x: 1480, y: 1040, r: 46, label: 'Средняя дорога (затопление)' };
     entities.floods.push(fObj);
-    setPing(fObj.x, fObj.y, 'Перепуск воды на Средней дороге', 55, '🌊', fObj, true);
+    setPing(fObj.x, fObj.y, 'Перепуск воды на Средней дороге', 240, '🌊', fObj, true, { taskKind: 'flood' });
     const cFl = getContact('sveta');
     addChatMessage({
       ini: cFl.ini,
@@ -1417,8 +1564,8 @@
     if (entities.dog) return;
     const p = WorldMod.findSafePoint(1160, 1040, 16);
     entities.dog = { x: p.x, y: p.y, r: 16, vx: 42, vy: 10 };
-    if (!pingTarget || !pingTarget.urgent) {
-      setPing(p.x, p.y, 'Чёрная собака на Центральной', 45, '🐕', entities.dog, false);
+    if (!pingTarget) {
+      setPing(p.x, p.y, 'Чёрная собака на Центральной', 200, '🐕', entities.dog, false);
     }
     const cDog = getContact('katya');
     addChatMessage({
@@ -1444,8 +1591,8 @@
     const catObj = { x: p.x, y: p.y, r: 14, vx: -34, vy: 22, label: 'Рыжий котик у ПУХТО' };
     entities.cats.push(catObj);
     AudioFX.playMeow();
-    if (!pingTarget || !pingTarget.urgent) {
-      setPing(catObj.x, catObj.y, 'Рыжий котик у помойки (ПУХТО)', 42, '🐈', catObj, false);
+    if (!pingTarget) {
+      setPing(catObj.x, catObj.y, 'Рыжий котик у помойки (ПУХТО)', 200, '🐈', catObj, false);
     }
     const cCat = getContact('toma');
     addChatMessage({
@@ -1476,8 +1623,8 @@
       reward: tmpl.reward,
       picked: false
     };
-    if (!pingTarget || !pingTarget.urgent) {
-      setPing(tmpl.pickX, tmpl.pickY, `Забрать: ${tmpl.itemName}`, 50, '🧺', null, false);
+    if (!pingTarget) {
+      setPing(tmpl.pickX, tmpl.pickY, `Забрать: ${tmpl.itemName}`, 240, '🧺', null, false, { taskKind: 'order' });
     }
     addChatMessage({
       ini: tmpl.ini,
@@ -1508,7 +1655,7 @@
         ttl: 38
       };
       if (!pingTarget || !pingTarget.urgent) {
-        setPing(entities.monster.x, entities.monster.y, 'Чудище Винокурки [F]', 38, '👁', entities.monster, true);
+        setPing(entities.monster.x, entities.monster.y, 'Чудище Винокурки [F]', 240, '👁', entities.monster, true, { taskKind: 'monster' });
       }
       const cFish = getContact('sanya');
       addChatMessage({
@@ -1535,7 +1682,7 @@
         ttl: 38
       };
       if (!pingTarget || !pingTarget.urgent) {
-        setPing(entities.monster.x, entities.monster.y, 'Чёрный дачник [F]', 38, '👁', entities.monster, true);
+        setPing(entities.monster.x, entities.monster.y, 'Чёрный дачник [F]', 240, '👁', entities.monster, true, { taskKind: 'monster' });
       }
       addChatMessage({
         ini: '№0',
@@ -1588,7 +1735,7 @@
     const sp = spots[Math.floor(Math.random() * spots.length)];
     const fireObj = { x: sp.x, y: sp.y, r: 24, label: sp.label };
     entities.fires.push(fireObj);
-    setPing(fireObj.x, fireObj.y, 'Пожар: ' + sp.label, 52, '🔥', fireObj, true);
+    setPing(fireObj.x, fireObj.y, 'Пожар: ' + sp.label, 240, '🔥', fireObj, true, { taskKind: 'fire' });
     AudioFX.playAlert();
     addChatMessage({
       charId: 'yura',
@@ -1611,7 +1758,7 @@
     const sp = spots[Math.floor(Math.random() * spots.length)];
     const snowObj = { x: sp.x, y: sp.y, r: 34, label: sp.label };
     entities.snowdrifts.push(snowObj);
-    setPing(snowObj.x, snowObj.y, 'Убрать сугроб: ' + sp.label, 58, '❄', snowObj, true);
+    setPing(snowObj.x, snowObj.y, 'Убрать сугроб: ' + sp.label, 240, '❄', snowObj, true, { taskKind: 'snow' });
     AudioFX.playAlert();
     const cSnow = getContact('valera');
     addChatMessage({
@@ -1635,7 +1782,9 @@
     const sp = spots[Math.floor(Math.random() * spots.length)];
     const leafObj = { x: sp.x, y: sp.y, r: 32, label: sp.label };
     entities.leafPiles.push(leafObj);
-    setPing(leafObj.x, leafObj.y, 'Завал листвы: ' + sp.label, 55, '🍂', leafObj, false);
+    if (!pingTarget) {
+      setPing(leafObj.x, leafObj.y, 'Завал листвы: ' + sp.label, 220, '🍂', leafObj, false);
+    }
     const cLeaf = getContact('sveta');
     addChatMessage({
       ini: cLeaf.ini,
@@ -1653,8 +1802,8 @@
     const catObj = { x: catPos.x, y: catPos.y, r: 14, vx: 38, vy: 28 };
     entities.cats.push(catObj);
     AudioFX.playMeow();
-    if (!pingTarget || !pingTarget.urgent) {
-      setPing(catObj.x, catObj.y, 'Кот Бабы Зины (Рыжик)', 42, '🐈', catObj, false);
+    if (!pingTarget) {
+      setPing(catObj.x, catObj.y, 'Кот Бабы Зины (Рыжик)', 200, '🐈', catObj, false);
     }
     addChatMessage({
       charId: 'baba_zina',
@@ -1694,6 +1843,7 @@
     const cRnd = pickRandomContact();
 
     const curTpSeq = tpInspectSeq;
+    const curMihSeq = mihalychSeq;
     const chatter = [
       { ini: cEng.ini, bg: cEng.bg, sender: cEng.name, text: '✅ Информация по трассе: основной проезд у КПП будет свободен с 6:00!', landmarkId: 'kpp' },
       {
@@ -1709,7 +1859,14 @@
       { ini: cCat.ini, bg: cCat.bg, sender: cCat.name, text: 'Здравствуйте, подымлю немного мангалом на 194-м, спасибо за понимание! 🌿' },
       { ini: cTrain.ini, bg: cTrain.bg, sender: cTrain.name, text: 'Соседи! Подскажите, кто знает, актуальное расписание утренней электрички на завтра?' },
       { ini: cTaxi.ini, bg: cTaxi.bg, sender: cTaxi.name, text: 'Кто едет от станции до КПП «Родничок» в ближайший час? Застряла с пакетами рассады!' },
-      { ini: cMorning.ini, bg: cMorning.bg, sender: cMorning.name, text: '07:05 утра — отличное время покосить одуванчики бензотриммером! Вжжжжж!!', landmarkId: 'semyon' },
+      {
+        ini: cMorning.ini, bg: cMorning.bg, sender: cMorning.name,
+        text: '07:05 утра — отличное время покосить одуванчики бензотриммером! Вжжжжж!!',
+        landmarkId: 'semyon',
+        onPost: () => { if (mihalychQuietDay === state.day) mihalychQuietDay = 0; },
+        taskDoneCheck: () => mihalychSeq > curMihSeq,
+        doneLabel: '✓ Вопрос с триммером решён'
+      },
       { ini: cRnd.ini, bg: cRnd.bg, sender: cRnd.name, text: 'Кто оставил кабачки в коробке у Магазина «Берите, кому надо»? Спасибо, очень вкусные! 🥒', landmarkId: 'shop' },
       { ini: cRnd.ini, bg: cRnd.bg, sender: cRnd.name, text: 'У пожарного пруда сегодня отличный клёв на червя, карасик идёт как по часам! 🐟', landmarkId: 'pond' },
       { ini: cRnd.ini, bg: cRnd.bg, sender: cRnd.name, text: 'Только записал ваш номер в телефон, теперь не потеряемся! Если что — я на линии до вечера.' },
@@ -1737,7 +1894,14 @@
     } else if (state.season === 'summer') {
       chatter.push(
         { charId: 'yura', sender: CAST.yura.name, text: '☀ Жара в «Родничке»! Следите за кострами и бочками по линиям — тушить сразу!', specialFrame: 2 },
-        { ini: cMorning.ini, bg: cMorning.bg, sender: cMorning.name, text: 'С утра покосил сныть триммером — аромат на всю 2-ю линию! Вжжжжж!!', landmarkId: 'semyon' }
+        {
+          ini: cMorning.ini, bg: cMorning.bg, sender: cMorning.name,
+          text: 'С утра покосил сныть триммером — аромат на всю 2-ю линию! Вжжжжж!!',
+          landmarkId: 'semyon',
+          onPost: () => { if (mihalychQuietDay === state.day) mihalychQuietDay = 0; },
+          taskDoneCheck: () => mihalychSeq > curMihSeq,
+          doneLabel: '✓ Вопрос с триммером решён'
+        }
       );
     } else if (state.season === 'autumn') {
       chatter.push(
@@ -2035,9 +2199,9 @@
     }
 
     // Шум от триммера Михалыча на 2-й линии днём (бензокоса «Патриот» защищает Дзен!)
-    if (!night && state.season === 'summer' && !state.tools.trimmer) {
-      const distTrim = Math.hypot(player.x - 502, player.y - 910);
-      if (distTrim < 170) {
+    if (!night && state.season === 'summer' && !state.tools.trimmer && mihalychQuietDay !== state.day) {
+      const distTrim = Math.hypot(player.x - 500, player.y - 976);
+      if (distTrim < 165) {
         state.zen = Math.max(15, state.zen - dt * 3.5);
       }
     }
@@ -2079,7 +2243,7 @@
         AudioFX.playHeliBlip();
         floatText(h.x, h.y + 10, '📦 Сброс Василия!', '#63b3ed');
         if (!pingTarget || !pingTarget.urgent) {
-          setPing(crateObj.x, crateObj.y, 'Сброс Василия (+₽, +RDC)', 50, '📦', crateObj, true);
+          setPing(crateObj.x, crateObj.y, 'Сброс Василия (+₽, +RDC)', 240, '📦', crateObj, true, { taskKind: 'crate' });
         }
         addChatMessage({
           charId: 'vasiliy',
@@ -2160,10 +2324,14 @@
     }
 
     if (pingTarget) {
-      resolvePingPos();
-      if (pingTarget) {
-        pingTarget.ttl -= wDt;
-        if (pingTarget.ttl <= 0) pingTarget = null;
+      if (!resolvePingPos()) {
+        focusNextGoal(true);
+      } else if (pingTarget.ttl < 9000) {
+        pingTarget.ttl -= dt;
+        if (pingTarget.ttl <= 0) {
+          pingTarget = null;
+          focusNextGoal(true);
+        }
       }
     }
 
@@ -2286,6 +2454,10 @@
         return { id: 'order_drop', label: ord.dropPrompt };
       }
     }
+    // 7б. Михалыч и триммер на Участке № 19 (достаёт с дороги и со всех сторон забора)
+    if (isMihalychTaskActive() && (distToRect(player.x, player.y, MIHALYCH_RECT) < 88 || Math.hypot(player.x - MIHALYCH_SPOT.x, player.y - MIHALYCH_SPOT.y) < 105)) {
+      return { id: 'mihalych_talk', label: '[E] Уладить дело с триммером Михалыча (+90 ₽, +12% Дзен)' };
+    }
     // 8. Пост ДПС на трассе А-120
     if (entities.dpsPost && !entities.dpsPost.checked && Math.hypot(player.x - entities.dpsPost.x, player.y - entities.dpsPost.y) < 98) {
       return { id: 'dps_check', label: '[E] Показать документы экипажу ДПС (+50 ₽)' };
@@ -2338,11 +2510,11 @@
       return { id: 'shop', label: '[E] Правление СНТ: Магазин и обустройство (B)' };
     }
     // 17. Контейнеры ПУХТО — сдача вторсырья и уборка
-    if (puhtoCooldown <= 0 && distToRect(player.x, player.y, { x: 1564, y: 1422, w: 112, h: 66 }) < 68) {
+    if (puhtoCooldown <= 0 && distToRect(player.x, player.y, { x: 1564, y: 1422, w: 112, h: 66 }) < 76) {
       return { id: 'puhto_sort', label: '[E] Сдать вторсырьё и хлам у ПУХТО (+35 ₽)' };
     }
     // 18. Старый Родник (после нахождения буквы «Р» — напиться воды)
-    if (state.lettersFound.r && springCooldown <= 0 && Math.hypot(player.x - 500, player.y - 250) < 84) {
+    if (state.lettersFound.r && springCooldown <= 0 && Math.hypot(player.x - 500, player.y - 250) < 92) {
       return { id: 'spring_drink', label: '[E] Напиться родниковой воды (+15% Дзен)' };
     }
     // 19. Колодец на Участке № 13
@@ -2480,7 +2652,26 @@
       state.activeOrder.picked = true;
       AudioFX.playCoin();
       floatText(player.x, player.y - 24, `🧺 Взято: ${state.activeOrder.itemName}`, '#ffe28a');
-      setPing(state.activeOrder.dropX, state.activeOrder.dropY, `Отнести: ${state.activeOrder.itemName}`, 55, '📬', null, false);
+      setPing(state.activeOrder.dropX, state.activeOrder.dropY, `Отнести: ${state.activeOrder.itemName}`, 240, '📬', null, false, { taskKind: 'order', manual: true });
+    } else if (act.id === 'mihalych_talk') {
+      mihalychQuietDay = state.day;
+      mihalychSeq++;
+      state.rubles += 90;
+      state.rep += 6;
+      state.zen = Math.min(100, state.zen + 12);
+      AudioFX.playCoin();
+      floatText(player.x, player.y - 24, '🤫 +90 ₽ +12% Дзен · Триммер затих!', '#68d391');
+      const cMih = getContact('mihalych');
+      addChatMessage({
+        ini: cMih.ini,
+        bg: cMih.bg,
+        sender: cMih.name,
+        text: 'Ладно-ладно, сосед, глушу бензотриммер на сегодня! Отдыхай спокойно на 13-м! ☕'
+      });
+      syncChatTaskButtons();
+      if (pingTarget && pingTarget.icon !== '🧺' && pingTarget.icon !== '📬') {
+        clearPingIfAt(MIHALYCH_SPOT.x, MIHALYCH_SPOT.y, 115);
+      }
     } else if (act.id === 'order_drop') {
       const ord = state.activeOrder;
       state.activeOrder = null;
@@ -2568,7 +2759,7 @@
         doneLabel: '✓ Родник пройден',
         specialFrame: 5
       });
-      if (pingTarget && pingTarget.x === 2290) pingTarget = null;
+      if (pingTarget && Math.hypot(pingTarget.x - 2290, pingTarget.y - 360) < 130) pingTarget = null;
       focusNextGoal(true);
     } else if (act.id === 'letter_r') {
       state.lettersFound.r = true;
@@ -2587,6 +2778,7 @@
         doneLabel: '✓ Свет 8-й линии включён',
         specialFrame: 5
       });
+      if (pingTarget && Math.hypot(pingTarget.x - 500, pingTarget.y - 275) < 120) pingTarget = null;
       focusNextGoal(true);
     } else if (act.id === 'story_8line') {
       state.story.blackDachnik = 4;
@@ -2627,20 +2819,20 @@
       AudioFX.playWater();
       setTimeout(() => AudioFX.playCoin(), 140);
       floatText(player.x, player.y - 26, `🐟 ${loot.name}! +${loot.val} ₽ +10% Дзен`, '#81e6d9');
-      clearPingIfAt(1341, 1200, 110);
+      clearPingIfAt(1341, 1252, 125);
     } else if (act.id === 'puhto_sort') {
       puhtoCooldown = 22;
       state.rubles += 35;
       state.rep += 3;
       AudioFX.playCoin();
       floatText(player.x, player.y - 24, '♻ Сортировка у ПУХТО! +35 ₽ +3 Реп', '#68d391');
-      clearPingIfAt(1622, 1470, 95);
+      clearPingIfAt(1622, 1514, 110);
     } else if (act.id === 'spring_drink') {
       springCooldown = 20;
       state.zen = Math.min(100, state.zen + 15);
       AudioFX.playWater();
       floatText(player.x, player.y - 24, '💧 Ледяная вода Родника! +15% Дзен', '#90cdf4');
-      clearPingIfAt(500, 260, 95);
+      clearPingIfAt(500, 294, 110);
     } else if (act.id === 'well_drink') {
       wellCooldown = 20;
       state.zen = Math.min(100, state.zen + 12);
@@ -2672,10 +2864,11 @@
         floatText(player.x, player.y - 24, '⚡ ТП-63: 228 В · Автоматы в норме', '#90cdf4');
       }
       tpInspectSeq++;
-      clearPingIfAt(1341, 1460, 85, '⚡');
+      syncChatTaskButtons();
+      clearPingIfAt(1341, 1485, 110, '⚡');
     } else if (act.id === 'shop') {
       if (pingTarget && pingTarget.icon !== '🧺' && pingTarget.icon !== '📬') {
-        clearPingIfAt(781, 1200, 95);
+        clearPingIfAt(752, 1222, 110) || clearPingIfAt(1061, 1222, 110);
       }
       openShop();
     }
@@ -2806,12 +2999,12 @@
     }
 
     // 1. Зона триммера Михалыча днём
-    if (!night && state.season === 'summer') {
+    if (!night && state.season === 'summer' && mihalychQuietDay !== state.day) {
       const pulse = 135 + Math.sin(elapsed * 6) * 20;
       ctx.strokeStyle = 'rgba(246, 173, 85, 0.35)';
       ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.arc(502, 910, pulse, 0, Math.PI * 2);
+      ctx.arc(500, 945, pulse, 0, Math.PI * 2);
       ctx.stroke();
     }
 
@@ -2853,6 +3046,16 @@
       pins.push({ x: 454, y: 1482, ico: '🍅', col: '#e53e3e' });
     }
     if (state.blackout) pins.push({ x: 1341, y: 1388, ico: '⚡', col: '#e53e3e' });
+    if (isMihalychTaskActive()) pins.push({ x: 500, y: 928, ico: '🌿', col: '#dd6b20' });
+    if (state.activeOrder) {
+      const ord = state.activeOrder;
+      pins.push({
+        x: ord.picked ? ord.dropX : ord.pickX,
+        y: (ord.picked ? ord.dropY : ord.pickY) - 22,
+        ico: ord.picked ? '📬' : '🧺',
+        col: '#f6ad55'
+      });
+    }
     pins.forEach((p, idx) => {
       const bob = Math.sin(elapsed * 3.6 + idx) * 4;
       const py = p.y + bob;
@@ -4489,17 +4692,28 @@
 
       // 3. Проверка клика по стационарным/динамическим точкам карты (пины 🐟, 🛒, 🏠, 🪓, 🍅, ⚡, объекты и берега)
       const clickTargets = [
-        { x: 1341, y: 1160, r: 95, id: 'pond_fish', label: 'Пожарный пруд (рыбалка 🐟)', ico: '🐟', pinX: 1341, pinY: 1246 },
+        { x: 1341, y: 1160, r: 95, id: 'pond_fish', label: 'Пожарный пруд (рыбалка 🐟)', ico: '🐟', pinX: 1341, pinY: 1252 },
         { x: 847, y: 1205, r: 48, id: 'tractor_check', label: 'Трактор СНТ у Магазина', ico: '🚜', pinX: 845, pinY: 1244 },
-        { x: 781, y: 1140, r: 75, id: 'shop', label: 'Магазин «Родничок»', ico: '🛒', pinX: 781, pinY: 1212 },
-        { x: 1061, y: 1140, r: 75, id: 'shop', label: 'Правление СНТ', ico: '🏠', pinX: 1061, pinY: 1212 },
-        { x: 1620, y: 1455, r: 68, id: 'puhto_sort', label: 'Контейнеры ПУХТО', ico: '♻', pinX: 1622, pinY: 1506 },
-        { x: 1341, y: 1425, r: 88, id: 'tp_node', label: 'Трансформатор ТП-63', ico: '⚡', pinX: 1341, pinY: 1455 },
-        { x: 2290, y: 325, r: 145, rect: { x: 2152, y: 232, w: 272, h: 198 }, id: 'dam', label: 'Старая плотина (1862 г.)', ico: '🌊', pinX: 2290, pinY: 315 },
-        { x: 500, y: 255, r: 105, id: 'spring', label: 'Старый Родник (Уч. № 0)', ico: '💧', pinX: 500, pinY: 260 },
-        { x: 500, y: 1465, r: 95, id: 'plot13', label: 'Участок № 13', ico: '🏡', pinX: 500, pinY: 1510 }
+        { x: 781, y: 1140, r: 75, id: 'shop', label: 'Магазин «Родничок»', ico: '🛒', pinX: 752, pinY: 1222 },
+        { x: 1061, y: 1140, r: 75, id: 'shop', label: 'Правление СНТ', ico: '🏠', pinX: 1061, pinY: 1222 },
+        { x: 1620, y: 1455, r: 68, id: 'puhto_sort', label: 'Контейнеры ПУХТО', ico: '♻', pinX: 1622, pinY: 1514 },
+        { x: 1341, y: 1425, r: 88, id: 'tp_node', label: 'Трансформатор ТП-63', ico: '⚡', pinX: 1341, pinY: 1516, taskKind: state.blackout ? 'blackout' : 'tp_inspect' },
+        { x: 2290, y: 325, r: 145, rect: { x: 2152, y: 232, w: 272, h: 198 }, id: 'dam', label: 'Старая плотина (1862 г.)', ico: '🌊', pinX: 2290, pinY: 412 },
+        { x: 500, y: 255, r: 105, id: 'spring', label: 'Старый Родник (Уч. № 0)', ico: '💧', pinX: 500, pinY: 294 },
+        { x: 500, y: 1465, r: 95, id: 'plot13', label: 'Участок № 13', ico: '🏡', pinX: 500, pinY: 1520 }
       ];
 
+      if (isMihalychTaskActive()) {
+        clickTargets.unshift({ x: 495, y: 928, r: 85, rect: MIHALYCH_RECT, id: 'mihalych_talk', label: 'Михалыч (Уч. 19 · Триммер)', ico: '🌿', pinX: MIHALYCH_SPOT.x, pinY: MIHALYCH_SPOT.y, taskKind: 'mihalych' });
+      }
+      if (state.activeOrder) {
+        const ord = state.activeOrder;
+        if (!ord.picked) {
+          clickTargets.unshift({ x: ord.pickX, y: ord.pickY - 12, r: 66, id: 'order_pick', label: `Забрать: ${ord.itemName}`, ico: '🧺', pinX: ord.pickX, pinY: ord.pickY, taskKind: 'order' });
+        } else {
+          clickTargets.unshift({ x: ord.dropX, y: ord.dropY - 12, r: 66, id: 'order_drop', label: `Отнести: ${ord.itemName}`, ico: '📬', pinX: ord.dropX, pinY: ord.dropY, taskKind: 'order' });
+        }
+      }
       if (entities.dog) clickTargets.unshift({ x: entities.dog.x, y: entities.dog.y, r: 58, id: 'dog', label: 'Потерявшаяся собака', ico: '🐶', pinX: entities.dog.x, pinY: entities.dog.y });
       entities.cats.forEach(c => clickTargets.unshift({ x: c.x, y: c.y, r: 52, id: 'cat', label: c.label || 'Котик', ico: '🐈', pinX: c.x, pinY: c.y }));
       entities.floods.forEach(fl => clickTargets.unshift({ x: fl.x, y: fl.y, r: 72, id: 'flood', label: 'Перепуск воды на Средней', ico: '🌊', pinX: fl.x, pinY: fl.y }));
@@ -4528,7 +4742,7 @@
                 floatText(player.x, player.y - 24, '⚡ ТП-63: 228 В · Автоматы в норме', '#90cdf4');
               }
               tpInspectSeq++;
-              clearPingIfAt(1341, 1460, 85, '⚡');
+              clearPingIfAt(1341, 1485, 110, '⚡');
             }
             syncChatTaskButtons();
             updateHud();
@@ -4551,7 +4765,7 @@
                 doneLabel: '✓ Родник пройден',
                 specialFrame: 5
               });
-              if (pingTarget && pingTarget.x === 2290) pingTarget = null;
+              if (pingTarget && Math.hypot(pingTarget.x - 2290, pingTarget.y - 360) < 130) pingTarget = null;
               focusNextGoal(true);
               updateHud();
               saveGame();
@@ -4592,6 +4806,7 @@
                 doneLabel: '✓ Свет 8-й линии включён',
                 specialFrame: 5
               });
+              if (pingTarget && Math.hypot(pingTarget.x - 500, pingTarget.y - 275) < 120) pingTarget = null;
               focusNextGoal(true);
               updateHud();
               saveGame();
@@ -4627,7 +4842,7 @@
             floatText(wx, wy - 16, `♻ Следующая партия через ${Math.ceil(puhtoCooldown)} с`, '#a0aec0');
             return;
           }
-          setPing(t.pinX, t.pinY, t.label, 35, t.ico, null, false);
+          setPing(t.pinX, t.pinY, t.label, 180, t.ico, null, false, { manual: true, taskKind: t.taskKind || null });
           floatText(wx, wy - 18, `📍 ${t.label} — подойдите ближе [E]`, '#ffe28a');
           return;
         }
@@ -4711,7 +4926,7 @@
         if (hadBlackout) {
           nextBlackoutMin = Math.max(nextBlackoutMin, worldMin + 280);
           tpInspectSeq++;
-          clearPingIfAt(1341, 1460, 85, '⚡');
+          clearPingIfAt(1341, 1485, 110, '⚡');
           syncChatTaskButtons();
           floatText(player.x, player.y - 26, '☀ Свет включён: режим «Родничок»!', '#68d391');
         } else {
