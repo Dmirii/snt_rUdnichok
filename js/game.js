@@ -5,7 +5,9 @@
   const WorldMod = window.RODNICHOK.World;
 
   const SAVE_KEY = 'rodnichok_save_v1';
-  const APP_VERSION = 'V25 · v1.25.0';
+  const VERSION = window.RODNICHOK_VERSION;
+  const APP_VERSION = `${VERSION.label} · v${VERSION.versionName}`;
+  const SETTINGS_KEY = 'rodnichok_settings_v1';
   const TIME_SPEEDS = [0.5, 1, 2, 4];
   const TRACK_AUTO_DAY = 0;
   const TRACK_AUTO_NIGHT = 2;
@@ -1340,6 +1342,7 @@
     frame.classList.add('loading');
     el.photoLoading.classList.remove('hidden');
     el.photoOverlay.classList.remove('hidden');
+    syncModalPause();
     setTimeout(() => {
       frame.classList.remove('loading');
       el.photoLoading.classList.add('hidden');
@@ -4488,10 +4491,31 @@
   function finishStartSession(resume, opts) {
     skipUnloadSave = false;
     let loadedSave = false;
-    if (!resume && opts && opts.resetSave) {
-      try { localStorage.removeItem(SAVE_KEY); } catch {}
+    if (resume) {
+      const previous = {
+        state: JSON.parse(JSON.stringify(state)),
+        entities: JSON.parse(JSON.stringify(entities)),
+        player: { ...player },
+        meta: [mihalychQuietDay, tractorDoneDay, harvestReady, harvestCooldown, fishCooldown,
+          puhtoCooldown, springCooldown, wellCooldown, kppCooldown, tpCooldown, tpInspectSeq,
+          mihalychSeq, blackoutSeq, timeSpeedIdx, timeScale, rateTimer, goalCycleIdx],
+        savedPings, pingTarget
+      };
+      loadedSave = loadGame();
+      if (!loadedSave) {
+        state = previous.state;
+        entities = previous.entities;
+        Object.assign(player, previous.player);
+        [mihalychQuietDay, tractorDoneDay, harvestReady, harvestCooldown, fishCooldown,
+          puhtoCooldown, springCooldown, wellCooldown, kppCooldown, tpCooldown, tpInspectSeq,
+          mihalychSeq, blackoutSeq, timeSpeedIdx, timeScale, rateTimer, goalCycleIdx] = previous.meta;
+        savedPings = previous.savedPings;
+        pingTarget = previous.pingTarget;
+        // Не перезаписываем повреждённое сохранение новой игрой.
+        $('start-error').textContent = 'Не удалось прочитать сохранение. Оно не удалено; можно начать новую игру после подтверждения.';
+        return;
+      }
     }
-    if (resume) loadedSave = loadGame();
     worldMin = (Math.max(1, state.day) - 1) * 1440 + state.timeMin;
     nextChatMin = worldMin + 28;
     nextEventMin = worldMin + 90;
@@ -4809,9 +4833,68 @@
     const tc = $('touch-controls');
     if (tc) tc.classList.remove('tut-preview');
     if (el.stageWrap) el.stageWrap.classList.remove('tut-touch-mode');
-    if (state.started && el.pauseOverlay.classList.contains('hidden')) {
-      state.paused = false;
-    }
+    syncModalPause();
+  }
+
+  const MODAL_ORDER = ['photo-overlay', 'credits-overlay', 'bestiary-overlay', 'shop-overlay', 'pause-overlay'];
+  let confirmAction = null;
+  let confirmPreviousFocus = null;
+
+  function syncModalPause() {
+    if (!state.started) return;
+    state.paused = tutActive || !$('confirm-overlay').classList.contains('hidden') ||
+      MODAL_ORDER.some(id => !$(id).classList.contains('hidden'));
+  }
+
+  function closeModal(id) {
+    $(id).classList.add('hidden');
+    syncModalPause();
+  }
+
+  function showConfirmation(title, message, acceptLabel, action) {
+    confirmPreviousFocus = document.activeElement;
+    confirmAction = action;
+    $('confirm-title').textContent = title;
+    $('confirm-message').textContent = message;
+    $('confirm-accept').textContent = acceptLabel;
+    $('confirm-overlay').classList.remove('hidden');
+    syncModalPause();
+    $('confirm-cancel').focus();
+  }
+
+  function cancelConfirmation() {
+    confirmAction = null;
+    $('confirm-overlay').classList.add('hidden');
+    syncModalPause();
+    if (confirmPreviousFocus && confirmPreviousFocus.focus) confirmPreviousFocus.focus();
+    confirmPreviousFocus = null;
+  }
+
+  function closeTopModal() {
+    if (!$('confirm-overlay').classList.contains('hidden')) { cancelConfirmation(); return true; }
+    if (tutActive) { closeTutorial(); return true; }
+    const open = MODAL_ORDER.find(id => !$(id).classList.contains('hidden'));
+    if (!open) return false;
+    closeModal(open);
+    return true;
+  }
+
+  function saveAudioSettings() {
+    try { localStorage.setItem(SETTINGS_KEY, JSON.stringify({ sfx: AudioFX.isSfx(), music: AudioFX.isMusic() })); } catch {}
+  }
+
+  function restoreAudioSettings() {
+    try {
+      const settings = JSON.parse(localStorage.getItem(SETTINGS_KEY));
+      if (settings && typeof settings.sfx === 'boolean') AudioFX.setSfx(settings.sfx);
+      if (settings && typeof settings.music === 'boolean') AudioFX.setMusic(settings.music);
+    } catch {}
+  }
+
+  function updateAudioSettingsUI() {
+    el.btnToggleSfx.textContent = `🔊 Звуки: ${AudioFX.isSfx() ? 'ВКЛ' : 'ВЫКЛ'}`;
+    el.btnToggleMusic.textContent = `🎵 Музыка: ${AudioFX.isMusic() ? 'ВКЛ' : 'ВЫКЛ'}`;
+    el.btnRadioToggle.classList.toggle('on', AudioFX.isMusic());
   }
 
   // ==================== ЦИКЛ КАДРОВ И РЕСАЙЗ ====================
@@ -4887,14 +4970,14 @@
       } else if (e.code === 'KeyQ') {
         if (state.started && !state.paused) toggleManualNight();
       } else if (e.code === 'KeyB') {
-        if (state.started) openShop();
+        if (state.started && !state.paused) openShop();
       } else if (e.code === 'BracketLeft' || e.code === 'Minus') {
         if (state.started && !state.paused && el.btnTimeSlower) el.btnTimeSlower.click();
       } else if (e.code === 'BracketRight' || e.code === 'Equal') {
         if (state.started && !state.paused && el.btnTimeFaster) el.btnTimeFaster.click();
       } else if (e.code === 'Escape' || e.code === 'KeyP') {
-        if (tutActive) {
-          closeTutorial();
+        if (closeTopModal()) {
+          e.preventDefault();
         } else if (state.started) {
           togglePause();
         }
@@ -5144,7 +5227,11 @@
 
     $('btn-start-new').addEventListener('click', () => {
       if (pendingStart) return;
-      startSession(false, { showTutorial: true, resetSave: true });
+      let hasSave = false;
+      try { hasSave = !!localStorage.getItem(SAVE_KEY); } catch {}
+      const startNew = () => startSession(false, { showTutorial: true });
+      if (hasSave) showConfirmation('Начать новую игру?', 'Текущий прогресс будет удалён без возможности восстановления.', 'Начать заново', startNew);
+      else startNew();
     });
     el.btnContinue.addEventListener('click', () => {
       if (pendingStart) return;
@@ -5250,6 +5337,7 @@
       AudioFX.setMusic(nextOn);
       el.btnRadioToggle.classList.toggle('on', nextOn);
       el.btnToggleMusic.textContent = `🎵 Музыка: ${nextOn ? 'ВКЛ' : 'ВЫКЛ'}`;
+      saveAudioSettings();
     });
 
     $('btn-shop').addEventListener('click', openShop);
@@ -5315,48 +5403,49 @@
 
     // Пауза и закрытие модалок
     function togglePause() {
-      const anyOpen = ['shop-overlay', 'bestiary-overlay', 'photo-overlay', 'credits-overlay']
-        .some(id => !$(id).classList.contains('hidden'));
-      if (anyOpen) {
-        ['shop-overlay', 'bestiary-overlay', 'photo-overlay', 'credits-overlay'].forEach(id => $(id).classList.add('hidden'));
-        state.paused = false;
-        return;
+      if (closeTopModal()) return;
+      if (state.started) {
+        el.pauseOverlay.classList.remove('hidden');
+        syncModalPause();
       }
-      state.paused = !state.paused;
-      el.pauseOverlay.classList.toggle('hidden', !state.paused);
     }
 
     $('btn-pause').addEventListener('click', togglePause);
-    $('btn-resume').addEventListener('click', () => {
-      state.paused = false;
-      el.pauseOverlay.classList.add('hidden');
-    });
+    $('btn-resume').addEventListener('click', () => closeModal('pause-overlay'));
     el.btnToggleSfx.addEventListener('click', () => {
       AudioFX.setSfx(!AudioFX.isSfx());
-      el.btnToggleSfx.textContent = `🔊 Звуки: ${AudioFX.isSfx() ? 'ВКЛ' : 'ВЫКЛ'}`;
+      updateAudioSettingsUI();
+      saveAudioSettings();
     });
     el.btnToggleMusic.addEventListener('click', () => {
       AudioFX.setMusic(!AudioFX.isMusic());
-      el.btnToggleMusic.textContent = `🎵 Музыка: ${AudioFX.isMusic() ? 'ВКЛ' : 'ВЫКЛ'}`;
-      el.btnRadioToggle.classList.toggle('on', AudioFX.isMusic());
+      updateAudioSettingsUI();
+      saveAudioSettings();
     });
 
-    $('btn-open-credits').addEventListener('click', () => el.creditsOverlay.classList.remove('hidden'));
-    $('btn-pause-credits').addEventListener('click', () => el.creditsOverlay.classList.remove('hidden'));
+    $('btn-open-credits').addEventListener('click', () => { el.creditsOverlay.classList.remove('hidden'); syncModalPause(); });
+    $('btn-pause-credits').addEventListener('click', () => { el.creditsOverlay.classList.remove('hidden'); syncModalPause(); });
+    function resetSave() {
+      try {
+        localStorage.removeItem(SAVE_KEY);
+        skipUnloadSave = true;
+        window.location.reload();
+      } catch {
+        showConfirmation('Ошибка сброса', 'Не удалось удалить сохранение. Проверьте настройки хранилища устройства.', 'Повторить', resetSave);
+      }
+    }
     $('btn-reset-save').addEventListener('click', () => {
-      skipUnloadSave = true;
-      localStorage.removeItem(SAVE_KEY);
-      window.location.reload();
+      showConfirmation('Сбросить прогресс?', 'Все игровые достижения и покупки будут удалены без возможности восстановления.', 'Сбросить', resetSave);
     });
 
+    $('confirm-cancel').addEventListener('click', cancelConfirmation);
+    $('confirm-accept').addEventListener('click', () => {
+      const action = confirmAction;
+      cancelConfirmation();
+      if (action) action();
+    });
     document.querySelectorAll('[data-close]').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const id = btn.getAttribute('data-close');
-        $(id).classList.add('hidden');
-        if (state.started && el.pauseOverlay.classList.contains('hidden')) {
-          state.paused = false;
-        }
-      });
+      btn.addEventListener('click', () => closeModal(btn.getAttribute('data-close')));
     });
 
     document.addEventListener('visibilitychange', () => {
@@ -5373,17 +5462,7 @@
     // Нативный Android-мост
     window.RODNICHOK_NATIVE = {
       onBackPressed() {
-        if (tutActive) {
-          closeTutorial();
-          return true;
-        }
-        const openModal = ['photo-overlay', 'credits-overlay', 'bestiary-overlay', 'shop-overlay', 'pause-overlay']
-          .find(id => !$(id).classList.contains('hidden'));
-        if (openModal) {
-          $(openModal).classList.add('hidden');
-          if (state.started) state.paused = false;
-          return true;
-        }
+        if (closeTopModal()) return true;
         if (el.sidebar.classList.contains('open')) {
           closeMobileChat();
           return true;
@@ -5410,12 +5489,14 @@
   WorldMod.onReady(() => {
     if (state.started) renderWorld();
   });
+  restoreAudioSettings();
+  updateAudioSettingsUI();
   bindEvents();
   resize();
   renderStartPrevs(true);
-  if (localStorage.getItem(SAVE_KEY)) {
-    el.btnContinue.classList.remove('hidden');
-  }
+  try {
+    if (localStorage.getItem(SAVE_KEY)) el.btnContinue.classList.remove('hidden');
+  } catch {}
   applyThemeBody();
   requestAnimationFrame(loop);
 })();

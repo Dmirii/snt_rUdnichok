@@ -1524,3 +1524,6 @@ code { background: #0c120e; color: #f6c445; padding: 1px 5px; border-radius: 4px
   font-size: 12.5px;
 }
 
+
+/* Подтверждение всегда поверх остальных окон. */
+#confirm-overlay { z-index: 80; }

@@ -34,7 +34,7 @@
   <link rel="preload" as="image" href="assets/logo-sheet.webp?v=15" fetchpriority="high" />
   <link rel="preload" as="image" href="assets/chars/player_male.jpg" fetchpriority="high" />
   <link rel="preload" as="image" href="assets/chars/player_female.jpg" fetchpriority="high" />
-  <link rel="stylesheet" href="css/style.css?v=25" />
+  <link rel="stylesheet" href="css/style.css?v=26" />
 </head>
 <body data-mode="day" data-season="summer">
   <div id="app">
@@ -219,6 +219,7 @@
           </button>
         </div>
 
+        <p id="start-error" role="alert"></p>
         <div class="start-actions">
           <button id="btn-continue" class="cta-btn secondary hidden">▶ ПРОДОЛЖИТЬ ИГРУ</button>
           <button id="btn-start-new" class="cta-btn primary">🌱 НАЧАТЬ НА УЧАСТКЕ № 13</button>
@@ -231,7 +232,7 @@
             <a href="privacy.html" class="link-btn">Конфиденциальность</a>
           </div>
           <div class="sf-ver-row">
-            <span id="app-version-tag" class="ver-tag">V25 · v1.25.0</span>
+            <span id="app-version-tag" class="ver-tag"></span>
           </div>
         </div>
       </div>
@@ -325,6 +326,17 @@
         </div>
       </div>
     </div>
+    <!-- Подтверждение необратимых действий -->
+    <div id="confirm-overlay" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-message">
+      <div class="dialog-card">
+        <div class="dialog-head"><h2 id="confirm-title">Подтвердите действие</h2></div>
+        <p id="confirm-message"></p>
+        <div class="pause-list">
+          <button id="confirm-cancel" class="cta-btn secondary" type="button">Отмена</button>
+          <button id="confirm-accept" class="cta-btn danger" type="button">Продолжить</button>
+        </div>
+      </div>
+    </div>
     <!-- ПОШАГОВЫЙ ТУТОРИАЛ ПРИ НОВОЙ ИГРЕ -->
     <div id="tutorial-overlay" class="hidden" role="dialog" aria-modal="true" aria-label="Обучение">
       <div id="tut-spotlight"></div>
@@ -344,8 +356,9 @@
     </div>
   </div>
 
-  <script src="js/audio.js?v=25"></script>
-  <script src="js/world.js?v=25"></script>
-  <script src="js/game.js?v=25"></script>
+  <script src="js/version.js?v=26"></script>
+  <script src="js/audio.js?v=26"></script>
+  <script src="js/world.js?v=26"></script>
+  <script src="js/game.js?v=26"></script>
 </body>
 </html>

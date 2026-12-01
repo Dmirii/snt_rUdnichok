@@ -16,3 +16,12 @@
 - **Разработчик:** Дмитрий Антонов (`dimaa@dimaa.ru`)
 - **Программист:** `AICoder_Alfa`
 - **Политика конфиденциальности:** [`privacy.html`](privacy.html)
+
+## Проверка и Android-сборка
+
+```sh
+npm ci
+npm test
+```
+
+Тесты проверяют игровую логику в JSDOM, но не заменяют Android/WebView. Версия игры и сборки задаётся в [`js/version.js`](js/version.js). Тестовый APK создаётся при push в `main` и `arena/*` в GitHub Actions; подписанная сборка запускается вручную только с `main`. Подробности о ключах, версии, проверке устройств и материалах для магазина — в [RELEASE.md](RELEASE.md). Публикации в магазин или GitHub Releases workflow не выполняет.
