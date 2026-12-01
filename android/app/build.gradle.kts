@@ -5,12 +5,15 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 
-val appVersionCode: Int = (project.findProperty("versionCode") as String?)?.toIntOrNull()
-    ?: System.getenv("APP_VERSION_CODE")?.toIntOrNull()
-    ?: 1
-val appVersionName: String = (project.findProperty("versionName") as String?)
-    ?: System.getenv("APP_VERSION_NAME")
-    ?: "1.0.0"
+// Web и Android получают версию из одного файла в репозитории.
+val versionSource = rootProject.projectDir.parentFile.resolve("js/version.js").readText()
+val codeMatch = Regex("versionCode:\\s*(\\d+)").find(versionSource)
+    ?: error("versionCode отсутствует в js/version.js")
+val appVersionCode = codeMatch.groupValues[1].toInt()
+require(appVersionCode in 1..2100000000) { "Недопустимый versionCode" }
+val nameMatch = Regex("versionName:\\s*'([0-9]+\\.[0-9]+\\.[0-9]+)'").find(versionSource)
+    ?: error("versionName отсутствует или некорректен в js/version.js")
+val appVersionName = nameMatch.groupValues[1]
 
 val keystoreFileEnv: String? = System.getenv("KEYSTORE_FILE")?.takeIf { it.isNotBlank() }
 val keystorePasswordEnv: String? = System.getenv("KEYSTORE_PASSWORD")

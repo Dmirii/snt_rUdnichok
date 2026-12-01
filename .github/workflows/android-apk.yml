@@ -1,139 +1,100 @@
-name: Build Android APK (RuStore)
+name: Android builds
 
 on:
-  workflow_dispatch:
-    inputs:
-      version_code:
-        description: 'Android versionCode (увеличивать +1 для каждого обновления в RuStore)'
-        required: true
-        default: '1'
-      version_name:
-        description: 'Android versionName (видимая версия, например 1.0.0)'
-        required: true
-        default: '1.0.0'
   push:
-    branches:
-      - main
-      - 'arena/*'
+    branches: [main, 'arena/*']
     paths:
       - 'android/**'
       - 'index.html'
+      - 'privacy.html'
       - 'css/**'
       - 'js/**'
       - 'assets/**'
+      - 'tests/**'
+      - 'package*.json'
       - '.github/workflows/android-apk.yml'
+  workflow_dispatch:
+    inputs:
+      build_type:
+        description: 'Debug для тестирования или подписанный release для RuStore'
+        type: choice
+        options: [debug, release]
+        default: debug
+        required: true
+
+permissions:
+  contents: read
 
 jobs:
   build-android:
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
-
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Verify JS syntax before packaging
-        run: |
-          node --check js/audio.js
-          node --check js/world.js
-          node --check js/game.js
-
-      - name: Setup JDK 17
-        uses: actions/setup-java@v4
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
         with:
-          distribution: 'temurin'
+          node-version: '22'
+          cache: npm
+      - name: Install and test
+        run: |
+          npm ci
+          npm test
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
           java-version: '17'
-
-      - name: Setup Gradle 8.10.2
-        uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.10.2'
 
-      - name: Determine version and signing mode
-        id: meta
+      - name: Build debug APK (test only)
+        if: github.event_name != 'workflow_dispatch' || inputs.build_type == 'debug'
+        working-directory: android
+        run: gradle assembleDebug --no-daemon
+      - name: Upload debug APK
+        if: github.event_name != 'workflow_dispatch' || inputs.build_type == 'debug'
+        uses: actions/upload-artifact@v4
+        with:
+          name: rodnichok-debug-apk
+          path: android/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Validate release signing
+        if: github.event_name == 'workflow_dispatch' && inputs.build_type == 'release'
         env:
           KS_B64: ${{ secrets.RUSTORE_KEYSTORE_BASE64 }}
           KS_PASS: ${{ secrets.RUSTORE_KEYSTORE_PASSWORD }}
           K_ALIAS: ${{ secrets.RUSTORE_KEY_ALIAS }}
           K_PASS: ${{ secrets.RUSTORE_KEY_PASSWORD }}
         run: |
-          VC="${{ github.event.inputs.version_code }}"
-          VN="${{ github.event.inputs.version_name }}"
-          if [ -z "$VC" ]; then VC="1"; fi
-          if [ -z "$VN" ]; then
-            if [[ "${{ github.ref }}" == refs/tags/v* ]]; then
-              VN="${GITHUB_REF_NAME#v}"
-            else
-              VN="1.0.0"
-            fi
+          if [ "$GITHUB_REF" != 'refs/heads/main' ]; then
+            echo 'Release builds are only allowed from main.' >&2; exit 1
           fi
-          echo "version_code=$VC" >> "$GITHUB_OUTPUT"
-          echo "version_name=$VN" >> "$GITHUB_OUTPUT"
-
-          if [ -n "$KS_B64" ] && [ -n "$KS_PASS" ] && [ -n "$K_ALIAS" ] && [ -n "$K_PASS" ]; then
-            echo "$KS_B64" | base64 --decode > /tmp/rustore-release.keystore
-            echo "signed=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "signed=false" >> "$GITHUB_OUTPUT"
+          if [ -z "$KS_B64" ] || [ -z "$KS_PASS" ] || [ -z "$K_ALIAS" ] || [ -z "$K_PASS" ]; then
+            echo 'Release signing secrets are missing; refusing to build a release.' >&2; exit 1
           fi
+          umask 077
+          printf '%s' "$KS_B64" | base64 --decode > "$RUNNER_TEMP/rodnichok-release.keystore"
 
-      - name: Build Signed Release APK & AAB (for RuStore)
-        if: steps.meta.outputs.signed == 'true'
+      - name: Build signed release APK and AAB
+        if: github.event_name == 'workflow_dispatch' && inputs.build_type == 'release'
         working-directory: android
         env:
-          KEYSTORE_FILE: /tmp/rustore-release.keystore
+          KEYSTORE_FILE: ${{ runner.temp }}/rodnichok-release.keystore
           KEYSTORE_PASSWORD: ${{ secrets.RUSTORE_KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.RUSTORE_KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.RUSTORE_KEY_PASSWORD }}
-        run: |
-          gradle assembleRelease bundleRelease \
-            -PversionCode=${{ steps.meta.outputs.version_code }} \
-            -PversionName=${{ steps.meta.outputs.version_name }} \
-            --no-daemon
-
-      - name: Build Debug Test APK
-        if: steps.meta.outputs.signed != 'true'
-        working-directory: android
-        run: |
-          gradle assembleDebug \
-            -PversionCode=${{ steps.meta.outputs.version_code }} \
-            -PversionName=${{ steps.meta.outputs.version_name }} \
-            --no-daemon
-
-      - name: Publish direct APK to GitHub Releases
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          VN: ${{ steps.meta.outputs.version_name }}
-          VC: ${{ steps.meta.outputs.version_code }}
-          SIGNED: ${{ steps.meta.outputs.signed }}
-        run: |
-          if [ "$SIGNED" = "true" ]; then
-            TAG="v${VN}"
-            cp android/app/build/outputs/apk/release/*.apk "snt-rodnichok-v${VN}-release.apk"
-            cp android/app/build/outputs/bundle/release/*.aab "snt-rodnichok-v${VN}-release.aab"
-            if gh release view "$TAG" >/dev/null 2>&1; then
-              gh release upload "$TAG" "snt-rodnichok-v${VN}-release.apk" "snt-rodnichok-v${VN}-release.aab" --clobber
-            else
-              gh release create "$TAG" "snt-rodnichok-v${VN}-release.apk" "snt-rodnichok-v${VN}-release.aab" \
-                --target "${{ github.sha }}" \
-                --title "СНТ «Родничок» v${VN} (RuStore Release)" \
-                --notes "Подписанная релизная сборка v${VN} (versionCode ${VC}) для RuStore."
-            fi
-          else
-            TAG="test-apk"
-            cp android/app/build/outputs/apk/debug/*.apk "snt-rodnichok-test.apk"
-            if gh release view "$TAG" >/dev/null 2>&1; then
-              gh release upload "$TAG" "snt-rodnichok-test.apk" --clobber
-            else
-              gh release create "$TAG" "snt-rodnichok-test.apk" \
-                --target "${{ github.sha }}" \
-                --prerelease \
-                --title "СНТ «Родничок» (Тестовый APK)" \
-                --notes "Тестовая debug-сборка v${VN} для установки на Android."
-            fi
-          fi
-
-      - name: Clean up temporary keystore
+        run: gradle assembleRelease bundleRelease --no-daemon
+      - name: Upload release artifacts (no automatic publication)
+        if: github.event_name == 'workflow_dispatch' && inputs.build_type == 'release'
+        uses: actions/upload-artifact@v4
+        with:
+          name: rodnichok-signed-release
+          path: |
+            android/app/build/outputs/apk/release/*.apk
+            android/app/build/outputs/bundle/release/*.aab
+          if-no-files-found: error
+          retention-days: 14
+      - name: Remove temporary keystore
         if: always()
-        run: rm -f /tmp/rustore-release.keystore
+        run: rm -f "$RUNNER_TEMP/rodnichok-release.keystore"
