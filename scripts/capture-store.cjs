@@ -3,7 +3,9 @@ const chromiumBin = require('@sparticuz/chromium');
 const fs = require('node:fs');
 const path = require('node:path');
 
-async function capture(browser, directory, contextOptions) {
+async function capture(directory, contextOptions) {
+  console.log('Starting capture:', directory);
+  const browser = await chromium.launch({ executablePath: await chromiumBin.executablePath(), args: chromiumBin.args, headless: true });
   fs.mkdirSync(directory, { recursive: true });
   const context = await browser.newContext({ ...contextOptions, locale: 'ru-RU' });
   const page = await context.newPage();
@@ -27,15 +29,11 @@ async function capture(browser, directory, contextOptions) {
   await page.locator('#btn-shop').evaluate(el => el.click());
   await page.waitForTimeout(700);
   await screenshot('05-shop.png');
-  await context.close();
+  console.log('Finished capture:', directory);
+  await browser.close();
 }
 
 (async () => {
-  const browser = await chromium.launch({ executablePath: await chromiumBin.executablePath(), args: chromiumBin.args, headless: true });
-  try {
-    await capture(browser, 'store/screenshots', { viewport: { width: 800, height: 450 }, deviceScaleFactor: 1.6, isMobile: true, hasTouch: true });
-    await capture(browser, 'store/screenshots-desktop', { viewport: { width: 1600, height: 900 }, deviceScaleFactor: 1, isMobile: false, hasTouch: false });
-  } finally {
-    await browser.close();
-  }
+  await capture('store/screenshots', { viewport: { width: 800, height: 450 }, deviceScaleFactor: 1.6, isMobile: true, hasTouch: true });
+  await capture('store/screenshots-desktop', { viewport: { width: 1600, height: 900 }, deviceScaleFactor: 1, isMobile: false, hasTouch: false });
 })().catch(e => { console.error(e); process.exit(1); });
