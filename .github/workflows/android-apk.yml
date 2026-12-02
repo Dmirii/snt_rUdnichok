@@ -68,11 +68,18 @@ jobs:
           K_ALIAS: ${{ secrets.RUSTORE_KEY_ALIAS }}
           K_PASS: ${{ secrets.RUSTORE_KEY_PASSWORD }}
         run: |
-          if [ -z "$KS_B64" ] || [ -z "$KS_PASS" ] || [ -z "$K_ALIAS" ] || [ -z "$K_PASS" ]; then
-            echo 'Release signing secrets are missing; refusing to build a release.' >&2; exit 1
-          fi
+          missing=false
+          for name in KS_B64 KS_PASS K_ALIAS K_PASS; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Release signing secret $name is missing or not available to this workflow."
+              missing=true
+            fi
+          done
+          if [ "$missing" = true ]; then exit 1; fi
           umask 077
-          printf '%s' "$KS_B64" | base64 --decode > "$RUNNER_TEMP/rodnichok-release.keystore"
+          if ! printf '%s' "$KS_B64" | base64 --decode > "$RUNNER_TEMP/rodnichok-release.keystore"; then
+            echo '::error::Release keystore is not valid base64.'; exit 1
+          fi
 
       - name: Build signed release APK and AAB
         if: github.event_name == 'workflow_dispatch' && inputs.build_type == 'release'
@@ -98,6 +105,8 @@ jobs:
         run: rm -f "$RUNNER_TEMP/rodnichok-release.keystore"
 
   screenshots:
+    permissions:
+      contents: write
     if: github.event_name == 'workflow_dispatch' && inputs.build_type == 'screenshots'
     runs-on: ubuntu-latest
     steps:
@@ -120,3 +129,13 @@ jobs:
           path: store/screenshots/*.png
           if-no-files-found: error
           retention-days: 14
+      - name: Save screenshots on the current working branch
+        if: startsWith(github.ref, 'refs/heads/arena/')
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add store/screenshots/*.png
+          if ! git diff --cached --quiet; then
+            git commit -m "Add mobile-sized gameplay screenshots"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+          fi
