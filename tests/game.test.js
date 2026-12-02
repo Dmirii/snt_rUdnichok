@@ -210,3 +210,21 @@ for (const scenario of [
     }
   });
 }
+
+test('в текстах игры нет исключённых географических названий', () => {
+  const unwanted = /\u043f\u043e\u0433\u0438|\u0442\u043e\u0441\u043d\u0435\u043d\u0441\u043a/i;
+  for (const path of ['index.html', 'js/game.js', 'js/world.js', 'README.md', 'RELEASE.md', 'package.json']) {
+    assert.doesNotMatch(fs.readFileSync(path, 'utf8'), unwanted, path);
+  }
+  assert.match(fs.readFileSync('index.html', 'utf8'), /А-120/);
+  assert.match(fs.readFileSync('index.html', 'utf8'), /Родничок/i);
+});
+
+test('название игры согласовано для Android и карточки магазина', () => {
+  const strings = fs.readFileSync('android/app/src/main/res/values/strings.xml', 'utf8');
+  const release = fs.readFileSync('RELEASE.md', 'utf8');
+  assert.match(strings, /<string name="app_name">роДНИЧОК<\/string>/);
+  assert.match(html, /<title>роДНИЧОК — симулятор СНТ<\/title>/);
+  assert.match(release, /Название для RuStore:\*\* роДНИЧОК — симулятор СНТ/);
+  assert.ok('роДНИЧОК — симулятор СНТ'.length <= 30);
+});

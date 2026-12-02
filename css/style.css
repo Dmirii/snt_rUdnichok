@@ -864,6 +864,14 @@ body[data-mode="night"] .foot-btn.primary {
   margin-bottom: 10px;
 }
 
+.start-title {
+  margin: 0 0 7px;
+  color: #f6dd9b;
+  font-size: 19px;
+  text-align: center;
+}
+.start-title span { font-size: 15px; font-weight: 500; }
+
 .start-lead {
   font-size: 13px;
   color: #cde0d2;
