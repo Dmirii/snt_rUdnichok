@@ -1,7 +1,7 @@
 {
   "name": "snt-rodnichok",
   "version": "1.0.0",
-  "description": "Юмористический симулятор дачной жизни и ночного хоррор-блэкаута **«РОДНИЧОК ↔ ...ДНИЧОК»** (массив «Поги», Тосненский район, река Винокурка и бетонка А-120).",
+  "description": "Юмористический симулятор дачной жизни и ночного хоррор-блэкаута **«РОДНИЧОК ↔ ...ДНИЧОК»** (река Винокурка и бетонка А-120).",
   "scripts": {
     "test": "node --check js/version.js && node --check js/audio.js && node --check js/world.js && node --check js/game.js && node --test tests/*.test.js"
   },
@@ -14,7 +14,9 @@
   },
   "homepage": "https://github.com/Dmirii/snt_rUdnichok#readme",
   "devDependencies": {
-    "jsdom": "^26.1.0"
+    "@sparticuz/chromium": "^140.0.0",
+    "jsdom": "^26.1.0",
+    "playwright-core": "^1.55.1"
   },
   "private": true
 }

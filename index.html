@@ -3,26 +3,26 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>СНТ «Родничок» — Дача и Ночной Блэкаут</title>
-  <meta name="description" content="Симулятор дачной жизни в массиве «Поги» у реки Винокурки. Днём — Участок № 13, соседи и вертолёт Василия; ночью и в блэкауты — мистический режим «...ДНИЧОК»!" />
+  <title>роДНИЧОК — симулятор СНТ</title>
+  <meta name="description" content="Симулятор дачной жизни в СНТ «Родничок» у реки Винокурки. Днём — Участок № 13, соседи и вертолёт Василия; ночью и в блэкауты — мистический режим «...ДНИЧОК»!" />
   <meta name="theme-color" content="#1e442f" />
 
   <!-- Open Graph / Мессенджеры MAX, VK, Telegram, WhatsApp -->
   <meta property="og:type" content="website" />
-  <meta property="og:site_name" content="СНТ «Родничок»" />
+  <meta property="og:site_name" content="роДНИЧОК" />
   <meta property="og:locale" content="ru_RU" />
   <meta property="og:url" content="https://dmirii.github.io/snt_rUdnichok/" />
-  <meta property="og:title" content="СНТ «Родничок» — Дача и Ночной Блэкаут" />
+  <meta property="og:title" content="роДНИЧОК — симулятор СНТ" />
   <meta property="og:description" content="Днём — дача, рассада и вертолёты Василия; ночью и в блэкауты — хоррор-выживание «...ДНИЧОК», Чёрный дачник и Чудище с плотины!" />
   <meta property="og:image" content="https://dmirii.github.io/snt_rUdnichok/assets/og-preview.jpg" />
   <meta property="og:image:secure_url" content="https://dmirii.github.io/snt_rUdnichok/assets/og-preview.jpg" />
   <meta property="og:image:type" content="image/jpeg" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
-  <meta property="og:image:alt" content="Логотип игры СНТ «Родничок» — Место для не спокойной жизни" />
+  <meta property="og:image:alt" content="Логотип игры «роДНИЧОК» — место для неспокойной жизни" />
 
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="СНТ «Родничок» — Дача и Ночной Блэкаут" />
+  <meta name="twitter:title" content="роДНИЧОК — симулятор СНТ" />
   <meta name="twitter:description" content="Симулятор дачи в СНТ «Родничок» и ночного режима «...ДНИЧОК»." />
   <meta name="twitter:image" content="https://dmirii.github.io/snt_rUdnichok/assets/og-preview.jpg" />
 
@@ -34,7 +34,7 @@
   <link rel="preload" as="image" href="assets/logo-sheet.webp?v=15" fetchpriority="high" />
   <link rel="preload" as="image" href="assets/chars/player_male.jpg" fetchpriority="high" />
   <link rel="preload" as="image" href="assets/chars/player_female.jpg" fetchpriority="high" />
-  <link rel="stylesheet" href="css/style.css?v=26" />
+  <link rel="stylesheet" href="css/style.css?v=28" />
 </head>
 <body data-mode="day" data-season="summer">
   <div id="app">
@@ -118,7 +118,7 @@
         <!-- ПЛАВАЮЩАЯ МИНИКАРТА (ПК) -->
         <div id="minimap-wrap">
           <canvas id="minimap-canvas" width="168" height="120"></canvas>
-          <div id="minimap-label">ПОГИ · ВИНОКУРКА</div>
+          <div id="minimap-label">РОДНИЧОК · ВИНОКУРКА</div>
         </div>
 
         <!-- АКТИВНАЯ ЦЕЛЬ / КВЕСТОВЫЙ НАВИГАТОР НА КАРТЕ -->
@@ -198,8 +198,9 @@
     <div id="start-overlay" class="modal-backdrop">
       <div class="start-card">
         <canvas id="logo-canvas" width="520" height="292"></canvas>
+        <h1 class="start-title">роДНИЧОК <span>— симулятор СНТ</span></h1>
         <p class="start-lead">
-          Массив «Поги», А-120 и река Винокурка. Днём — уютная дача, рассада и вертолёты Василия; ночью и в блэкауты — хоррор-выживание <b>«...ДНИЧОК»</b>, Чёрный дачник и Чудище с плотины.
+          СНТ «Родничок», А-120 и река Винокурка. Днём — уютная дача, рассада и вертолёты Василия; ночью и в блэкауты — хоррор-выживание <b>«...ДНИЧОК»</b>, Чёрный дачник и Чудище с плотины.
         </p>
 
         <div class="hero-picker">
@@ -287,7 +288,7 @@
     <div id="pause-overlay" class="modal-backdrop hidden">
       <div class="dialog-card">
         <div class="dialog-head">
-          <h2>⏸ Пауза · СНТ «Родничок»</h2>
+          <h2>⏸ Пауза · роДНИЧОК</h2>
           <button class="close-btn" data-close="pause-overlay">✕</button>
         </div>
         <div class="pause-list">
@@ -309,7 +310,7 @@
           <button class="close-btn" data-close="credits-overlay">✕</button>
         </div>
         <div class="credits-body">
-          <p><b>СНТ «Родничок»</b> (<code>ru.dimaa.rodnichok</code>) — юмористический дачный симулятор и ночной хоррор-режим «...Дничок».</p>
+          <p><b>роДНИЧОК — симулятор СНТ</b> (<code>ru.dimaa.rodnichok</code>) — юмористический дачный симулятор и ночной хоррор-режим «...Дничок».</p>
           <ul>
             <li><b>Разработчик:</b> Дмитрий Антонов</li>
             <li><b>Программист:</b> <code>AICoder_Alfa</code></li>
@@ -356,9 +357,9 @@
     </div>
   </div>
 
-  <script src="js/version.js?v=26"></script>
+  <script src="js/version.js?v=28"></script>
   <script src="js/audio.js?v=26"></script>
-  <script src="js/world.js?v=26"></script>
-  <script src="js/game.js?v=26"></script>
+  <script src="js/world.js?v=28"></script>
+  <script src="js/game.js?v=28"></script>
 </body>
 </html>
