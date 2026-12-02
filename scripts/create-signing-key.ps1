@@ -1,4 +1,4 @@
-# Создаёт ключ для подписи Android и значения GitHub Actions secrets.
+﻿# Создаёт ключ для подписи Android и значения GitHub Actions secrets.
 # Ничего не отправляет в интернет и не записывает в репозиторий.
 $ErrorActionPreference = 'Stop'
 
