@@ -14,7 +14,9 @@
   },
   "homepage": "https://github.com/Dmirii/snt_rUdnichok#readme",
   "devDependencies": {
-    "jsdom": "^26.1.0"
+    "@sparticuz/chromium": "^140.0.0",
+    "jsdom": "^26.1.0",
+    "playwright-core": "^1.55.1"
   },
   "private": true
 }

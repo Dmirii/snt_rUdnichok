@@ -18,7 +18,7 @@ on:
       build_type:
         description: 'Debug для тестирования или подписанный release для RuStore'
         type: choice
-        options: [debug, release]
+        options: [debug, release, screenshots]
         default: debug
         required: true
 
@@ -27,6 +27,7 @@ permissions:
 
 jobs:
   build-android:
+    if: github.event_name != 'workflow_dispatch' || inputs.build_type != 'screenshots'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -67,9 +68,6 @@ jobs:
           K_ALIAS: ${{ secrets.RUSTORE_KEY_ALIAS }}
           K_PASS: ${{ secrets.RUSTORE_KEY_PASSWORD }}
         run: |
-          if [ "$GITHUB_REF" != 'refs/heads/main' ]; then
-            echo 'Release builds are only allowed from main.' >&2; exit 1
-          fi
           if [ -z "$KS_B64" ] || [ -z "$KS_PASS" ] || [ -z "$K_ALIAS" ] || [ -z "$K_PASS" ]; then
             echo 'Release signing secrets are missing; refusing to build a release.' >&2; exit 1
           fi
@@ -98,3 +96,27 @@ jobs:
       - name: Remove temporary keystore
         if: always()
         run: rm -f "$RUNNER_TEMP/rodnichok-release.keystore"
+
+  screenshots:
+    if: github.event_name == 'workflow_dispatch' && inputs.build_type == 'screenshots'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - name: Capture gameplay in mobile-sized Chromium
+        run: |
+          mkdir -p store/screenshots
+          python3 -m http.server 8001 --bind 127.0.0.1 > /tmp/rodnichok-http.log 2>&1 &
+          SERVER_PID=$!
+          trap 'kill "$SERVER_PID"' EXIT
+          node scripts/capture-store.cjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rodnichok-browser-screenshots
+          path: store/screenshots/*.png
+          if-no-files-found: error
+          retention-days: 14

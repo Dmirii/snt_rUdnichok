@@ -1,0 +1,27 @@
+const { chromium } = require('playwright-core');
+const chromiumBin = require('@sparticuz/chromium');
+(async () => {
+  const browser = await chromium.launch({executablePath: await chromiumBin.executablePath(), args: chromiumBin.args, headless: true});
+  const context = await browser.newContext({viewport:{width:800,height:450}, deviceScaleFactor:1.6, isMobile:true, hasTouch:true, locale:'ru-RU'});
+  const page = await context.newPage();
+  page.on('pageerror', e => console.error('PAGE ERROR:', e.message));
+  await page.goto('http://127.0.0.1:8001/', {waitUntil:'networkidle'});
+  await page.click('#btn-start-new');
+  await page.locator('#tutorial-overlay:not(.hidden)').waitFor({timeout:10000});
+  await page.click('#btn-tut-skip');
+  await page.waitForTimeout(2000);
+  await page.screenshot({path:'store/screenshots/01-summer.png'});
+  await page.locator('[data-season="autumn"]').evaluate(el => el.click());
+  await page.waitForTimeout(1000);
+  await page.screenshot({path:'store/screenshots/02-autumn.png'});
+  await page.locator('[data-season="winter"]').evaluate(el => el.click());
+  await page.waitForTimeout(1000);
+  await page.screenshot({path:'store/screenshots/03-winter.png'});
+  await page.locator('#btn-toggle-mode').evaluate(el => el.click());
+  await page.waitForTimeout(1000);
+  await page.screenshot({path:'store/screenshots/04-night.png'});
+  await page.locator('#btn-shop').evaluate(el => el.click());
+  await page.waitForTimeout(700);
+  await page.screenshot({path:'store/screenshots/05-shop.png'});
+  await browser.close();
+})().catch(e=>{console.error(e);process.exit(1)});

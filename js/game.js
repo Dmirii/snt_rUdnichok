@@ -324,6 +324,69 @@
     }
   ];
 
+  // Каждое сезонное поручение — последовательность конкретных действий, а не реальные платежи.
+  const SEASONAL_QUESTS = {
+    winter: {
+      title: 'Топим печь Бабы Зины', icon: '🔥', reward: 145, charId: 'baba_zina',
+      intro: 'Сосед, мороз крепчает! Принеси дрова от магазина и помоги затопить мою печь на 7-й линии.',
+      done: 'Ой, спасибо, милок! Печка разгорелась, теперь дома и котам тепло!',
+      steps: [
+        { x: 752, y: 1222, label: 'Взять дрова у магазина', action: 'Взять дрова для Бабы Зины' },
+        { x: 1925, y: 976, label: 'Затопить печь на 7-й линии', action: 'Затопить печь Бабы Зины' }
+      ]
+    },
+    autumn: {
+      title: 'Заготовка дров на зиму', icon: '🪵', reward: 130, charId: 'kesha',
+      intro: 'Осень! Помоги заготовить дрова: забери чурбаки у моей мастерской и сложи поленницу у Михалыча.',
+      done: 'Поленница готова, теперь Михалычу зима не страшна! Спасибо, сосед!',
+      steps: [
+        { x: 525, y: 720, label: 'Заготовить дрова у Кеши', action: 'Наколоть и забрать дрова' },
+        { x: 500, y: 976, label: 'Сложить дрова у Михалыча', action: 'Сложить дрова в поленницу' }
+      ]
+    },
+    summer: {
+      title: 'Помощь председателю со взносами', icon: '📋', reward: 160, charId: 'vitalich',
+      intro: 'Сосед, помоги правлению собрать задолженности по взносам: зайди к Коле и Андрею, потом принеси ведомость в правление.',
+      done: 'Спасибо! Ведомость и собранные взносы переданы в правление. Порядок в СНТ!',
+      steps: [
+        { x: 1085, y: 720, label: 'Зайти к Коле за взносом', action: 'Получить взнос у Коли' },
+        { x: 1645, y: 720, label: 'Зайти к Андрею за взносом', action: 'Получить взнос у Андрея' },
+        { x: 1061, y: 1222, label: 'Передать взносы в правление', action: 'Сдать взносы и ведомость председателю' }
+      ]
+    }
+  };
+
+  function currentSeasonalStep() {
+    const q = state.seasonalQuest;
+    const def = q && SEASONAL_QUESTS[q.kind];
+    return def && Number.isInteger(q.step) ? def.steps[q.step] || null : null;
+  }
+
+  function postSeasonalQuest(restored) {
+    const q = state.seasonalQuest;
+    const step = currentSeasonalStep();
+    if (!step) return;
+    const def = SEASONAL_QUESTS[q.kind];
+    addChatMessage({
+      charId: def.charId, sender: CAST[def.charId].name,
+      text: restored ? `Напоминаю: ${def.title}. Текущий этап: ${step.label}.` : def.intro,
+      target: { x: step.x, y: step.y, label: step.label, tagLabel: `${def.icon} ${step.label}`,
+        icon: def.icon, taskKind: 'seasonal', questRef: q, doneLabel: '✓ Поручение выполнено' }
+    });
+  }
+
+  function startSeasonalQuest(kind) {
+    if (state.seasonalQuest || !SEASONAL_QUESTS[kind] || state.seasonalLastStarted[kind] === state.day) return false;
+    state.seasonalQuest = { kind, step: 0 };
+    state.seasonalLastStarted[kind] = state.day;
+    const def = SEASONAL_QUESTS[kind];
+    const step = def.steps[0];
+    postSeasonalQuest(false);
+    if (!pingTarget || !pingTarget.urgent) setPing(step.x, step.y, step.label, 240, def.icon, null, false, { taskKind: 'seasonal' });
+    saveGame();
+    return true;
+  }
+
   // ==================== РЕСУРСЫ ИЗОБРАЖЕНИЙ (ПРИОРИТЕТ: СТАРТ → КАРТА → СОСЕДИ) ====================
   const imgs = {};
   let restPreloaded = false;
@@ -489,6 +552,8 @@
     story: { blackDachnik: 0, vinokurka: 0 },
     stats: { ordersDone: 0, floodsCleared: 0, petsSaved: 0, firesPutOut: 0, dpsChecked: 0, fishCaught: 0 },
     activeOrder: null,
+    seasonalQuest: null,
+    seasonalLastStarted: {},
     snappedPhotos: 0
   };
 
@@ -696,6 +761,7 @@
       case 'dog': return entities.dog === t.followRef;
       case 'cat': return entities.cats.includes(t.followRef);
       case 'order': return state.activeOrder === t.orderRef;
+      case 'seasonal': return state.seasonalQuest === t.questRef;
       case 'crate': return entities.crates.includes(t.followRef);
       case 'fire': return entities.fires.includes(t.followRef);
       case 'monster': return entities.monster === t.followRef;
@@ -714,6 +780,10 @@
       if (!entry.done && entry.target && entry.target.taskKind === 'order' && state.activeOrder === entry.target.orderRef && state.activeOrder.picked) {
         const nextLbl = `📬 Отнести (${state.activeOrder.itemName})`;
         if (entry.btn.textContent !== nextLbl) entry.btn.textContent = nextLbl;
+      }
+      if (!entry.done && entry.target && entry.target.taskKind === 'seasonal' && state.seasonalQuest === entry.target.questRef) {
+        const step = currentSeasonalStep();
+        if (step) entry.btn.textContent = `${SEASONAL_QUESTS[state.seasonalQuest.kind].icon} ${step.label}`;
       }
       if (!entry.done && !isChatTaskActive(entry)) {
         entry.done = true;
@@ -798,6 +868,12 @@
           py = state.activeOrder.dropY;
           plabel = `Отнести: ${state.activeOrder.itemName}`;
           picon = '📬';
+        }
+        if (t.taskKind === 'seasonal' && state.seasonalQuest === t.questRef) {
+          const step = currentSeasonalStep();
+          if (!step) return;
+          px = step.x; py = step.y; plabel = step.label;
+          picon = SEASONAL_QUESTS[state.seasonalQuest.kind].icon;
         }
         setPing(
           px,
@@ -963,6 +1039,10 @@
         followRef: sn,
         urgent: true
       });
+    }
+    if (currentSeasonalStep()) {
+      const step = currentSeasonalStep();
+      goals.push({ id: 'seasonal', icon: SEASONAL_QUESTS[state.seasonalQuest.kind].icon, label: step.label, x: step.x, y: step.y, followRef: null, urgent: false, taskKind: 'seasonal' });
     }
     if (state.activeOrder) {
       const ord = state.activeOrder;
@@ -1162,6 +1242,7 @@
       entities.leafPiles.length +
       (entities.dog ? 1 : 0) +
       (state.activeOrder ? 1 : 0) +
+      (state.seasonalQuest ? 1 : 0) +
       (entities.dpsPost ? 1 : 0) +
       (state.blackout ? 1 : 0) +
       (entities.monster ? 1 : 0);
@@ -1183,6 +1264,13 @@
     if (p.taskKind === 'mihalych' || (p.label && p.label.indexOf('Михалыч') >= 0)) {
       if (typeof p.mihSeq === 'number' && mihalychSeq > p.mihSeq) return false;
       if (mihalychQuietDay === state.day) return false;
+    }
+    if (p.taskKind === 'seasonal') {
+      const step = currentSeasonalStep();
+      if (!step) return false;
+      p.x = step.x; p.y = step.y; p.label = step.label;
+      p.icon = SEASONAL_QUESTS[state.seasonalQuest.kind].icon;
+      return true;
     }
     if (p.taskKind === 'order' || p.icon === '🧺' || p.icon === '📬') {
       if (!state.activeOrder) return false;
@@ -1941,6 +2029,7 @@
       return;
     }
 
+    if (startSeasonalQuest(state.season)) return;
     const hour = state.timeMin / 60;
     const r = Math.random();
     const s = state.season;
@@ -2459,6 +2548,11 @@
         return { id: 'cat', idx: i, label: `[E] Погладить и вернуть котика (+65 ₽)` };
       }
     }
+    // Сезонные поручения можно завершить даже после смены сезона.
+    const seasonalStep = currentSeasonalStep();
+    if (seasonalStep && Math.hypot(player.x - seasonalStep.x, player.y - seasonalStep.y) < 125) {
+      return { id: 'seasonal', label: `[E] ${seasonalStep.action}` };
+    }
     // 7. Заказ взаимовыручки из дачного чата (достаёт прямо с дороги вдоль забора)
     if (state.activeOrder) {
       const ord = state.activeOrder;
@@ -2663,6 +2757,29 @@
       }
       scheduleEventRest(65);
       if (pingTarget && pingTarget.followRef === cat) { pingTarget = null; focusNextGoal(true); }
+    } else if (act.id === 'seasonal') {
+      const q = state.seasonalQuest;
+      const def = SEASONAL_QUESTS[q.kind];
+      q.step++;
+      if (q.step < def.steps.length) {
+        const step = def.steps[q.step];
+        floatText(player.x, player.y - 24, `✓ ${step.label}`, '#ffe28a');
+        setPing(step.x, step.y, step.label, 240, def.icon, null, false, { taskKind: 'seasonal', manual: true });
+      } else {
+        state.seasonalQuest = null;
+        state.rubles += def.reward;
+        state.rep += 12;
+        state.zen = Math.min(100, state.zen + 10);
+        if (q.kind === 'winter') state.heat = Math.min(100, state.heat + 15);
+        state.stats.seasonalDone = (state.stats.seasonalDone || 0) + 1;
+        AudioFX.playCoin();
+        floatText(player.x, player.y - 24, `+${def.reward} ₽ · ${def.title}`, '#68d391');
+        addChatMessage({ charId: def.charId, sender: CAST[def.charId].name, text: def.done });
+        scheduleEventRest(75);
+        if (pingTarget && pingTarget.taskKind === 'seasonal') pingTarget = null;
+        focusNextGoal(true);
+      }
+      syncChatTaskButtons();
     } else if (act.id === 'order_pick') {
       state.activeOrder.picked = true;
       AudioFX.playCoin();
@@ -4267,6 +4384,7 @@
       else if (sId === 'summer' && entities.fires.length === 0) spawnFire();
     }
 
+    if (prev !== sId && state.started) startSeasonalQuest(sId);
     syncChatTaskButtons();
     saveGame();
   }
@@ -4405,6 +4523,8 @@
         const baseLetters = Object.assign({}, state.lettersFound);
         const baseBestiary = Object.assign({}, state.bestiary);
         Object.assign(state, d.state);
+        if (!state.seasonalLastStarted || typeof state.seasonalLastStarted !== 'object') state.seasonalLastStarted = {};
+        if (state.seasonalQuest && !currentSeasonalStep()) state.seasonalQuest = null;
         state.upgrades = Object.assign(baseUpgrades, d.state.upgrades || {});
         state.tools = Object.assign(baseTools, d.state.tools || {});
         state.story = Object.assign(baseStory, d.state.story || {});
@@ -4632,6 +4752,7 @@
         }, 900);
       }
     }
+    if (loadedSave && state.seasonalQuest && currentSeasonalStep()) postSeasonalQuest(true);
     saveGame();
     if (opts && opts.showTutorial) {
       startTutorial();

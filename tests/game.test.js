@@ -156,3 +156,57 @@ test('иконка для магазина имеет нужные размер�
   assert.equal(icon[25], 2); // PNG RGB, без альфа-канала
   assert.ok(icon.length <= 3 * 1024 * 1024);
 });
+
+test('сезонные поручения выдаются при смене сезона и не теряются после сохранения', () => {
+  const g = started();
+  g.w.document.querySelector('[data-season="winter"]').click();
+  let data = g.save();
+  assert.equal(data.state.seasonalQuest.kind, 'winter');
+  assert.equal(data.state.seasonalQuest.step, 0);
+  g.w.document.querySelector('[data-season="autumn"]').click();
+  assert.equal(g.save().state.seasonalQuest.kind, 'winter');
+  const raw = g.w.localStorage.getItem(SAVE);
+  g.dom.window.close();
+  const resumed = boot({ [SAVE]: raw });
+  resumed.click('btn-continue');
+  data = resumed.save();
+  assert.equal(data.state.seasonalQuest.kind, 'winter');
+  assert.match(resumed.w.document.getElementById('chat-feed').textContent, /Топим печь Бабы Зины/);
+  resumed.dom.window.close();
+});
+
+for (const scenario of [
+  { kind: 'summer', reward: 160, locations: [[1085, 720], [1645, 720], [1061, 1222]] },
+  { kind: 'autumn', reward: 130, locations: [[525, 720], [500, 976]] },
+  { kind: 'winter', reward: 145, locations: [[752, 1222], [1925, 976]] }
+]) {
+  test(`поручение ${scenario.kind} проходит все этапы и начисляет награду один раз`, () => {
+    const initial = started();
+    const saveData = initial.save();
+    initial.dom.window.close();
+    saveData.state.season = scenario.kind;
+    saveData.state.seasonalQuest = { kind: scenario.kind, step: 0 };
+    saveData.state.seasonalLastStarted = { [scenario.kind]: saveData.state.day };
+    saveData.state.rubles = 100;
+    for (let i = 0; i < scenario.locations.length; i++) {
+      const [x, y] = scenario.locations[i];
+      saveData.player = { x, y, angle: 0 };
+      const g = boot({ [SAVE]: JSON.stringify(saveData) });
+      g.click('btn-continue');
+      g.click('btn-touch-act');
+      const updated = g.save();
+      if (i < scenario.locations.length - 1) {
+        assert.equal(updated.state.seasonalQuest.step, i + 1);
+        assert.equal(updated.state.rubles, 100);
+        assert.equal(updated.pings.current.taskKind, 'seasonal');
+        assert.equal(updated.pings.current.x, scenario.locations[i + 1][0]);
+      } else {
+        assert.equal(updated.state.seasonalQuest, null);
+        assert.equal(updated.state.rubles, 100 + scenario.reward);
+        assert.equal(updated.state.stats.seasonalDone, 1);
+      }
+      Object.assign(saveData, updated);
+      g.dom.window.close();
+    }
+  });
+}
