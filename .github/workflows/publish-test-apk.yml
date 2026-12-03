@@ -1,0 +1,36 @@
+name: Publish signed APK for testing
+
+on:
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download previously signed release artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: rodnichok-signed-release
+          path: signed-release
+          run-id: 46874613217
+          github-token: ${{ github.token }}
+      - name: Publish APK as a prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          mapfile -t apks < <(find signed-release -type f -name 'app-release.apk')
+          if [ "${#apks[@]}" -ne 1 ]; then
+            echo 'Expected exactly one signed app-release.apk in the artifact.' >&2
+            exit 1
+          fi
+          gh release create v1.26.1-apk-test "${apks[0]}" \
+            --target 7df702fc53b3d45e5ce06307f8e0b4e74a97479c \
+            --prerelease \
+            --title 'роДНИЧОК 1.26.1 — APK для проверки' \
+            --notes 'Подписанная предварительная сборка для проверки на Android. Это не публикация в RuStore.'
