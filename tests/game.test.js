@@ -30,12 +30,14 @@ function boot(storage = {}) {
   });
   w.HTMLCanvasElement.prototype.getContext = () => ctx;
   w.Image = class { constructor() { this.complete = true; this.naturalWidth = 1024; this.naturalHeight = 1024; } };
-  w.requestAnimationFrame = () => 1;
+  const frames = [];
+  w.requestAnimationFrame = callback => { frames.push(callback); return frames.length; };
+  const frame = timestamp => { const callback = frames.shift(); if (callback) callback(timestamp); };
   for (const script of scripts) w.eval(fs.readFileSync(script, 'utf8'));
   const click = id => w.document.getElementById(id).click();
   const visible = id => !w.document.getElementById(id).classList.contains('hidden');
   const save = () => { w.RODNICHOK_NATIVE.onAppPause(); return JSON.parse(w.localStorage.getItem(SAVE)); };
-  return { dom, w, click, visible, save, errors };
+  return { dom, w, click, visible, save, frame, errors };
 }
 
 function started() {
@@ -227,4 +229,129 @@ test('название игры согласовано для Android и кар�
   assert.match(html, /<title>роДНИЧОК — симулятор СНТ<\/title>/);
   assert.match(release, /Название для RuStore:\*\* роДНИЧОК — симулятор СНТ/);
   assert.ok('роДНИЧОК — симулятор СНТ'.length <= 30);
+});
+
+function expansionSeed() {
+  const g = started();
+  const d = g.save();
+  g.dom.window.close();
+  d.state.seasonalQuest = null;
+  d.state.rubles = 1000;
+  return d;
+}
+function atPosition(data, x, y) {
+  data.player = { x, y, angle: 0 };
+  const g = boot({ [SAVE]: JSON.stringify(data) });
+  g.click('btn-continue');
+  return g;
+}
+
+test('старое сохранение получает значения новых механик', () => {
+  const d = expansionSeed();
+  delete d.state.expansion;
+  const g = atPosition(d, 640, 1510);
+  assert.equal(g.save().state.expansion.coal, 0);
+  assert.equal(g.save().state.expansion.delivery, 0);
+  g.dom.window.close();
+});
+
+test('грибы собираются один раз за день и сохраняются', () => {
+  const d = expansionSeed();
+  const g = atPosition(d, 2350, 700);
+  g.click('btn-touch-act');
+  const after = g.save();
+  assert.equal(after.state.rubles, 1035);
+  assert.equal(after.state.expansion.mushroomMask, 1);
+  g.dom.window.close();
+  const resumed = atPosition(after, 2350, 700);
+  resumed.click('btn-touch-act');
+  assert.equal(resumed.save().state.rubles, 1035);
+  resumed.dom.window.close();
+});
+
+test('удобрение покупается и применяется к одному урожаю', () => {
+  const d = expansionSeed();
+  d.state.upgrades.cleared = true;
+  d.state.upgrades.beds = true;
+  const g = atPosition(d, 640, 1510);
+  g.click('btn-shop');
+  g.w.document.querySelector('[data-expansion="fertilizer"]').click();
+  let next = g.save();
+  assert.equal(next.state.rubles, 960);
+  assert.equal(next.state.expansion.fertilizer, true);
+  g.dom.window.close();
+  const h = atPosition(next, 500, 1495);
+  h.click('btn-touch-act');
+  next = h.save();
+  assert.equal(next.state.rubles, 1080);
+  assert.equal(next.state.expansion.fertilizer, false);
+  h.dom.window.close();
+});
+
+test('доставка стройматериалов сохраняет этап и награждает один раз', () => {
+  const d = expansionSeed();
+  let g = atPosition(d, 640, 1510);
+  g.click('btn-shop');
+  g.w.document.querySelector('[data-expansion="delivery"]').click();
+  let next = g.save();
+  assert.equal(next.state.expansion.delivery, 1);
+  g.dom.window.close();
+  g = atPosition(next, 2100, 1850);
+  g.click('btn-touch-act'); next = g.save();
+  assert.equal(next.state.expansion.delivery, 2);
+  g.dom.window.close();
+  g = atPosition(next, 700, 1600);
+  g.click('btn-touch-act'); next = g.save();
+  assert.equal(next.state.expansion.delivery, 0);
+  assert.equal(next.state.rubles, 1180);
+  assert.equal(next.state.expansion.lastDeliveryDay, next.state.day);
+  g.dom.window.close();
+});
+
+test('шахта: уголь, помощь Бабе Зине, финал и продолжение игры', () => {
+  const d = expansionSeed();
+  d.state.expansion.pickaxe = true;
+  let g = atPosition(d, 2420, 480);
+  for (let i = 0; i < 3; i++) g.click('btn-touch-act');
+  let next = g.save();
+  assert.equal(next.state.expansion.coal, 3);
+  assert.equal(next.state.expansion.mineStage, 2);
+  g.dom.window.close();
+  g = atPosition(next, 1925, 976);
+  g.click('btn-touch-act'); next = g.save();
+  assert.equal(next.state.expansion.coal, 1);
+  assert.equal(next.state.expansion.mineStage, 3);
+  g.dom.window.close();
+  g = atPosition(next, 2420, 480);
+  g.click('btn-touch-act');
+  assert.equal(g.save().state.expansion.mineStage, 4);
+  g.click('btn-touch-act');
+  assert.equal(g.visible('ufo-overlay'), true);
+  g.click('btn-ufo-continue');
+  next = g.save();
+  assert.equal(next.state.expansion.mineStage, 5);
+  assert.equal(next.state.started, true);
+  g.dom.window.close();
+});
+
+
+test('столкновение на технике: предупреждение, затем ограниченный штраф', () => {
+  const d = expansionSeed();
+  d.state.vehicleIdx = 1;
+  d.state.ownedVehicles = [true, true, false];
+  let g = atPosition(d, 320, 1864);
+  g.w.dispatchEvent(new g.w.KeyboardEvent('keydown', { code: 'ArrowRight' }));
+  g.frame(100); g.frame(150);
+  let next = g.save();
+  assert.equal(next.state.expansion.roadWarnings, 1);
+  assert.equal(next.state.rubles, 1000);
+  g.dom.window.close();
+  g = atPosition(next, 320, 1864);
+  g.w.dispatchEvent(new g.w.KeyboardEvent('keydown', { code: 'ArrowRight' }));
+  g.frame(100); g.frame(150);
+  next = g.save();
+  assert.equal(next.state.rubles, 950);
+  g.frame(200);
+  assert.equal(g.save().state.rubles, 950);
+  g.dom.window.close();
 });

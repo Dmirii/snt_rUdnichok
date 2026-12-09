@@ -1535,3 +1535,12 @@ code { background: #0c120e; color: #f6c445; padding: 1px 5px; border-radius: 4px
 
 /* Подтверждение всегда поверх остальных окон. */
 #confirm-overlay { z-index: 80; }
+
+/* Небольшая сцена финала шахты; действия не стирают прогресс. */
+.ufo-card { text-align: center; }
+.ufo-card p { line-height: 1.5; }
+.ufo-sky { position: relative; overflow: hidden; height: 125px; border-radius: 12px; background: linear-gradient(#10162d, #283b59); }
+.ufo-stars { position: absolute; inset: 12px 0 auto; color: #f6e8a9; font-size: 24px; letter-spacing: 14px; }
+.ufo-ship { position: absolute; left: 42%; bottom: 10px; font-size: 52px; animation: ufo-fly 5s ease-in-out infinite; }
+@keyframes ufo-fly { 0%, 15% { transform: translateY(0); } 75%, 100% { transform: translateY(-100px); } }
+@media (prefers-reduced-motion: reduce) { .ufo-ship { animation: none; } }

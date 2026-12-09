@@ -554,8 +554,22 @@
     activeOrder: null,
     seasonalQuest: null,
     seasonalLastStarted: {},
-    snappedPhotos: 0
+    snappedPhotos: 0,
+    expansion: { fertilizer: false, pickaxe: false, coal: 0, mined: 0, mineStage: 0, mushroomsDay: -1, mushroomMask: 0, delivery: 0, lastDeliveryDay: -1, roadWarnings: 0 }
   };
+
+  const EXPANSION_DEFAULTS = { fertilizer: false, pickaxe: false, coal: 0, mined: 0, mineStage: 0, mushroomsDay: -1, mushroomMask: 0, delivery: 0, lastDeliveryDay: -1, roadWarnings: 0 };
+  const MUSHROOMS = [{ x: 2350, y: 700 }, { x: 2420, y: 650 }, { x: 2450, y: 850 }];
+  const MINE = { x: 2420, y: 480 };
+  const DELIVERY_BASE = { x: 2100, y: 1850 };
+  const DELIVERY_HOME = { x: 700, y: 1600 };
+  const walker = { x: 1000, y: 1300, dir: 1, active: 0, cooldown: 25, talk: 0 };
+  let roadPenaltyCooldown = 0;
+  function expansion() { return state.expansion; }
+  function markDestination(point, label, icon) {
+    setPing(point.x, point.y, label, 600, icon, null, false, { preserveSaved: true });
+  }
+  function newChat(text) { addChatMessage({ charId: 'dyadya_dima', sender: CAST.dyadya_dima.name, text }); }
 
   const player = { x: 640, y: 1510, r: 16, angle: -Math.PI / 2, speed: 0 };
   const cam = { x: 640, y: 1480 };
@@ -2202,6 +2216,21 @@
       const dx = player.x - c.x;
       const dy = player.y - c.y;
       if (Math.abs(dx) < hw && Math.abs(dy) < hh) {
+        // Считаем только столкновение при движении на технике, не пешехода.
+        if (state.vehicleIdx > 0 && player.speed > 20 && roadPenaltyCooldown <= 0) {
+          roadPenaltyCooldown = 30;
+          if (expansion().roadWarnings === 0) {
+            expansion().roadWarnings = 1;
+            newChat('ДПС: осторожнее на А-120! Первое столкновение — предупреждение.');
+            floatText(player.x, player.y - 35, '🚓 Предупреждение за столкновение', '#ffe28a');
+          } else {
+            const fine = Math.min(50, Math.max(0, state.rubles));
+            state.rubles -= fine;
+            floatText(player.x, player.y - 35, `🚓 Столкновение: штраф ${fine} ₽`, '#fc8181');
+            newChat(`ДПС: столкновение на А-120, штраф ${fine} игровых рублей.`);
+          }
+          saveGame();
+        }
         const py = dy >= 0 ? c.y + hh : c.y - hh;
         if (!WorldMod.isBlocked(player.x, py, player.r)) player.y = py;
       }
@@ -2307,6 +2336,29 @@
       const distTrim = Math.hypot(player.x - 500, player.y - 976);
       if (distTrim < 165) {
         state.zen = Math.max(15, state.zen - dt * 3.5);
+      }
+    }
+
+    // Прогуливающийся сосед: игрок свободен уйти или вежливо завершить разговор.
+    roadPenaltyCooldown = Math.max(0, roadPenaltyCooldown - dt);
+    walker.cooldown = Math.max(0, walker.cooldown - dt);
+    if (walker.active > 0) {
+      walker.active = Math.max(0, walker.active - dt);
+      walker.talk -= dt;
+      const dx = player.x - walker.x, dy = player.y - walker.y, dist = Math.hypot(dx, dy);
+      if (dist > 48) WorldMod.resolveMove(walker, dx / dist * Math.min(dist - 48, 90 * dt), dy / dist * Math.min(dist - 48, 90 * dt));
+      if (walker.talk <= 0 && walker.active > 0) {
+        walker.talk = 8;
+        floatText(walker.x, walker.y - 34, 'Сосед, а помнишь прошлое лето?', '#ffe28a');
+      }
+      if (!walker.active) walker.cooldown = 120;
+    } else {
+      WorldMod.resolveMove(walker, walker.dir * 28 * dt, 0);
+      if (walker.x > 1130) walker.dir = -1;
+      if (walker.x < 930) walker.dir = 1;
+      if (!walker.cooldown && Math.hypot(player.x - walker.x, player.y - walker.y) < 48) {
+        walker.active = 30; walker.talk = 8;
+        floatText(walker.x, walker.y - 34, 'О, сосед! Поговорим? [E] — попрощаться', '#ffe28a');
       }
     }
 
@@ -2504,6 +2556,26 @@
   const DAM_RECT = { x: 2164, y: 242, w: 248, h: 178 };
 
   function getNearestInteractable() {
+    const ex = expansion();
+    if (walker.active > 0 && Math.hypot(player.x - walker.x, player.y - walker.y) < 100)
+      return { id: 'walker_bye', label: '[E] Попрощаться с разговорчивым соседом' };
+    if (ex.delivery === 1 && Math.hypot(player.x - DELIVERY_BASE.x, player.y - DELIVERY_BASE.y) < 100)
+      return { id: 'delivery_pick', label: '[E] Забрать стройматериалы на базе А-120' };
+    if (ex.delivery === 2 && Math.hypot(player.x - DELIVERY_HOME.x, player.y - DELIVERY_HOME.y) < 90)
+      return { id: 'delivery_finish', label: '[E] Доставить стройматериалы на участок (+180 ₽)' };
+    if (ex.mineStage === 2 && ex.coal >= 2 && Math.hypot(player.x - 1925, player.y - 976) < 110)
+      return { id: 'coal_zina', label: '[E] Передать 2 угля Бабе Зине' };
+    if (ex.coal > 0 && state.upgrades.house && state.season === 'winter' && state.heat < 80 && Math.hypot(player.x - 610, player.y - 1530) < 90)
+      return { id: 'coal_heat', label: '[E] Протопить дом углём (+Тепло)' };
+    if (Math.hypot(player.x - MINE.x, player.y - MINE.y) < 90 && ex.pickaxe)
+      return { id: 'mine_coal', label: ex.mineStage === 3 ? '[E] Раскопать странный объект в шахте' : ex.mineStage === 4 ? '[E] Пригласить соседей к НЛО' : '[E] Добыть уголь киркой' };
+    if (state.season === 'summer' || state.season === 'autumn') {
+      for (let i = 0; i < MUSHROOMS.length; i++) {
+        const m = MUSHROOMS[i], collected = ex.mushroomsDay === state.day && (ex.mushroomMask & (1 << i));
+        if (!collected && Math.hypot(player.x - m.x, player.y - m.y) < 55)
+          return { id: 'mushroom', idx: i, label: '[E] Собрать гриб в лесу (+35 ₽)' };
+      }
+    }
     // 1. ТП-63 при блэкауте (широкий радиус, достаёт со всех сторон и с проулка)
     if (state.blackout && (distToRect(player.x, player.y, TP63_RECT) < 118 || Math.hypot(player.x - 1341, player.y - 1455) < 145)) {
       return { id: 'fix_tp', label: '[E] Поднять рубильник на ТП-63!' };
@@ -2673,7 +2745,57 @@
     }
 
     haptic(35);
-    if (act.id === 'fix_tp') {
+    if (act.id === 'walker_bye') {
+      walker.active = 0; walker.cooldown = 120;
+      floatText(walker.x, walker.y - 35, 'До встречи, сосед!', '#ffe28a');
+    } else if (act.id === 'mushroom') {
+      const ex = expansion();
+      if (ex.mushroomsDay !== state.day) { ex.mushroomsDay = state.day; ex.mushroomMask = 0; }
+      ex.mushroomMask |= 1 << act.idx;
+      state.rubles += 35;
+      floatText(player.x, player.y - 26, '🍄 Гриб в корзине! +35 ₽', '#ffe28a');
+      saveGame();
+    } else if (act.id === 'delivery_pick') {
+      expansion().delivery = 2;
+      markDestination(DELIVERY_HOME, 'Разгрузить стройматериалы у участка № 13', '📦');
+      newChat('Материалы забраны на базе А-120! Везите их к участку № 13.');
+      saveGame();
+    } else if (act.id === 'delivery_finish') {
+      expansion().delivery = 0; expansion().lastDeliveryDay = state.day;
+      state.rubles += 180; state.rep += 5;
+      floatText(player.x, player.y - 26, '📦 Доставка завершена! +180 ₽', '#ffe28a');
+      newChat('Спасибо за стройматериалы! Следующий заказ будет доступен завтра.');
+      pingTarget = null; focusNextGoal(true); saveGame();
+    } else if (act.id === 'coal_zina') {
+      const ex = expansion(); ex.coal -= 2; ex.mineStage = 3;
+      newChat('Баба Зина: спасибо за уголь! А в шахте что-то светится — загляни ещё раз.');
+      markDestination(MINE, 'Вернуться к шахте Винокурки', '⛏'); saveGame();
+    } else if (act.id === 'coal_heat') {
+      expansion().coal--; state.heat = 100;
+      floatText(player.x, player.y - 26, '🔥 Печь разгорелась! Тепло 100%', '#ffe28a'); saveGame();
+    } else if (act.id === 'mine_coal') {
+      const ex = expansion();
+      if (ex.mineStage === 3) {
+        ex.mineStage = 4;
+        newChat('Под углём обнаружился странный металлический диск! Позови соседей к шахте.');
+        floatText(player.x, player.y - 26, '🛸 Обнаружен таинственный объект!', '#81e6d9');
+      } else if (ex.mineStage === 4) {
+        ex.mineStage = 5;
+        newChat('Все соседи собрались у шахты: корабль засиял, и СНТ отправилось к звёздам!');
+        $('ufo-overlay').classList.remove('hidden');
+        syncModalPause();
+        $('btn-ufo-continue').focus();
+      } else {
+        ex.coal++; ex.mined++;
+        floatText(player.x, player.y - 26, `⛏ Добыто угля: ${ex.coal}`, '#ffe28a');
+        if (ex.mineStage === 0) { ex.mineStage = 1; newChat('Кеша: в шахте есть уголь! Добудь три куска, а потом поможем Бабе Зине.'); }
+        if (ex.mineStage === 1 && ex.mined >= 3) {
+          ex.mineStage = 2; newChat('Отнеси два угля Бабе Зине на 7-ю линию — растопим печь!');
+          markDestination({x: 1925, y: 976}, 'Отнести уголь Бабе Зине', '🔥');
+        }
+      }
+      saveGame();
+    } else if (act.id === 'fix_tp') {
       fixBlackout(true);
     } else if (act.id === 'crate') {
       const c = entities.crates.splice(act.idx, 1)[0];
@@ -2865,7 +2987,9 @@
     } else if (act.id === 'harvest') {
       harvestReady = false;
       harvestCooldown = 75;
-      const bonus =
+      const fertilizerBonus = expansion().fertilizer ? 55 : 0;
+      expansion().fertilizer = false;
+      const bonus = fertilizerBonus +
         (state.upgrades.beds ? 65 : 45) +
         (state.upgrades.orchard ? 55 : 0) +
         (state.upgrades.greenhouse ? 110 : 0) +
@@ -3086,6 +3210,19 @@
 
     ctx.translate(viewW / 2 - cam.x, viewH / 2 - cam.y);
     const sp = WorldMod.ensureSprites();
+    ctx.save();
+    ctx.font = '24px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('⛏️', MINE.x, MINE.y); ctx.font = 'bold 13px sans-serif';
+    ctx.fillStyle = '#fff'; ctx.strokeStyle = '#3b281a'; ctx.lineWidth = 4;
+    ctx.strokeText('Шахта Винокурки', MINE.x, MINE.y + 19); ctx.fillText('Шахта Винокурки', MINE.x, MINE.y + 19);
+    ctx.font = '24px sans-serif'; ctx.fillText('🧱', DELIVERY_BASE.x, DELIVERY_BASE.y);
+    ctx.font = 'bold 13px sans-serif'; ctx.strokeText('База стройматериалов', DELIVERY_BASE.x, DELIVERY_BASE.y + 19); ctx.fillText('База стройматериалов', DELIVERY_BASE.x, DELIVERY_BASE.y + 19);
+    if (state.season === 'summer' || state.season === 'autumn') {
+      ctx.font = '22px sans-serif';
+      MUSHROOMS.forEach((m, i) => { if (expansion().mushroomsDay !== state.day || !(expansion().mushroomMask & (1 << i))) ctx.fillText('🍄', m.x, m.y); });
+    }
+    ctx.font = '26px sans-serif'; ctx.fillText('🚶', walker.x, walker.y);
+    ctx.restore();
 
     // 0. Живое дыхание мира: блики воды, дымок из трубы и бабочки/светлячки
     if (pal.snowFactor < 0.5) {
@@ -4256,6 +4393,32 @@
     toolsSec.appendChild(toolsCards);
     el.shopGrid.appendChild(toolsSec);
 
+    const extra = document.createElement('div');
+    extra.className = 'shop-section';
+    extra.innerHTML = '<div class="shop-sec-head"><h3>🍄 Дела и находки СНТ</h3></div>';
+    const choices = [
+      { id: 'fertilizer', label: '🌱 Удобрение · 40 ₽', desc: 'На следующий урожай: +55 ₽; если он растёт — ожидание сокращается вдвое.', disabled: expansion().fertilizer || state.rubles < 40 || !(state.upgrades.beds || state.upgrades.orchard || state.upgrades.greenhouse), action() { state.rubles -= 40; expansion().fertilizer = true; if (!harvestReady) harvestCooldown *= 0.5; } },
+      { id: 'pickaxe', label: '⛏ Кирка · 250 ₽', desc: 'Откройте добычу угля и тайну шахты у Винокурки.', disabled: expansion().pickaxe || state.rubles < 250, action() { state.rubles -= 250; expansion().pickaxe = true; newChat('Кеша: купил кирку? Шахта на берегу Винокурки, за мостом!'); } },
+      { id: 'mine-route', label: expansion().mineStage === 2 && expansion().coal >= 2 ? '📍 Отнести уголь Бабе Зине' : '📍 Показать шахту', desc: `Уголь: ${expansion().coal} · Шахта у Винокурки.`, navigate: expansion().mineStage === 2 && expansion().coal >= 2 ? { x: 1925, y: 976 } : MINE, icon: '⛏', action() {} },
+      { id: 'mushroom-route', label: '📍 Грибы у леса', desc: 'Грибы появляются летом и осенью; новые — на следующий игровой день.', navigate: MUSHROOMS[0], icon: '🍄', action() {} },
+      { id: 'delivery', label: expansion().delivery ? '📍 Продолжить доставку' : '🚚 Заказ: стройматериалы', desc: 'Съездите на базу А-120 и отвезите груз к участку № 13. Награда 180 ₽, раз в игровой день.', disabled: !expansion().delivery && expansion().lastDeliveryDay === state.day, navigate: expansion().delivery === 2 ? DELIVERY_HOME : DELIVERY_BASE, icon: '📦', action() { if (!expansion().delivery) expansion().delivery = 1; } }
+    ];
+    choices.forEach(item => {
+      const row = document.createElement('div'); row.className = 'shop-item';
+      const body = document.createElement('div'); body.className = 'shop-body';
+      const title = document.createElement('h4'); title.textContent = item.label;
+      const desc = document.createElement('p'); desc.textContent = item.desc;
+      const button = document.createElement('button'); button.className = 'buy-btn'; button.dataset.expansion = item.id;
+      button.textContent = item.disabled ? (item.id === 'pickaxe' && expansion().pickaxe ? 'Куплено ✓' : item.id === 'fertilizer' && expansion().fertilizer ? 'Удобрено ✓' : 'Недоступно') : item.navigate ? 'Показать путь' : 'Купить';
+      button.disabled = !!item.disabled;
+      button.addEventListener('click', () => {
+        item.action(); saveGame();
+        if (item.navigate) { markDestination(item.navigate, item.label, item.icon); closeModal('shop-overlay'); }
+        else { openShop(); }
+      });
+      body.append(title, desc, button); row.appendChild(body); extra.appendChild(row);
+    });
+    el.shopGrid.appendChild(extra);
     el.shopOverlay.classList.remove('hidden');
   }
 
@@ -4523,6 +4686,7 @@
         const baseLetters = Object.assign({}, state.lettersFound);
         const baseBestiary = Object.assign({}, state.bestiary);
         Object.assign(state, d.state);
+        state.expansion = Object.assign({}, EXPANSION_DEFAULTS, d.state.expansion && typeof d.state.expansion === 'object' ? d.state.expansion : {});
         if (!state.seasonalLastStarted || typeof state.seasonalLastStarted !== 'object') state.seasonalLastStarted = {};
         if (state.seasonalQuest && !currentSeasonalStep()) state.seasonalQuest = null;
         state.upgrades = Object.assign(baseUpgrades, d.state.upgrades || {});
@@ -4957,7 +5121,7 @@
     syncModalPause();
   }
 
-  const MODAL_ORDER = ['photo-overlay', 'credits-overlay', 'bestiary-overlay', 'shop-overlay', 'pause-overlay'];
+  const MODAL_ORDER = ['ufo-overlay', 'photo-overlay', 'credits-overlay', 'bestiary-overlay', 'shop-overlay', 'pause-overlay'];
   let confirmAction = null;
   let confirmPreviousFocus = null;
 
