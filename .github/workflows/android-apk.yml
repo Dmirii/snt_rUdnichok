@@ -116,7 +116,8 @@ jobs:
           node-version: '22'
           cache: npm
       - run: npm ci
-      - name: Capture gameplay in mobile-sized Chromium
+      - name: Capture gameplay in mobile-sized and desktop Chromium
+        timeout-minutes: 4
         run: |
           mkdir -p store/screenshots
           python3 -m http.server 8001 --bind 127.0.0.1 > /tmp/rodnichok-http.log 2>&1 &
@@ -125,8 +126,11 @@ jobs:
           node scripts/capture-store.cjs
       - uses: actions/upload-artifact@v4
         with:
-          name: rodnichok-browser-screenshots
-          path: store/screenshots/*.png
+          name: rodnichok-store-materials
+          path: |
+            store/icon-512.png
+            store/screenshots/*.png
+            store/screenshots-desktop/*.png
           if-no-files-found: error
           retention-days: 14
       - name: Save screenshots on the current working branch
@@ -134,7 +138,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add store/screenshots/*.png
+          git add store/screenshots/*.png store/screenshots-desktop/*.png
           if ! git diff --cached --quiet; then
             git commit -m "Add mobile-sized gameplay screenshots"
             git push origin "HEAD:${GITHUB_REF_NAME}"

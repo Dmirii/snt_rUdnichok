@@ -34,7 +34,7 @@
   <link rel="preload" as="image" href="assets/logo-sheet.webp?v=15" fetchpriority="high" />
   <link rel="preload" as="image" href="assets/chars/player_male.jpg" fetchpriority="high" />
   <link rel="preload" as="image" href="assets/chars/player_female.jpg" fetchpriority="high" />
-  <link rel="stylesheet" href="css/style.css?v=28" />
+  <link rel="stylesheet" href="css/style.css?v=29" />
 </head>
 <body data-mode="day" data-season="summer">
   <div id="app">
@@ -327,6 +327,15 @@
         </div>
       </div>
     </div>
+    <!-- Финал истории о шахте: игра продолжается после полёта -->
+    <div id="ufo-overlay" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="ufo-title">
+      <div class="dialog-card ufo-card">
+        <div class="ufo-sky" aria-hidden="true"><span class="ufo-stars">✦ · ✧ · ✦ · ✧</span><span class="ufo-ship">🛸</span></div>
+        <h2 id="ufo-title">СНТ отправляется к звёздам!</h2>
+        <p>Соседи откопали НЛО у Винокурки. Дружно погрузились на борт и улетели навстречу приключениям! А потом вернулись за рассадой — жизнь в СНТ продолжается.</p>
+        <button id="btn-ufo-continue" class="cta-btn primary" data-close="ufo-overlay" type="button">Продолжить игру</button>
+      </div>
+    </div>
     <!-- Подтверждение необратимых действий -->
     <div id="confirm-overlay" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-message">
       <div class="dialog-card">
@@ -357,9 +366,9 @@
     </div>
   </div>
 
-  <script src="js/version.js?v=28"></script>
+  <script src="js/version.js?v=29"></script>
   <script src="js/audio.js?v=26"></script>
   <script src="js/world.js?v=28"></script>
-  <script src="js/game.js?v=28"></script>
+  <script src="js/game.js?v=29"></script>
 </body>
 </html>
