@@ -18,7 +18,7 @@ on:
       build_type:
         description: 'Debug для тестирования или подписанный release для RuStore'
         type: choice
-        options: [debug, release, screenshots, signing-script-test, publish-test-apk]
+        options: [debug, release, screenshots, signing-script-test]
         default: debug
         required: true
 
@@ -27,7 +27,7 @@ permissions:
 
 jobs:
   build-android:
-    if: github.event_name != 'workflow_dispatch' || (inputs.build_type != 'screenshots' && inputs.build_type != 'signing-script-test' && inputs.build_type != 'publish-test-apk')
+    if: github.event_name != 'workflow_dispatch' || (inputs.build_type != 'screenshots' && inputs.build_type != 'signing-script-test')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -178,43 +178,3 @@ jobs:
             Remove-Item Env:RODNICHOK_TEST_PASSWORD -ErrorAction SilentlyContinue
             if (Test-Path $folder) { Remove-Item -LiteralPath $folder -Recurse -Force }
           }
-
-  publish-test-apk:
-    if: github.event_name == 'workflow_dispatch' && inputs.build_type == 'publish-test-apk'
-    permissions:
-      actions: read
-      contents: write
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
-      - name: Download signed build
-        uses: actions/download-artifact@v4
-        with:
-          name: rodnichok-signed-release
-          path: signed-release
-          run-id: 48486713802
-          github-token: ${{ github.token }}
-      - name: Verify and publish APK for testing
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-        run: |
-          set -euo pipefail
-          mapfile -t apks < <(find signed-release -type f -name 'app-release.apk')
-          if [ "${#apks[@]}" -ne 1 ]; then echo 'Expected exactly one APK' >&2; exit 1; fi
-          apk="${apks[0]}"
-          apksigner=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -n 1)
-          if [ -z "$apksigner" ]; then echo 'apksigner not found' >&2; exit 1; fi
-          "$apksigner" verify --verbose --print-certs "$apk"
-          aapt="$(dirname "$apksigner")/aapt"
-          "$aapt" dump badging "$apk" > /tmp/rodnichok-badging.txt
-          grep -F "package: name='ru.dimaa.rodnichok' versionCode='4' versionName='1.27.0'" /tmp/rodnichok-badging.txt
-          sha256sum "$apk"
-          gh release create v1.27.0-apk-test "$apk" \
-            --target 1a49564288743a2fa87f09fc9da20ea7ffe30221 \
-            --prerelease \
-            --title 'роДНИЧОК 1.27.0 — APK для проверки' \
-            --notes 'Подписанная сборка для проверки на Android. Она не опубликована в RuStore.'
