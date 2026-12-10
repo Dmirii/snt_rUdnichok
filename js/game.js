@@ -114,6 +114,16 @@
       beamSpread: 0.56,
       cost: 3400,
       desc: 'Дальний ксенон, отвал от зимних сугробов и гудок от лесной нечисти!'
+    },
+    {
+      id: 'quad', name: 'Квадроцикл', icon: '🏞️', img: 'assets/shop/quad-bike.webp',
+      speed: 245, mudPenalty: 0.94, snowPenalty: 0.84, beamLen: 285, beamSpread: 0.48,
+      cost: 2800, desc: 'Четыре колеса для дачных дорог: хорошо проходит грязь и снег.'
+    },
+    {
+      id: 'motorcycle', name: 'Мотоцикл', icon: '🏍️', img: 'assets/shop/motorcycle.webp',
+      speed: 310, mudPenalty: 0.62, snowPenalty: 0.5, beamLen: 310, beamSpread: 0.38,
+      cost: 2400, desc: 'Быстрый мотоцикл для сухой дороги; в распутицу и снег едет медленнее.'
     }
   ];
 
@@ -523,7 +533,7 @@
     battery: 100,
     rep: 15,
     vehicleIdx: 0,
-    ownedVehicles: [true, false, false],
+    ownedVehicles: [true, false, false, false, false],
     upgrades: {
       cleared: false,
       clearedSteps: 0,
@@ -555,10 +565,10 @@
     seasonalQuest: null,
     seasonalLastStarted: {},
     snappedPhotos: 0,
-    expansion: { fertilizer: false, pickaxe: false, coal: 0, mined: 0, mineStage: 0, mushroomsDay: -1, mushroomMask: 0, delivery: 0, lastDeliveryDay: -1, roadWarnings: 0, gazebo: false, gardenLights: false, gnomes: false, swing: false, basket: false, betterPickaxe: false, irrigation: false, nivaUpgrade: false, trailer: false, boating: false }
+    expansion: { fertilizer: false, pickaxe: false, coal: 0, mined: 0, mineStage: 0, mushroomsDay: -1, mushroomMask: 0, delivery: 0, lastDeliveryDay: -1, roadWarnings: 0, gazebo: false, gardenLights: false, gnomes: false, swing: false, basket: false, betterPickaxe: false, irrigation: false, nivaUpgrade: false, trailer: false, boating: false, garland: false, garlandOn: true }
   };
 
-  const EXPANSION_DEFAULTS = { fertilizer: false, pickaxe: false, coal: 0, mined: 0, mineStage: 0, mushroomsDay: -1, mushroomMask: 0, delivery: 0, lastDeliveryDay: -1, roadWarnings: 0, gazebo: false, gardenLights: false, gnomes: false, swing: false, basket: false, betterPickaxe: false, irrigation: false, nivaUpgrade: false, trailer: false, boating: false };
+  const EXPANSION_DEFAULTS = { fertilizer: false, pickaxe: false, coal: 0, mined: 0, mineStage: 0, mushroomsDay: -1, mushroomMask: 0, delivery: 0, lastDeliveryDay: -1, roadWarnings: 0, gazebo: false, gardenLights: false, gnomes: false, swing: false, basket: false, betterPickaxe: false, irrigation: false, nivaUpgrade: false, trailer: false, boating: false, garland: false, garlandOn: true };
   // Безопасный участок реки с мостом; возврат доступен в любой точке.
   const BOAT_DOCK = { x: 2070, y: 0 };
   BOAT_DOCK.y = WorldMod.riverCenterY(BOAT_DOCK.x) + 78;
@@ -3248,6 +3258,22 @@
       c.moveTo(553, 1443); c.lineTo(560, 1419); c.lineTo(580, 1419); c.lineTo(587, 1443);
       c.moveTo(564, 1420); c.lineTo(564, 1437); c.lineTo(576, 1437); c.lineTo(576, 1420); c.stroke();
     }
+    if (ex.garland) {
+      const lit = ex.garlandOn && !state.blackout;
+      const colors = ['#ff6374', '#ffe46b', '#6fe9a3', '#8dcfff', '#ed9bff'];
+      function strand(x1, y1, x2, y2, count) {
+        c.strokeStyle = '#354939'; c.lineWidth = 1.5; c.beginPath();
+        c.moveTo(x1, y1); c.quadraticCurveTo((x1 + x2) / 2, (y1 + y2) / 2 + 9, x2, y2); c.stroke();
+        for (let i = 0; i <= count; i++) {
+          const t = i / count, x = x1 + (x2 - x1) * t, y = y1 + (y2 - y1) * t + 18 * t * (1 - t);
+          c.fillStyle = lit ? colors[(i + Math.floor(elapsed * 2)) % colors.length] : '#7b7e75';
+          c.beginPath(); c.arc(x, y + 2, lit ? 3 : 2, 0, Math.PI * 2); c.fill();
+        }
+      }
+      if (state.upgrades.house) strand(407, 1379, 510, 1379, 12);
+      else if (state.upgrades.bytovka) strand(408, 1450, 482, 1450, 9);
+      strand(408, 1545, 490, 1545, 9); strand(510, 1545, 592, 1545, 9);
+    }
     c.font = '22px sans-serif';
     if (ex.gnomes) { c.fillText('🧙', 412, 1460); c.fillText('🍄', 590, 1510); }
     if (ex.gardenLights) { c.fillText('🏮', 409, 1540); c.fillText('🏮', 590, 1540); }
@@ -3921,6 +3947,22 @@
       c.beginPath();
       c.arc(-11, 0, 5.5, 0, Math.PI * 2);
       c.fill();
+    } else if (state.vehicleIdx === 3 || state.vehicleIdx === 4) {
+      // Вид сверху: самостоятельные силуэты техники вместо спрайта Нивы.
+      if (state.vehicleIdx === 3) {
+        c.fillStyle = '#1c2520';
+        [[-16, -12], [-16, 7], [12, -12], [12, 7]].forEach(([x, y]) => c.fillRect(x, y, 10, 7));
+        c.fillStyle = '#6aa835'; c.beginPath(); c.roundRect(-18, -9, 38, 18, 5); c.fill();
+        c.fillStyle = '#35442c'; c.fillRect(-20, -7, 7, 14); c.fillRect(14, -7, 6, 14);
+      } else {
+        c.fillStyle = '#1b2024'; c.beginPath(); c.roundRect(-25, -4, 13, 8, 4); c.fill();
+        c.beginPath(); c.roundRect(13, -4, 13, 8, 4); c.fill();
+        c.fillStyle = '#bc3030'; c.beginPath(); c.ellipse(1, 0, 17, 6, 0, 0, Math.PI * 2); c.fill();
+        c.strokeStyle = '#d5d9d1'; c.lineWidth = 2; c.beginPath(); c.moveTo(12, -9); c.lineTo(15, 0); c.lineTo(12, 9); c.stroke();
+      }
+      c.fillStyle = jacket; c.beginPath(); c.ellipse(-5, 0, 7, 7, 0, 0, Math.PI * 2); c.fill();
+      c.fillStyle = hatCol; c.beginPath(); c.arc(1, 0, 5, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#fff2b1'; c.fillRect(19, -3, 3, 6);
     } else {
       if (!WorldMod.drawVehicleSprite(c, 'veh_niva', 2, 0, 64, 30, 0, false)) {
         c.fillStyle = '#edf2f7';
@@ -4012,6 +4054,7 @@
         [1480, 1040], [1760, 1040], [2040, 1040]
       ];
       if (expansion().gardenLights) lamps.push([409, 1540], [590, 1540]);
+      if (expansion().garland && expansion().garlandOn) lamps.push([455, state.upgrades.house ? 1379 : 1450], [450, 1545], [550, 1545]);
       if (state.story.blackDachnik >= 4) {
         lamps.push([2320, 860], [2320, 1040]); // Свет по 8-й линии к лесу после 4-й главы!
       }
@@ -4365,10 +4408,9 @@
     vehCards.className = 'shop-cards-grid';
 
     const ownedArr = Array.isArray(state.ownedVehicles) ? state.ownedVehicles : [true, state.vehicleIdx >= 1, state.vehicleIdx >= 2];
-    const maxOwnedIdx = Math.max(state.vehicleIdx, ownedArr.lastIndexOf(true));
 
     VEHICLES.forEach((v, idx) => {
-      const owned = !!ownedArr[idx] || idx <= state.vehicleIdx;
+      const owned = !!ownedArr[idx] || idx === state.vehicleIdx;
       const isActive = idx === state.vehicleIdx;
       const card = document.createElement('div');
       card.className = 'shop-item' + (owned ? ' owned' : '');
@@ -4388,6 +4430,7 @@
       `;
 
       const btn = document.createElement('button');
+      btn.dataset.vehicle = v.id;
       if (isActive) {
         btn.className = 'buy-btn';
         btn.textContent = 'Используется ★';
@@ -4404,11 +4447,13 @@
         });
       } else {
         btn.className = 'buy-btn';
-        btn.textContent = `Купить · ${v.cost} ₽`;
-        btn.disabled = state.rubles < v.cost || idx > maxOwnedIdx + 1;
+        const locked = idx === 2 && !ownedArr[1];
+        btn.textContent = locked ? 'Сначала купите мотоблок' : `Купить · ${v.cost} ₽`;
+        btn.disabled = state.rubles < v.cost || locked;
         btn.addEventListener('click', () => {
+          if (state.ownedVehicles[idx] || state.rubles < v.cost || (idx === 2 && !state.ownedVehicles[1])) return;
           state.rubles -= v.cost;
-          state.ownedVehicles = ownedArr.slice();
+          state.ownedVehicles = state.ownedVehicles.slice();
           state.ownedVehicles[idx] = true;
           state.vehicleIdx = idx;
           AudioFX.playCoin();
@@ -4475,6 +4520,7 @@
 
     const upgrades = [
       { id: 'gazebo', name: '🏡 Беседка', cost: 2500, desc: 'Беседка на участке: отдых восстанавливает 30 Дзена.', req: () => state.upgrades.cleared, need: 'Сначала расчистите участок.' },
+      { id: 'garland', name: '🎄 Новогодние гирлянды', cost: 1400, desc: 'Разноцветные огоньки на доме и участке. Можно включать и выключать; при блэкауте не светятся.', req: () => (state.upgrades.house || state.upgrades.bytovka) && state.upgrades.electric, need: 'Нужны дом или бытовка и электричество.' },
       { id: 'gardenLights', name: '🏮 Садовые фонари', cost: 1200, desc: 'Два фонаря освещают участок ночью при включённом электричестве.', req: () => state.upgrades.cleared && state.upgrades.electric, need: 'Нужны расчистка и электричество.' },
       { id: 'gnomes', name: '🧙 Садовые гномы', cost: 600, desc: 'Весёлые украшения для участка.', req: () => state.upgrades.cleared, need: 'Сначала расчистите участок.' },
       { id: 'swing', name: '🎠 Качели', cost: 1600, desc: 'Качели на участке: отдых восстанавливает 30 Дзена.', req: () => state.upgrades.cleared, need: 'Сначала расчистите участок.' },
@@ -4501,7 +4547,15 @@
         state.rubles -= item.cost; expansion()[item.id] = true;
         AudioFX.playCoin(); updateHud(); saveGame(); openShop();
       });
-      body.append(title, desc, button); row.appendChild(body); newSection.appendChild(row);
+      body.append(title, desc, button);
+      if (item.id === 'garland' && expansion().garland) {
+        const toggle = document.createElement('button'); toggle.className = 'buy-btn select';
+        toggle.dataset.upgradeToggle = 'garland';
+        toggle.textContent = expansion().garlandOn ? 'Выключить огоньки' : 'Включить огоньки';
+        toggle.addEventListener('click', () => { expansion().garlandOn = !expansion().garlandOn; saveGame(); openShop(); });
+        body.appendChild(toggle);
+      }
+      row.appendChild(body); newSection.appendChild(row);
     });
     el.shopGrid.appendChild(newSection);
 
@@ -4808,9 +4862,14 @@
         state.stats = Object.assign(baseStats, d.state.stats || {});
         state.lettersFound = Object.assign(baseLetters, d.state.lettersFound || {});
         state.bestiary = Object.assign(baseBestiary, d.state.bestiary || {});
-        if (!Array.isArray(state.ownedVehicles)) {
-          state.ownedVehicles = [true, state.vehicleIdx >= 1, state.vehicleIdx >= 2];
+        // В старом гараже техника до выбранной считалась купленной неявно.
+        if (!Number.isInteger(state.vehicleIdx) || state.vehicleIdx < 0 || state.vehicleIdx >= VEHICLES.length) state.vehicleIdx = 0;
+        if (!Array.isArray(state.ownedVehicles)) state.ownedVehicles = [true, false, false];
+        state.ownedVehicles[0] = true;
+        if (state.vehicleIdx <= 2) {
+          for (let i = 1; i <= state.vehicleIdx; i++) state.ownedVehicles[i] = true;
         }
+        state.ownedVehicles[state.vehicleIdx] = true;
         if (state.bestiary.chernyi && state.story.blackDachnik < 1) state.story.blackDachnik = 1;
         if (state.bestiary.chudishe && state.story.vinokurka < 1) state.story.vinokurka = 1;
         if (state.lettersFound.r && state.story.blackDachnik < 3) state.story.blackDachnik = 3;
