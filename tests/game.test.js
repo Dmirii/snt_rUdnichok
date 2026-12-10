@@ -474,3 +474,82 @@ test('беседка и качели восстанавливают дзен', (
     assert.equal(g.save().state.zen, 50, id); g.dom.window.close();
   }
 });
+
+test('мотоцикл и квадроцикл покупаются отдельно и не открывают остальную технику бесплатно', () => {
+  const d = expansionSeed(); d.state.rubles = 10000;
+  let g = atPosition(d, 640, 1510); g.click('btn-shop');
+  const button = id => g.w.document.querySelector(`[data-vehicle="${id}"]`);
+  assert.equal(button('motorcycle').disabled, false);
+  assert.equal(button('quad').disabled, false);
+  button('motorcycle').click();
+  let next = g.save();
+  assert.equal(next.state.rubles, 7600);
+  assert.equal(next.state.vehicleIdx, 4);
+  assert.equal(next.state.ownedVehicles[4], true);
+  assert.equal(button('motoblock').textContent, 'Купить · 1250 ₽');
+  assert.equal(button('niva').disabled, true);
+  button('quad').click(); next = g.save();
+  assert.equal(next.state.rubles, 4800);
+  assert.equal(next.state.vehicleIdx, 3);
+  assert.equal(next.state.ownedVehicles[3], true);
+  button('wheelbarrow').click(); next = g.save();
+  assert.equal(next.state.vehicleIdx, 0);
+  g.dom.window.close();
+  g = boot({ [SAVE]: JSON.stringify(next) }); g.click('btn-continue'); g.click('btn-shop');
+  assert.equal(g.w.document.querySelector('[data-vehicle="quad"]').textContent, 'Выбрать ★');
+  assert.equal(g.w.document.querySelector('[data-vehicle="motorcycle"]').textContent, 'Выбрать ★');
+  assert.equal(g.w.document.querySelector('[data-vehicle="motoblock"]').textContent, 'Купить · 1250 ₽');
+  g.w.document.querySelector('[data-vehicle="motorcycle"]').click();
+  assert.equal(g.save().state.rubles, 4800);
+  assert.equal(g.save().state.vehicleIdx, 4);
+  g.dom.window.close();
+});
+
+test('старый гараж с неявно купленным транспортом корректно переносится', () => {
+  const d = expansionSeed(); d.state.vehicleIdx = 2; d.state.ownedVehicles = [true, false, false];
+  const g = atPosition(d, 640, 1510); g.click('btn-shop');
+  const next = g.save();
+  assert.equal(next.state.ownedVehicles[1], true);
+  assert.equal(next.state.ownedVehicles[2], true);
+  assert.equal(g.w.document.querySelector('[data-vehicle="motoblock"]').textContent, 'Выбрать ★');
+  assert.match(g.w.document.querySelector('[data-vehicle="quad"]').textContent, /Купить/);
+  g.dom.window.close();
+});
+
+test('новый транспорт ездит с разными скоростями и зависит от сезона', () => {
+  const distance = (index, season) => {
+    const d = expansionSeed(); d.state.vehicleIdx = index;
+    d.state.ownedVehicles[index] = true; d.state.season = season;
+    const g = atPosition(d, 1200, 1600);
+    g.w.dispatchEvent(new g.w.KeyboardEvent('keydown', { code: 'ArrowRight' }));
+    g.frame(100); g.frame(150);
+    const x = g.save().player.x; g.dom.window.close(); return x - 1200;
+  };
+  assert.ok(distance(4, 'summer') > distance(3, 'summer'));
+  assert.ok(distance(4, 'winter') < distance(4, 'summer'));
+  assert.ok(distance(3, 'winter') > distance(4, 'winter'));
+});
+
+test('гирлянда требует дом и электричество, сохраняется и переключается без повторной оплаты', () => {
+  const d = expansionSeed(); d.state.rubles = 3000; d.state.upgrades.cleared = true;
+  let g = atPosition(d, 640, 1510); g.click('btn-shop');
+  assert.equal(g.w.document.querySelector('[data-upgrade="garland"]').disabled, true);
+  g.dom.window.close();
+  d.state.upgrades.bytovka = true; d.state.upgrades.electric = true;
+  g = atPosition(d, 640, 1510); g.click('btn-shop');
+  g.w.document.querySelector('[data-upgrade="garland"]').click();
+  let next = g.save();
+  assert.equal(next.state.rubles, 1600);
+  assert.equal(next.state.expansion.garland, true);
+  assert.equal(next.state.expansion.garlandOn, true);
+  g.w.document.querySelector('[data-upgrade-toggle="garland"]').click();
+  next = g.save(); assert.equal(next.state.expansion.garlandOn, false);
+  assert.equal(next.state.rubles, 1600);
+  g.dom.window.close();
+  g = boot({ [SAVE]: JSON.stringify(next) }); g.click('btn-continue'); g.click('btn-shop');
+  assert.equal(g.w.document.querySelector('[data-upgrade-toggle="garland"]').textContent, 'Включить огоньки');
+  g.w.document.querySelector('[data-upgrade-toggle="garland"]').click();
+  assert.equal(g.save().state.expansion.garlandOn, true);
+  assert.equal(g.save().state.rubles, 1600);
+  g.dom.window.close();
+});
