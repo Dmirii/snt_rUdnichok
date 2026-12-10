@@ -555,10 +555,14 @@
     seasonalQuest: null,
     seasonalLastStarted: {},
     snappedPhotos: 0,
-    expansion: { fertilizer: false, pickaxe: false, coal: 0, mined: 0, mineStage: 0, mushroomsDay: -1, mushroomMask: 0, delivery: 0, lastDeliveryDay: -1, roadWarnings: 0 }
+    expansion: { fertilizer: false, pickaxe: false, coal: 0, mined: 0, mineStage: 0, mushroomsDay: -1, mushroomMask: 0, delivery: 0, lastDeliveryDay: -1, roadWarnings: 0, gazebo: false, gardenLights: false, gnomes: false, swing: false, basket: false, betterPickaxe: false, irrigation: false, nivaUpgrade: false, trailer: false, boating: false }
   };
 
-  const EXPANSION_DEFAULTS = { fertilizer: false, pickaxe: false, coal: 0, mined: 0, mineStage: 0, mushroomsDay: -1, mushroomMask: 0, delivery: 0, lastDeliveryDay: -1, roadWarnings: 0 };
+  const EXPANSION_DEFAULTS = { fertilizer: false, pickaxe: false, coal: 0, mined: 0, mineStage: 0, mushroomsDay: -1, mushroomMask: 0, delivery: 0, lastDeliveryDay: -1, roadWarnings: 0, gazebo: false, gardenLights: false, gnomes: false, swing: false, basket: false, betterPickaxe: false, irrigation: false, nivaUpgrade: false, trailer: false, boating: false };
+  // Безопасный участок реки с мостом; возврат доступен в любой точке.
+  const BOAT_DOCK = { x: 2070, y: 0 };
+  BOAT_DOCK.y = WorldMod.riverCenterY(BOAT_DOCK.x) + 78;
+  const BOAT_MIN_X = 1450, BOAT_MAX_X = 2160;
   const MUSHROOMS = [{ x: 2350, y: 700 }, { x: 2420, y: 650 }, { x: 2450, y: 850 }];
   const MINE = { x: 2420, y: 480 };
   const DELIVERY_BASE = { x: 2100, y: 1850 };
@@ -2164,6 +2168,19 @@
     }
 
     const len = Math.hypot(ix, iy);
+    if (expansion().boating) {
+      if (len > 0.08) {
+        ix /= Math.max(1, len); iy /= Math.max(1, len);
+        player.angle = Math.atan2(iy, ix);
+        player.x = Math.max(BOAT_MIN_X, Math.min(BOAT_MAX_X, player.x + ix * 100 * dt));
+        const cy = WorldMod.riverCenterY(player.x);
+        player.y = Math.max(cy - 23, Math.min(cy + 23, player.y + iy * 100 * dt));
+        player.speed = 100;
+      } else player.speed = 0;
+      AudioFX.updateEngine(0, false);
+      updateCamera(dt);
+      return;
+    }
     if (len > 0.08) {
       ix /= Math.max(1, len);
       iy /= Math.max(1, len);
@@ -2199,7 +2216,7 @@
       if (pal.mudFactor > 0.45 && g === 'road') mult *= veh.mudPenalty;
       if (pal.snowFactor > 0.5 && g !== 'asphalt') mult *= veh.snowPenalty;
 
-      const spd = veh.speed * mult;
+      const spd = veh.speed * mult * (state.vehicleIdx === 2 && expansion().nivaUpgrade ? 1.2 : 1);
       player.speed = spd;
       WorldMod.resolveMove(player, ix * spd * dt, iy * spd * dt);
       AudioFX.updateEngine(Math.min(1, spd / 270), state.vehicleIdx > 0);
@@ -2246,6 +2263,10 @@
       }
     }
 
+    updateCamera(dt);
+  }
+
+  function updateCamera(dt) {
     // Плавная камера
     const lerp = Math.min(1, dt * 8);
     cam.x += (player.x - cam.x) * lerp;
@@ -2557,12 +2578,22 @@
 
   function getNearestInteractable() {
     const ex = expansion();
+    if (ex.boating) return { id: 'boat_return', label: '[E] Вернуть лодку и выйти на причале' };
+    if (Math.hypot(player.x - BOAT_DOCK.x, player.y - BOAT_DOCK.y) < 70) {
+      if (state.season === 'winter') return { id: 'boat_closed', label: '[E] Прокат лодок закрыт зимой' };
+      if (state.rubles < 100) return { id: 'boat_poor', label: '[E] Прокат лодки: нужно 100 ₽' };
+      return { id: 'boat_rent', label: '[E] Взять лодку напрокат · 100 ₽' };
+    }
+    if (ex.gazebo && state.zen < 95 && Math.hypot(player.x - 423, player.y - 1524) < 50)
+      return { id: 'gazebo_rest', label: '[E] Отдохнуть в беседке (+Дзен)' };
+    if (ex.swing && state.zen < 95 && Math.hypot(player.x - 570, player.y - 1435) < 45)
+      return { id: 'swing_rest', label: '[E] Покачаться на качелях (+Дзен)' };
     if (walker.active > 0 && Math.hypot(player.x - walker.x, player.y - walker.y) < 100)
       return { id: 'walker_bye', label: '[E] Попрощаться с разговорчивым соседом' };
     if (ex.delivery === 1 && Math.hypot(player.x - DELIVERY_BASE.x, player.y - DELIVERY_BASE.y) < 100)
       return { id: 'delivery_pick', label: '[E] Забрать стройматериалы на базе А-120' };
     if (ex.delivery === 2 && Math.hypot(player.x - DELIVERY_HOME.x, player.y - DELIVERY_HOME.y) < 90)
-      return { id: 'delivery_finish', label: '[E] Доставить стройматериалы на участок (+180 ₽)' };
+      return { id: 'delivery_finish', label: `[E] Доставить стройматериалы (+${ex.trailer && state.vehicleIdx === 1 ? 250 : 180} ₽)` };
     if (ex.mineStage === 2 && ex.coal >= 2 && Math.hypot(player.x - 1925, player.y - 976) < 110)
       return { id: 'coal_zina', label: '[E] Передать 2 угля Бабе Зине' };
     if (ex.coal > 0 && state.upgrades.house && state.season === 'winter' && state.heat < 80 && Math.hypot(player.x - 610, player.y - 1530) < 90)
@@ -2573,7 +2604,7 @@
       for (let i = 0; i < MUSHROOMS.length; i++) {
         const m = MUSHROOMS[i], collected = ex.mushroomsDay === state.day && (ex.mushroomMask & (1 << i));
         if (!collected && Math.hypot(player.x - m.x, player.y - m.y) < 55)
-          return { id: 'mushroom', idx: i, label: '[E] Собрать гриб в лесу (+35 ₽)' };
+          return { id: 'mushroom', idx: i, label: `[E] Собрать гриб (+${ex.basket ? 55 : 35} ₽)` };
       }
     }
     // 1. ТП-63 при блэкауте (широкий радиус, достаёт со всех сторон и с проулка)
@@ -2745,15 +2776,30 @@
     }
 
     haptic(35);
-    if (act.id === 'walker_bye') {
+    if (act.id === 'boat_rent') {
+      state.rubles -= 100; expansion().boating = true;
+      player.x = BOAT_DOCK.x; player.y = WorldMod.riverCenterY(player.x);
+      player.speed = 0; newChat('Лодочник: гуляй по реке до плотины! Нажми действие, чтобы вернуться на причал.');
+      saveGame();
+    } else if (act.id === 'boat_return') {
+      expansion().boating = false;
+      const safe = WorldMod.findSafePoint(BOAT_DOCK.x, BOAT_DOCK.y, player.r);
+      player.x = safe.x; player.y = safe.y; player.speed = 0;
+      floatText(player.x, player.y - 26, '🛶 Лодка возвращена!', '#81e6d9'); saveGame();
+    } else if (act.id === 'boat_closed' || act.id === 'boat_poor') {
+      floatText(player.x, player.y - 26, act.id === 'boat_closed' ? 'Зимой прокат закрыт' : 'Нужно 100 ₽', '#ffe28a');
+    } else if (act.id === 'gazebo_rest' || act.id === 'swing_rest') {
+      state.zen = Math.min(100, state.zen + 30);
+      floatText(player.x, player.y - 26, '🌿 Отдохнули! +30 Дзена', '#68d391'); saveGame();
+    } else if (act.id === 'walker_bye') {
       walker.active = 0; walker.cooldown = 120;
       floatText(walker.x, walker.y - 35, 'До встречи, сосед!', '#ffe28a');
     } else if (act.id === 'mushroom') {
       const ex = expansion();
       if (ex.mushroomsDay !== state.day) { ex.mushroomsDay = state.day; ex.mushroomMask = 0; }
       ex.mushroomMask |= 1 << act.idx;
-      state.rubles += 35;
-      floatText(player.x, player.y - 26, '🍄 Гриб в корзине! +35 ₽', '#ffe28a');
+      const reward = ex.basket ? 55 : 35; state.rubles += reward;
+      floatText(player.x, player.y - 26, `🍄 Гриб в корзине! +${reward} ₽`, '#ffe28a');
       saveGame();
     } else if (act.id === 'delivery_pick') {
       expansion().delivery = 2;
@@ -2762,8 +2808,9 @@
       saveGame();
     } else if (act.id === 'delivery_finish') {
       expansion().delivery = 0; expansion().lastDeliveryDay = state.day;
-      state.rubles += 180; state.rep += 5;
-      floatText(player.x, player.y - 26, '📦 Доставка завершена! +180 ₽', '#ffe28a');
+      const reward = expansion().trailer && state.vehicleIdx === 1 ? 250 : 180;
+      state.rubles += reward; state.rep += 5;
+      floatText(player.x, player.y - 26, `📦 Доставка завершена! +${reward} ₽`, '#ffe28a');
       newChat('Спасибо за стройматериалы! Следующий заказ будет доступен завтра.');
       pingTarget = null; focusNextGoal(true); saveGame();
     } else if (act.id === 'coal_zina') {
@@ -2786,7 +2833,7 @@
         syncModalPause();
         $('btn-ufo-continue').focus();
       } else {
-        ex.coal++; ex.mined++;
+        const amount = ex.betterPickaxe ? 2 : 1; ex.coal += amount; ex.mined += amount;
         floatText(player.x, player.y - 26, `⛏ Добыто угля: ${ex.coal}`, '#ffe28a');
         if (ex.mineStage === 0) { ex.mineStage = 1; newChat('Кеша: в шахте есть уголь! Добудь три куска, а потом поможем Бабе Зине.'); }
         if (ex.mineStage === 1 && ex.mined >= 3) {
@@ -2986,7 +3033,7 @@
       floatText(player.x, player.y - 24, '🧖 Пара в баньке! 100% Дзен и Тепло', '#68d391');
     } else if (act.id === 'harvest') {
       harvestReady = false;
-      harvestCooldown = 75;
+      harvestCooldown = expansion().irrigation ? 50 : 75;
       const fertilizerBonus = expansion().fertilizer ? 55 : 0;
       expansion().fertilizer = false;
       const bonus = fertilizerBonus +
@@ -3187,6 +3234,29 @@
   }
 
   // ==================== РЕНДЕР КАРТЫ, ОСВЕЩЕНИЯ И ПОРТРЕТОВ ====================
+  function drawNewDecor(c) {
+    const ex = expansion();
+    c.save(); c.textAlign = 'center';
+    // Простые рисунки не добавляют непроходимых стен на тесный участок.
+    if (ex.gazebo) {
+      c.fillStyle = '#ba8951'; c.fillRect(406, 1511, 34, 22);
+      c.fillStyle = '#69402a'; c.beginPath(); c.moveTo(402, 1511); c.lineTo(423, 1494); c.lineTo(444, 1511); c.closePath(); c.fill();
+      c.fillStyle = '#f6dfab'; c.fillRect(419, 1517, 9, 16);
+    }
+    if (ex.swing) {
+      c.strokeStyle = '#68452f'; c.lineWidth = 3; c.beginPath();
+      c.moveTo(553, 1443); c.lineTo(560, 1419); c.lineTo(580, 1419); c.lineTo(587, 1443);
+      c.moveTo(564, 1420); c.lineTo(564, 1437); c.lineTo(576, 1437); c.lineTo(576, 1420); c.stroke();
+    }
+    c.font = '22px sans-serif';
+    if (ex.gnomes) { c.fillText('🧙', 412, 1460); c.fillText('🍄', 590, 1510); }
+    if (ex.gardenLights) { c.fillText('🏮', 409, 1540); c.fillText('🏮', 590, 1540); }
+    c.font = '24px sans-serif'; c.fillText('🛶', BOAT_DOCK.x, BOAT_DOCK.y - 10);
+    c.font = 'bold 13px sans-serif'; c.fillStyle = '#fff'; c.strokeStyle = '#3b281a'; c.lineWidth = 4;
+    c.strokeText('Прокат лодок', BOAT_DOCK.x, BOAT_DOCK.y + 12); c.fillText('Прокат лодок', BOAT_DOCK.x, BOAT_DOCK.y + 12);
+    c.restore();
+  }
+
   function renderWorld() {
     const pal = WorldMod.SEASONS[state.season] || WorldMod.SEASONS.summer;
     const night = isNightMode();
@@ -3209,6 +3279,7 @@
     }
 
     ctx.translate(viewW / 2 - cam.x, viewH / 2 - cam.y);
+    drawNewDecor(ctx);
     const sp = WorldMod.ensureSprites();
     ctx.save();
     ctx.font = '24px sans-serif'; ctx.textAlign = 'center';
@@ -3795,6 +3866,14 @@
   }
 
   function drawPlayerVehicle(c) {
+    if (expansion().boating) {
+      c.save(); c.translate(player.x, player.y); c.rotate(player.angle);
+      c.fillStyle = '#77482a'; c.beginPath(); c.ellipse(0, 0, 25, 11, 0, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#d5ac72'; c.beginPath(); c.ellipse(0, 0, 18, 7, 0, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#315d7c'; c.beginPath(); c.arc(0, 0, 6, 0, Math.PI * 2); c.fill();
+      c.strokeStyle = '#e4c491'; c.lineWidth = 3; c.beginPath(); c.moveTo(-4, -16); c.lineTo(5, 16); c.stroke();
+      c.restore(); return;
+    }
     const isFem = state.heroGender === 'female';
     const jacket = isFem ? '#c53030' : '#2b6cb0';
     const hatCol = isFem ? '#fbd38d' : '#2f855a';
@@ -3932,6 +4011,7 @@
         [920, 1320], [1200, 1320], [1200, 1602], [640, 1320], [640, 1602],
         [1480, 1040], [1760, 1040], [2040, 1040]
       ];
+      if (expansion().gardenLights) lamps.push([409, 1540], [590, 1540]);
       if (state.story.blackDachnik >= 4) {
         lamps.push([2320, 860], [2320, 1040]); // Свет по 8-й линии к лесу после 4-й главы!
       }
@@ -4136,7 +4216,7 @@
     el.valSec.textContent = `${sv}%`;
 
     const veh = VEHICLES[state.vehicleIdx] || VEHICLES[0];
-    el.hudVehicle.textContent = `${veh.icon} ${veh.name}`;
+    el.hudVehicle.textContent = expansion().boating ? '🛶 Прокатная лодка' : `${veh.icon} ${veh.name}`;
 
     const pal = WorldMod.SEASONS[state.season] || WorldMod.SEASONS.summer;
     const statusTxt = state.blackout ? '⚡ БЛЭКАУТ ТП-63' : (isNightMode() ? 'Туман у Винокурки' : pal.name);
@@ -4260,7 +4340,7 @@
           AudioFX.playWeld();
           WorldMod.invalidate();
           WorldMod.buildCache(state.season, isNightMode(), state.upgrades);
-          if (WorldMod.isBlocked(player.x, player.y, player.r)) {
+          if (!expansion().boating && WorldMod.isBlocked(player.x, player.y, player.r)) {
             const safe = WorldMod.findSafePoint(player.x, player.y, player.r);
             player.x = safe.x;
             player.y = safe.y;
@@ -4393,6 +4473,38 @@
     toolsSec.appendChild(toolsCards);
     el.shopGrid.appendChild(toolsSec);
 
+    const upgrades = [
+      { id: 'gazebo', name: '🏡 Беседка', cost: 2500, desc: 'Беседка на участке: отдых восстанавливает 30 Дзена.', req: () => state.upgrades.cleared, need: 'Сначала расчистите участок.' },
+      { id: 'gardenLights', name: '🏮 Садовые фонари', cost: 1200, desc: 'Два фонаря освещают участок ночью при включённом электричестве.', req: () => state.upgrades.cleared && state.upgrades.electric, need: 'Нужны расчистка и электричество.' },
+      { id: 'gnomes', name: '🧙 Садовые гномы', cost: 600, desc: 'Весёлые украшения для участка.', req: () => state.upgrades.cleared, need: 'Сначала расчистите участок.' },
+      { id: 'swing', name: '🎠 Качели', cost: 1600, desc: 'Качели на участке: отдых восстанавливает 30 Дзена.', req: () => state.upgrades.cleared, need: 'Сначала расчистите участок.' },
+      { id: 'basket', name: '🍄 Корзина грибника', cost: 900, desc: 'Каждый гриб приносит 55 ₽ вместо 35 ₽.' },
+      { id: 'betterPickaxe', name: '⛏ Улучшенная кирка', cost: 1200, desc: 'За действие добывается по два куска угля.', req: () => expansion().pickaxe, need: 'Сначала купите обычную кирку.' },
+      { id: 'irrigation', name: '💧 Поливальная система', cost: 1800, desc: 'Урожай восстанавливается за 50 вместо 75 секунд игрового времени.', req: () => state.upgrades.beds, need: 'Сначала обустройте грядки.' },
+      { id: 'nivaUpgrade', name: '🚙 Тюнинг «Нивы»', cost: 2200, desc: 'Скорость «Нивы» увеличивается на 20%.', req: () => !!state.ownedVehicles[2], need: 'Сначала купите «Ниву».' },
+      { id: 'trailer', name: '🚜 Прицеп для мотоблока', cost: 1500, desc: 'Доставка на мотоблоке приносит 250 ₽ вместо 180 ₽.', req: () => !!state.ownedVehicles[1], need: 'Сначала купите мотоблок.' }
+    ];
+    const newSection = document.createElement('div'); newSection.className = 'shop-section';
+    newSection.innerHTML = '<div class="shop-sec-head"><h3>✨ Новинки для дачи и техники</h3></div>';
+    upgrades.forEach(item => {
+      const row = document.createElement('div'); row.className = 'shop-item';
+      const body = document.createElement('div'); body.className = 'shop-body';
+      const title = document.createElement('h4'); title.textContent = item.name;
+      const desc = document.createElement('p'); desc.textContent = item.desc;
+      const locked = item.req && !item.req();
+      if (locked) desc.textContent += ' ' + item.need;
+      const button = document.createElement('button'); button.className = 'buy-btn'; button.dataset.upgrade = item.id;
+      button.disabled = !!expansion()[item.id] || !!locked || state.rubles < item.cost;
+      button.textContent = expansion()[item.id] ? 'Куплено ✓' : locked ? 'Пока недоступно' : `Купить · ${item.cost} ₽`;
+      button.addEventListener('click', () => {
+        if (expansion()[item.id] || (item.req && !item.req()) || state.rubles < item.cost) return;
+        state.rubles -= item.cost; expansion()[item.id] = true;
+        AudioFX.playCoin(); updateHud(); saveGame(); openShop();
+      });
+      body.append(title, desc, button); row.appendChild(body); newSection.appendChild(row);
+    });
+    el.shopGrid.appendChild(newSection);
+
     const extra = document.createElement('div');
     extra.className = 'shop-section';
     extra.innerHTML = '<div class="shop-sec-head"><h3>🍄 Дела и находки СНТ</h3></div>';
@@ -4400,6 +4512,7 @@
       { id: 'fertilizer', label: '🌱 Удобрение · 40 ₽', desc: 'На следующий урожай: +55 ₽; если он растёт — ожидание сокращается вдвое.', disabled: expansion().fertilizer || state.rubles < 40 || !(state.upgrades.beds || state.upgrades.orchard || state.upgrades.greenhouse), action() { state.rubles -= 40; expansion().fertilizer = true; if (!harvestReady) harvestCooldown *= 0.5; } },
       { id: 'pickaxe', label: '⛏ Кирка · 250 ₽', desc: 'Откройте добычу угля и тайну шахты у Винокурки.', disabled: expansion().pickaxe || state.rubles < 250, action() { state.rubles -= 250; expansion().pickaxe = true; newChat('Кеша: купил кирку? Шахта на берегу Винокурки, за мостом!'); } },
       { id: 'mine-route', label: expansion().mineStage === 2 && expansion().coal >= 2 ? '📍 Отнести уголь Бабе Зине' : '📍 Показать шахту', desc: `Уголь: ${expansion().coal} · Шахта у Винокурки.`, navigate: expansion().mineStage === 2 && expansion().coal >= 2 ? { x: 1925, y: 976 } : MINE, icon: '⛏', action() {} },
+      { id: 'boat-route', label: '📍 Прокат лодок на Винокурке', desc: '100 ₽ за прогулку по реке до плотины; зимой прокат закрыт. Вернуться на причал можно в любой момент.', navigate: BOAT_DOCK, icon: '🛶', action() {} },
       { id: 'mushroom-route', label: '📍 Грибы у леса', desc: 'Грибы появляются летом и осенью; новые — на следующий игровой день.', navigate: MUSHROOMS[0], icon: '🍄', action() {} },
       { id: 'delivery', label: expansion().delivery ? '📍 Продолжить доставку' : '🚚 Заказ: стройматериалы', desc: 'Съездите на базу А-120 и отвезите груз к участку № 13. Награда 180 ₽, раз в игровой день.', disabled: !expansion().delivery && expansion().lastDeliveryDay === state.day, navigate: expansion().delivery === 2 ? DELIVERY_HOME : DELIVERY_BASE, icon: '📦', action() { if (!expansion().delivery) expansion().delivery = 1; } }
     ];
@@ -4755,8 +4868,13 @@
         if (d.player) {
           player.x = d.player.x;
           player.y = d.player.y;
+          if (expansion().boating) {
+            player.x = Math.max(BOAT_MIN_X, Math.min(BOAT_MAX_X, Number.isFinite(player.x) ? player.x : BOAT_DOCK.x));
+            const cy = WorldMod.riverCenterY(player.x);
+            player.y = Math.max(cy - 23, Math.min(cy + 23, Number.isFinite(player.y) ? player.y : cy));
+          }
           if (typeof d.player.angle === 'number') player.angle = d.player.angle;
-          if (WorldMod.isBlocked(player.x, player.y, player.r)) {
+          if (!expansion().boating && WorldMod.isBlocked(player.x, player.y, player.r)) {
             const safe = WorldMod.findSafePoint(player.x, player.y, player.r);
             player.x = safe.x;
             player.y = safe.y;

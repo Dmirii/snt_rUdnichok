@@ -355,3 +355,122 @@ test('столкновение на технике: предупреждение
   assert.equal(g.save().state.rubles, 950);
   g.dom.window.close();
 });
+
+test('новые покупки проверяют условия, списывают рубли один раз и сохраняются', () => {
+  const d = expansionSeed();
+  d.state.rubles = 5000;
+  d.state.upgrades.cleared = true;
+  let g = atPosition(d, 640, 1510);
+  g.click('btn-shop');
+  const btn = name => g.w.document.querySelector(`[data-upgrade="${name}"]`);
+  assert.equal(btn('nivaUpgrade').disabled, true);
+  assert.equal(btn('gardenLights').disabled, true);
+  btn('gnomes').click();
+  assert.equal(g.save().state.rubles, 4400);
+  assert.equal(btn('gnomes').disabled, true);
+  btn('gnomes').click();
+  assert.equal(g.save().state.rubles, 4400);
+  btn('basket').click();
+  const saved = g.save();
+  assert.equal(saved.state.rubles, 3500);
+  assert.equal(saved.state.expansion.gnomes, true);
+  assert.equal(saved.state.expansion.basket, true);
+  g.dom.window.close();
+  g = atPosition(saved, 2350, 700);
+  g.click('btn-touch-act');
+  assert.equal(g.save().state.rubles, 3555);
+  g.dom.window.close();
+});
+
+test('улучшенная кирка и прицеп влияют на добычу и доставку', () => {
+  const d = expansionSeed();
+  d.state.expansion.pickaxe = true; d.state.expansion.betterPickaxe = true;
+  d.state.expansion.trailer = true; d.state.expansion.delivery = 2;
+  d.state.vehicleIdx = 1; d.state.ownedVehicles = [true, true, false];
+  let g = atPosition(d, 2420, 480);
+  g.click('btn-touch-act');
+  let saved = g.save();
+  assert.equal(saved.state.expansion.coal, 2);
+  assert.equal(saved.state.expansion.mined, 2);
+  g.dom.window.close();
+  g = atPosition(saved, 700, 1600);
+  g.click('btn-touch-act'); saved = g.save();
+  assert.equal(saved.state.rubles, 1250);
+  assert.equal(saved.state.expansion.delivery, 0);
+  g.dom.window.close();
+});
+
+test('полив сокращает следующий цикл урожая', () => {
+  const d = expansionSeed();
+  d.state.upgrades.cleared = true; d.state.upgrades.beds = true;
+  d.state.expansion.irrigation = true;
+  const g = atPosition(d, 500, 1495);
+  g.click('btn-touch-act');
+  assert.equal(g.save().meta.harvestCooldown, 50);
+  g.dom.window.close();
+});
+
+test('прокат лодки: оплата, движение, сохранение и возврат на сушу', () => {
+  const d = expansionSeed();
+  const probe = boot();
+  const river = x => probe.w.RODNICHOK.World.riverCenterY(x);
+  const dockY = river(2070) + 78;
+  let g = atPosition(d, 2070, dockY);
+  const start = g.save();
+  assert.ok(Math.hypot(start.player.x - 2070, start.player.y - dockY) < 70, 'причал доступен с берега');
+  g.click('btn-touch-act');
+  let saved = g.save();
+  assert.equal(saved.state.rubles, 900);
+  assert.equal(saved.state.expansion.boating, true);
+  g.w.dispatchEvent(new g.w.KeyboardEvent('keydown', { code: 'ArrowRight' }));
+  for (let i = 0; i < 50; i++) g.frame(100 + i * 50);
+  saved = g.save();
+  assert.ok(saved.player.x > 2070 && saved.player.x <= 2160);
+  assert.ok(Math.abs(saved.player.y - river(saved.player.x)) <= 23.01);
+  g.dom.window.close();
+  g = boot({ [SAVE]: JSON.stringify(saved) }); g.click('btn-continue');
+  assert.equal(g.save().state.expansion.boating, true);
+  assert.ok(g.save().player.x > 2070);
+  g.click('btn-touch-act'); saved = g.save();
+  assert.equal(saved.state.expansion.boating, false);
+  assert.equal(saved.state.rubles, 900);
+  assert.equal(probe.w.RODNICHOK.World.isBlocked(saved.player.x, saved.player.y, 16), false);
+  g.dom.window.close(); probe.dom.window.close();
+});
+
+test('прокат закрыт зимой и недоступен без денег', () => {
+  const d = expansionSeed(); const probe = boot();
+  const y = probe.w.RODNICHOK.World.riverCenterY(2070) + 78;
+  d.state.season = 'winter';
+  let g = atPosition(d, 2070, y); g.click('btn-touch-act');
+  assert.equal(g.save().state.expansion.boating, false);
+  assert.equal(g.save().state.rubles, 1000);
+  g.dom.window.close();
+  d.state.season = 'summer'; d.state.rubles = 99;
+  g = atPosition(d, 2070, y); g.click('btn-touch-act');
+  assert.equal(g.save().state.expansion.boating, false);
+  assert.equal(g.save().state.rubles, 99);
+  g.dom.window.close(); probe.dom.window.close();
+});
+
+test('тюнинг Нивы увеличивает скорость и не влияет на мотоблок', () => {
+  const move = (index, upgrade) => {
+    const d = expansionSeed(); d.state.vehicleIdx = index;
+    d.state.ownedVehicles = [true, true, true]; d.state.expansion.nivaUpgrade = upgrade;
+    const g = atPosition(d, 1200, 1600);
+    g.w.dispatchEvent(new g.w.KeyboardEvent('keydown', { code: 'ArrowRight' }));
+    g.frame(100); g.frame(150);
+    const x = g.save().player.x; g.dom.window.close(); return x;
+  };
+  assert.ok(move(2, true) > move(2, false));
+  assert.equal(move(1, true), move(1, false));
+});
+
+test('беседка и качели восстанавливают дзен', () => {
+  for (const [id, x, y] of [['gazebo', 423, 1524], ['swing', 570, 1435]]) {
+    const d = expansionSeed(); d.state.upgrades.cleared = true; d.state.zen = 20;
+    d.state.expansion[id] = true;
+    const g = atPosition(d, x, y); g.click('btn-touch-act');
+    assert.equal(g.save().state.zen, 50, id); g.dom.window.close();
+  }
+});
