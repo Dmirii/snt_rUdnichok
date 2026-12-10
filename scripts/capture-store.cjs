@@ -32,6 +32,10 @@ async function capture(directory, contextOptions) {
 
   // Сценарии для витрины: используем реальные экраны игры, восстанавливая
   // заранее подготовленное сохранение, чтобы попасть к новым объектам.
+  await page.addInitScript(() => {
+    const prepared = sessionStorage.getItem('rodnichok-screenshot-save');
+    if (prepared) localStorage.setItem('rodnichok_save_v1', prepared);
+  });
   async function visit(x, y, setup = {}) {
     await page.evaluate(({ x, y, setup }) => {
       window.RODNICHOK_NATIVE.onAppPause();
@@ -52,7 +56,8 @@ async function capture(directory, contextOptions) {
       save.state.expansion.delivery = setup.delivery || 0;
       save.tasks = {};
       save.pings = { current: null, saved: [] };
-      localStorage.setItem(key, JSON.stringify(save));
+      // Запись до reload была бы перезаписана обработчиком pagehide старой страницы.
+      sessionStorage.setItem('rodnichok-screenshot-save', JSON.stringify(save));
     }, { x, y, setup });
     await page.reload({ waitUntil: 'networkidle' });
     await page.click('#btn-continue');
