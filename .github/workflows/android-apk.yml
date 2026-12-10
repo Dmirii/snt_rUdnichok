@@ -123,20 +123,7 @@ jobs:
           python3 -m http.server 8001 --bind 127.0.0.1 > /tmp/rodnichok-http.log 2>&1 &
           SERVER_PID=$!
           trap 'kill "$SERVER_PID"' EXIT
-          if node scripts/capture-store.cjs > store/capture-log.txt 2>&1; then
-            cat store/capture-log.txt
-          else
-            cat store/capture-log.txt
-            exit 1
-          fi
-      - name: Save screenshot diagnostics on failure
-        if: failure() && startsWith(github.ref, 'refs/heads/arena/')
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add store/capture-log.txt
-          git commit -m "Record screenshot capture error"
-          git push origin "HEAD:${GITHUB_REF_NAME}"
+          node scripts/capture-store.cjs
       - uses: actions/upload-artifact@v4
         with:
           name: rodnichok-store-materials

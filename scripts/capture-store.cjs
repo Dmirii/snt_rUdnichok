@@ -56,7 +56,7 @@ async function capture(directory, contextOptions) {
     }, { x, y, setup });
     await page.reload({ waitUntil: 'networkidle' });
     await page.click('#btn-continue');
-    await page.locator('#start-overlay.hidden').waitFor({ timeout: 10000 });
+    await page.locator('#start-overlay').waitFor({ state: 'hidden', timeout: 10000 });
     await page.waitForTimeout(1400);
   }
   await visit(2420, 480, { pickaxe: true });
