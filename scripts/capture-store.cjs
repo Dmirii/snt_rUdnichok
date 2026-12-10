@@ -29,6 +29,51 @@ async function capture(directory, contextOptions) {
   await page.locator('#btn-shop').evaluate(el => el.click());
   await page.waitForTimeout(700);
   await screenshot('05-shop.png');
+
+  // Сценарии для витрины: используем реальные экраны игры, восстанавливая
+  // заранее подготовленное сохранение, чтобы попасть к новым объектам.
+  await page.addInitScript(() => {
+    const prepared = sessionStorage.getItem('rodnichok-screenshot-save');
+    if (prepared) localStorage.setItem('rodnichok_save_v1', prepared);
+  });
+  async function visit(x, y, setup = {}) {
+    await page.evaluate(({ x, y, setup }) => {
+      window.RODNICHOK_NATIVE.onAppPause();
+      const key = 'rodnichok_save_v1';
+      const save = JSON.parse(localStorage.getItem(key));
+      if (!save || !save.state || !save.state.expansion) throw new Error('No compatible save');
+      save.player = { x, y, angle: 0 };
+      save.state.season = setup.season || 'autumn';
+      save.state.manualNight = false;
+      save.state.manualDay = false;
+      save.state.blackout = false;
+      save.state.timeMin = 620;
+      save.state.seasonalQuest = null;
+      save.state.activeOrder = null;
+      save.state.expansion.mushroomsDay = -1;
+      save.state.expansion.mushroomMask = 0;
+      save.state.expansion.pickaxe = !!setup.pickaxe;
+      save.state.expansion.delivery = setup.delivery || 0;
+      save.tasks = {};
+      save.pings = { current: null, saved: [] };
+      // Запись до reload была бы перезаписана обработчиком pagehide старой страницы.
+      sessionStorage.setItem('rodnichok-screenshot-save', JSON.stringify(save));
+    }, { x, y, setup });
+    await page.reload({ waitUntil: 'networkidle' });
+    await page.click('#btn-continue');
+    await page.locator('#start-overlay').waitFor({ state: 'hidden', timeout: 10000 });
+    await page.waitForTimeout(1400);
+  }
+  await visit(2420, 480, { pickaxe: true });
+  await screenshot('06-mine.png');
+  await visit(2350, 700);
+  await screenshot('07-mushrooms.png');
+  await visit(2100, 1850, { delivery: 1 });
+  await screenshot('08-delivery.png');
+  await page.locator('#btn-shop').evaluate(el => el.click());
+  await page.locator('[data-expansion="fertilizer"]').scrollIntoViewIfNeeded();
+  await page.waitForTimeout(600);
+  await screenshot('09-new-activities.png');
   console.log('Finished capture:', directory);
   await browser.close();
 }
