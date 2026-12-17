@@ -11,6 +11,7 @@ on:
       - 'js/**'
       - 'assets/**'
       - 'tests/**'
+      - 'scripts/**'
       - 'package*.json'
       - '.github/workflows/android-apk.yml'
   workflow_dispatch:
@@ -103,6 +104,31 @@ jobs:
       - name: Remove temporary keystore
         if: always()
         run: rm -f "$RUNNER_TEMP/rodnichok-release.keystore"
+
+  browser-smoke:
+    if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && (inputs.build_type == 'debug' || inputs.build_type == 'release'))
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - name: Test mobile and desktop Chromium
+        timeout-minutes: 4
+        run: |
+          python3 -m http.server 8001 --bind 127.0.0.1 > /tmp/rodnichok-http.log 2>&1 &
+          SERVER_PID=$!
+          trap 'kill "$SERVER_PID"' EXIT
+          node scripts/browser-smoke.cjs
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: browser-smoke-failure
+          path: /tmp/rodnichok-smoke-*.png
+          if-no-files-found: ignore
+          retention-days: 7
 
   screenshots:
     permissions:

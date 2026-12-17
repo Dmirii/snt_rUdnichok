@@ -1,0 +1,81 @@
+'use strict';
+
+// Реальный Chromium: отдельно от JSDOM. Сервер должен работать на 127.0.0.1:8001.
+const assert = require('node:assert/strict');
+const { chromium } = require('playwright-core');
+const chromiumBin = require('@sparticuz/chromium');
+
+async function checkDevice(label, options) {
+  console.log(`Browser smoke: ${label}`);
+  const browser = await chromium.launch({ executablePath: await chromiumBin.executablePath(), args: chromiumBin.args, headless: true });
+  const context = await browser.newContext({ ...options, locale: 'ru-RU' });
+  const page = await context.newPage();
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  try {
+    await page.addInitScript(() => {
+      const OriginalDate = window.Date;
+      const fixed = new OriginalDate(2027, 0, 1, 12).getTime();
+      window.Date = class extends OriginalDate {
+        constructor(...args) { super(...(args.length ? args : [fixed])); }
+        static now() { return fixed; }
+      };
+      const prepared = sessionStorage.getItem('browser-smoke-save');
+      if (prepared) localStorage.setItem('rodnichok_save_v1', prepared);
+    });
+    await page.goto('http://127.0.0.1:8001/', { waitUntil: 'networkidle' });
+    await page.locator('#btn-start-new').click();
+    await page.locator('#tutorial-overlay:not(.hidden)').waitFor({ timeout: 10000 });
+    await page.locator('#btn-tut-skip').click();
+    await page.evaluate(() => {
+      window.RODNICHOK_NATIVE.onAppPause();
+      const save = JSON.parse(localStorage.getItem('rodnichok_save_v1'));
+      save.state.rubles = 10000; save.state.upgrades.cleared = true;
+      save.state.upgrades.clearedSteps = 4; save.state.seasonalQuest = null;
+      save.tasks = {}; save.pings = { current: null, saved: [] };
+      sessionStorage.setItem('browser-smoke-save', JSON.stringify(save));
+    });
+    await page.reload({ waitUntil: 'networkidle' });
+    await page.locator('#btn-continue').click();
+    await page.locator('#start-overlay').waitFor({ state: 'hidden', timeout: 10000 });
+    await page.locator('#btn-shop').click();
+    await page.locator('[data-plot="buy"]').click();
+    await page.locator('[data-plot="greenhouse"]').click();
+    assert.match(await page.locator('[data-festival-status]').textContent(), /Новый год/);
+    await page.locator('[data-festival="preview"]').selectOption('victory');
+    assert.match(await page.locator('[data-festival-status]').textContent(), /Просмотр.*Победы/);
+    await page.locator('[data-festival="claim"]').click();
+    assert.equal(await page.locator('[data-festival="claim"]').isDisabled(), true);
+    const before = await page.evaluate(() => {
+      const save = JSON.parse(localStorage.getItem('rodnichok_save_v1'));
+      save.player = { x: 1060, y: 900, angle: 0 };
+      sessionStorage.setItem('browser-smoke-save', JSON.stringify(save));
+      return { rubles: save.state.rubles, owned: save.state.extraPlot.owned, greenhouse: save.state.extraPlot.greenhouse, year: save.state.festivals.claims.newyear };
+    });
+    assert.deepEqual(before, { rubles: 3150, owned: true, greenhouse: true, year: 2027 });
+    await page.reload({ waitUntil: 'networkidle' });
+    await page.locator('#btn-continue').click();
+    await page.locator('#start-overlay').waitFor({ state: 'hidden', timeout: 10000 });
+    if (options.hasTouch) await page.locator('#btn-touch-act').tap();
+    else await page.keyboard.press('KeyE');
+    const after = await page.evaluate(() => {
+      const save = JSON.parse(localStorage.getItem('rodnichok_save_v1'));
+      return { rubles: save.state.rubles, cooldown: save.state.extraPlot.cooldown };
+    });
+    assert.equal(after.rubles, 3390);
+    assert.ok(after.cooldown > 89 && after.cooldown <= 90);
+    assert.deepEqual(errors, []);
+    console.log(`Browser smoke passed: ${label}`);
+  } catch (error) {
+    await page.screenshot({ path: `/tmp/rodnichok-smoke-${label}.png` }).catch(() => {});
+    console.error('Page errors:', errors);
+    throw error;
+  } finally {
+    await browser.close();
+  }
+}
+
+(async () => {
+  await checkDevice('mobile', { viewport: { width: 800, height: 450 }, deviceScaleFactor: 1.6, isMobile: true, hasTouch: true });
+  await checkDevice('desktop', { viewport: { width: 1600, height: 900 }, deviceScaleFactor: 1 });
+})().catch(error => { console.error(error); process.exitCode = 1; });

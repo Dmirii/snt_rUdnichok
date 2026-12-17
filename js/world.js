@@ -398,6 +398,7 @@ window.RODNICHOK.World = (function () {
       for (let ri = 0; ri < ROWS_Y.length; ri++) {
         const ry = ROWS_Y[ri];
         if (bi === 1 && ry.id === 'south') continue;
+        if (bi === 3 && ry.id === 'nb') continue; // Свободный дополнительный участок № 45.
         if (bi === 2 && ry.id === 'mid') continue;
         if (bi === 3 && ry.id === 'mid') continue;
         if (bi === 4 && (ry.id === 'mid' || ry.id === 'south')) continue;
@@ -1089,6 +1090,7 @@ window.RODNICHOK.World = (function () {
       for (let ri = 0; ri < ROWS_Y.length; ri++) {
         const ry = ROWS_Y[ri];
         if (bi === 1 && ry.id === 'south') continue; // Участок № 13 рисуется отдельно
+        if (bi === 3 && ry.id === 'nb') continue; // Участок № 45 рисуется отдельно в игре.
         if (bi === 2 && ry.id === 'mid') continue;   // Магазин
         if (bi === 3 && ry.id === 'mid') continue;   // Правление
         if (bi === 4 && (ry.id === 'mid' || ry.id === 'south')) continue; // Пруд и ТП-63
