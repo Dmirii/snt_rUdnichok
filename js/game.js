@@ -565,10 +565,89 @@
     seasonalQuest: null,
     seasonalLastStarted: {},
     snappedPhotos: 0,
+    homestead: { nextFeeDay: 6, debt: 0, damage: false, animal: null, lastVisitDay: 0, pet: null, kennel: false, toys: false },
     expansion: { fertilizer: false, pickaxe: false, coal: 0, mined: 0, mineStage: 0, mushroomsDay: -1, mushroomMask: 0, delivery: 0, lastDeliveryDay: -1, roadWarnings: 0, gazebo: false, gardenLights: false, gnomes: false, swing: false, basket: false, betterPickaxe: false, irrigation: false, nivaUpgrade: false, trailer: false, boating: false, garland: false, garlandOn: true }
   };
 
   const EXPANSION_DEFAULTS = { fertilizer: false, pickaxe: false, coal: 0, mined: 0, mineStage: 0, mushroomsDay: -1, mushroomMask: 0, delivery: 0, lastDeliveryDay: -1, roadWarnings: 0, gazebo: false, gardenLights: false, gnomes: false, swing: false, basket: false, betterPickaxe: false, irrigation: false, nivaUpgrade: false, trailer: false, boating: false, garland: false, garlandOn: true };
+  const DOG_BREEDS = {
+    mongrel: { name: 'Дворняга', icon: '🐕', cost: 800, guard: 0.8 },
+    shepherd: { name: 'Овчарка', icon: '🐕‍🦺', cost: 1800, guard: 0.95 },
+    corgi: { name: 'Корги', icon: '🐶', cost: 1500, guard: 0.7 }
+  };
+  const WILD_ANIMALS = {
+    hare: { name: 'Заяц', icon: '🐇' },
+    fox: { name: 'Лиса', icon: '🦊' },
+    boar: { name: 'Кабан', icon: '🐗' }
+  };
+  const HOME_POINT = { x: 505, y: 1545 };
+  const KENNEL_POINT = { x: 414, y: 1540 };
+  const TOY_POINT = { x: 585, y: 1540 };
+  function homesteadDefaults(day) {
+    return { nextFeeDay: Math.max(1, day || 1) + 5, debt: 0, damage: false, animal: null, lastVisitDay: 0, pet: null, kennel: false, toys: false };
+  }
+  function wildX(animal) { return 690 - Math.min(1, (25 - animal.remaining) / 20) * 90; }
+  function petAtHome(pet) { return pet && Math.hypot(pet.x - HOME_POINT.x, pet.y - HOME_POINT.y) < 155; }
+  function notifyHomestead(text) { newChat(text); }
+  function clearWild(message) {
+    state.homestead.animal = null;
+    clearPingIfAt(630, 1550, 5, '🐾');
+    notifyHomestead(message);
+    saveGame();
+  }
+  function updateHomestead(wDt) {
+    const h = state.homestead, p = h.pet;
+    if (p) {
+      const target = p.follow && !expansion().boating ? { x: player.x - 30, y: player.y + 15 } : HOME_POINT;
+      const dx = target.x - p.x, dy = target.y - p.y, distance = Math.hypot(dx, dy);
+      if (distance > 4) {
+        const step = Math.min(distance, 100 * wDt);
+        // Питомец следует за хозяином как спутник; на лодку не садится.
+        p.x += dx / distance * step; p.y += dy / distance * step;
+      }
+      if (petAtHome(p)) p.rest = Math.min(100, p.rest + (h.kennel ? 0.12 : 0.04) * wDt);
+      p.mood = Math.max(0, p.mood - 0.008 * wDt);
+    }
+    const animal = h.animal;
+    if (!animal) return;
+    animal.remaining -= wDt;
+    if (!animal.guardTried && animal.remaining <= 20) {
+      animal.guardTried = true;
+      if (p && petAtHome(p) && p.rest >= 35 && p.mood >= 35) {
+        p.rest = Math.max(0, p.rest - 18);
+        AudioFX.playBark();
+        floatText(p.x, p.y - 30, 'Гав-гав!', '#ffe28a');
+        if (Math.random() < DOG_BREEDS[p.breed].guard) {
+          clearWild(`${p.name}: гав-гав! Питомец отпугнул зверя и защитил урожай.`); return;
+        }
+        notifyHomestead(`${p.name} лает, но зверь пока не ушёл. Можно прогнать его действием!`);
+      }
+      saveGame();
+    }
+    if (animal.remaining <= 0) {
+      h.damage = true;
+      clearWild(`${WILD_ANIMALS[animal.kind].name} повредил урожай: следующий сбор будет меньше на 20%.`);
+    }
+  }
+  function newHomesteadDay() {
+    const h = state.homestead;
+    if (state.day === h.nextFeeDay - 1) notifyHomestead('Виталич: завтра членский взнос 100 ₽. При нехватке денег остаток станет долгом.');
+    if (state.day >= h.nextFeeDay) {
+      h.debt += 100;
+      const paid = Math.min(Math.max(0, Math.floor(state.rubles)), h.debt);
+      state.rubles -= paid; h.debt -= paid; h.nextFeeDay = state.day + 5;
+      notifyHomestead(`Виталич: членский взнос, списано ${paid} ₽. Долг: ${h.debt} ₽.`);
+    }
+    if (!h.animal && state.day >= 3 && state.day - h.lastVisitDay >= 2 &&
+        (state.upgrades.beds || state.upgrades.orchard || state.upgrades.greenhouse) &&
+        Math.random() < (state.upgrades.fence ? 0.2 : 0.45)) {
+      const kinds = Object.keys(WILD_ANIMALS);
+      const kind = kinds[Math.floor(Math.random() * kinds.length)];
+      h.animal = { kind, remaining: 25, guardTried: false }; h.lastVisitDay = state.day;
+      notifyHomestead(`${WILD_ANIMALS[kind].name} идёт к участку! Поторопись прогнать зверя или положись на собаку.`);
+      markDestination({ x: 630, y: 1550 }, 'Зверь у участка № 13', '🐾');
+    }
+  }
   // Безопасный участок реки с мостом; возврат доступен в любой точке.
   const BOAT_DOCK = { x: 2070, y: 0 };
   BOAT_DOCK.y = WorldMod.riverCenterY(BOAT_DOCK.x) + 78;
@@ -2319,9 +2398,11 @@
         state.rdc += 2;
         floatText(player.x, player.y - 74, '+2 RDC Ферма в сарае', '#90cdf4');
       }
+      newHomesteadDay();
       saveGame();
     }
 
+    updateHomestead(wDt);
     autoSaveAccum += dt;
     if (autoSaveAccum >= 6) {
       autoSaveAccum = 0;
@@ -2588,7 +2669,16 @@
 
   function getNearestInteractable() {
     const ex = expansion();
+    const h = state.homestead, p = h.pet;
     if (ex.boating) return { id: 'boat_return', label: '[E] Вернуть лодку и выйти на причале' };
+    if (h.animal && Math.hypot(player.x - wildX(h.animal), player.y - 1550) < 60)
+      return { id: 'wild_scare', label: `[E] Прогнать: ${WILD_ANIMALS[h.animal.kind].name}` };
+    if (p && p.mood < 95 && Math.hypot(player.x - p.x, player.y - p.y) < 35)
+      return { id: 'pet_pat', label: `[E] Погладить ${p.name} (+настроение)` };
+    if (p && h.kennel && p.rest < 95 && Math.hypot(player.x - KENNEL_POINT.x, player.y - KENNEL_POINT.y) < 35)
+      return { id: 'pet_rest', label: '[E] Отдохнуть с собакой у будки (+отдых)' };
+    if (p && h.toys && p.mood < 95 && Math.hypot(player.x - TOY_POINT.x, player.y - TOY_POINT.y) < 35)
+      return { id: 'pet_play', label: '[E] Поиграть с собакой (+настроение)' };
     if (Math.hypot(player.x - BOAT_DOCK.x, player.y - BOAT_DOCK.y) < 70) {
       if (state.season === 'winter') return { id: 'boat_closed', label: '[E] Прокат лодок закрыт зимой' };
       if (state.rubles < 100) return { id: 'boat_poor', label: '[E] Прокат лодки: нужно 100 ₽' };
@@ -2786,7 +2876,15 @@
     }
 
     haptic(35);
-    if (act.id === 'boat_rent') {
+    if (act.id === 'wild_scare') {
+      clearWild('Зверь убежал в лес, урожай цел!');
+    } else if (act.id === 'pet_pat' || act.id === 'pet_play' || act.id === 'pet_rest') {
+      const p = state.homestead.pet;
+      if (act.id === 'pet_rest') p.rest = Math.min(100, p.rest + 35);
+      else p.mood = Math.min(100, p.mood + (act.id === 'pet_play' ? 35 : 12));
+      state.zen = Math.min(100, state.zen + (p.breed === 'corgi' ? 12 : 7));
+      floatText(player.x, player.y - 30, `${p.name}: настроение ${Math.round(p.mood)}%, отдых ${Math.round(p.rest)}%`, '#ffe28a'); saveGame();
+    } else if (act.id === 'boat_rent') {
       state.rubles -= 100; expansion().boating = true;
       player.x = BOAT_DOCK.x; player.y = WorldMod.riverCenterY(player.x);
       player.speed = 0; newChat('Лодочник: гуляй по реке до плотины! Нажми действие, чтобы вернуться на причал.');
@@ -3046,13 +3144,15 @@
       harvestCooldown = expansion().irrigation ? 50 : 75;
       const fertilizerBonus = expansion().fertilizer ? 55 : 0;
       expansion().fertilizer = false;
-      const bonus = fertilizerBonus +
+      const gross = fertilizerBonus +
         (state.upgrades.beds ? 65 : 45) +
         (state.upgrades.orchard ? 55 : 0) +
         (state.upgrades.greenhouse ? 110 : 0) +
         (state.upgrades.well ? 35 : 0) +
         (state.tools.trimmer ? 25 : 0) +
         (state.tools.drainage ? 35 : 0);
+      const bonus = state.homestead.damage ? Math.floor(gross * 0.8) : gross;
+      state.homestead.damage = false;
       state.rubles += bonus;
       state.zen = Math.min(100, state.zen + 12);
       AudioFX.playCoin();
@@ -3274,6 +3374,16 @@
       else if (state.upgrades.bytovka) strand(408, 1450, 482, 1450, 9);
       strand(408, 1545, 490, 1545, 9); strand(510, 1545, 592, 1545, 9);
     }
+    const h = state.homestead;
+    c.font = '26px sans-serif';
+    if (h.kennel) c.fillText('🏠', KENNEL_POINT.x, KENNEL_POINT.y);
+    if (h.toys) c.fillText('🎾', TOY_POINT.x, TOY_POINT.y);
+    if (h.pet) { c.fillText(DOG_BREEDS[h.pet.breed].icon, h.pet.x, h.pet.y); }
+    if (state.season === 'winter' && h.lastVisitDay > 0 && state.day - h.lastVisitDay <= 1) {
+      c.fillStyle = 'rgba(86, 106, 125, 0.65)';
+      for (let i = 0; i < 6; i++) { c.beginPath(); c.ellipse(680 - i * 13, 1554 + (i % 2) * 7, 3, 2, 0, 0, Math.PI * 2); c.fill(); }
+    }
+    if (h.animal) c.fillText(WILD_ANIMALS[h.animal.kind].icon, wildX(h.animal), 1550);
     c.font = '22px sans-serif';
     if (ex.gnomes) { c.fillText('🧙', 412, 1460); c.fillText('🍄', 590, 1510); }
     if (ex.gardenLights) { c.fillText('🏮', 409, 1540); c.fillText('🏮', 590, 1540); }
@@ -4315,6 +4425,66 @@
     const upgradeNames = {};
     PLOT_UPGRADES.forEach(item => { upgradeNames[item.id] = item.name; });
 
+    const home = state.homestead;
+    const homeSec = document.createElement('div'); homeSec.className = 'shop-section homestead-section';
+    const head = document.createElement('div'); head.className = 'shop-sec-head';
+    const title = document.createElement('h3'); title.textContent = '🐾 Питомец и взносы СНТ'; head.appendChild(title); homeSec.appendChild(head);
+    const fee = document.createElement('p'); fee.textContent = `Взнос 100 ₽ каждые 5 игровых дней. Следующий: день ${home.nextFeeDay}. Долг: ${home.debt} ₽.`; homeSec.appendChild(fee);
+    const pay = document.createElement('button'); pay.className = 'buy-btn'; pay.dataset.homestead = 'pay';
+    pay.textContent = 'Погасить долг'; pay.disabled = home.debt <= 0 || state.rubles < 1;
+    pay.addEventListener('click', () => { const amount = Math.min(home.debt, Math.max(0, Math.floor(state.rubles))); state.rubles -= amount; home.debt -= amount; saveGame(); updateHud(); openShop(); }); homeSec.appendChild(pay);
+    const cards = document.createElement('div'); cards.className = 'shop-cards-grid';
+    function addHomeCard(name, desc, id, label, disabled, action) {
+      const card = document.createElement('div'); card.className = 'shop-item';
+      const body = document.createElement('div'); body.className = 'shop-body';
+      const n = document.createElement('h4'); n.textContent = name;
+      const d = document.createElement('p'); d.textContent = desc;
+      const button = document.createElement('button'); button.className = 'buy-btn'; button.dataset.homestead = id; button.textContent = label; button.disabled = disabled;
+      button.addEventListener('click', action); body.append(n, d, button); card.appendChild(body); cards.appendChild(card);
+    }
+    Object.entries(DOG_BREEDS).forEach(([id, breed]) => {
+      const owned = home.pet && home.pet.breed === id;
+      const reason = !state.upgrades.cleared ? 'Сначала расчистите участок.' : home.pet && !owned ? 'У вас уже есть питомец.' : '';
+      addHomeCard(`${breed.icon} ${breed.name}`, `Шанс отпугнуть зверя при отдыхе и настроении не ниже 35%: ${Math.round(breed.guard * 100)}%. ${id === 'corgi' ? 'Даёт больше дзена при ласке. ' : ''}${reason}`, 'dog-' + id,
+        owned ? 'Ваш питомец ✓' : `Завести · ${breed.cost} ₽`, !!home.pet || !state.upgrades.cleared || state.rubles < breed.cost, () => {
+          if (home.pet || !state.upgrades.cleared || state.rubles < breed.cost) return;
+          state.rubles -= breed.cost; home.pet = { breed: id, name: breed.name, rest: 100, mood: 100, follow: false, x: HOME_POINT.x, y: HOME_POINT.y };
+          notifyHomestead(`${breed.name} теперь живёт на участке! Его можно погладить и назвать в магазине.`); saveGame(); updateHud(); openShop();
+        });
+    });
+    for (const item of [{ id: 'kennel', name: '🏠 Будка', cost: 700, desc: 'Участок: собака быстрее восстанавливает отдых; у будки можно отдохнуть вместе.' }, { id: 'toys', name: '🎾 Игрушки', cost: 350, desc: 'Мяч на участке: игра повышает настроение собаки.' }]) {
+      addHomeCard(item.name, `${item.desc}${home.pet ? '' : ' Сначала заведите собаку.'}`, item.id, home[item.id] ? 'Куплено ✓' : `Купить · ${item.cost} ₽`, !!home[item.id] || !home.pet || state.rubles < item.cost, () => {
+        if (home[item.id] || !home.pet || state.rubles < item.cost) return;
+        state.rubles -= item.cost; home[item.id] = true; saveGame(); updateHud(); openShop();
+      });
+    }
+    homeSec.appendChild(cards);
+    if (home.pet) {
+      const p = home.pet;
+      const info = document.createElement('p'); info.dataset.petStatus = 'true';
+      info.textContent = `${p.name}: отдых ${Math.round(p.rest)}%, настроение ${Math.round(p.mood)}%. Охраняет, когда находится рядом с участком и оба показателя не ниже 35%.`;
+      homeSec.appendChild(info);
+      const name = document.createElement('input'); name.maxLength = 20; name.value = p.name; name.setAttribute('aria-label', 'Кличка собаки'); name.dataset.petName = 'true';
+      const rename = document.createElement('button'); rename.className = 'mini-btn'; rename.textContent = 'Сохранить кличку'; rename.dataset.homestead = 'rename';
+      rename.addEventListener('click', () => { p.name = name.value.trim().slice(0, 20) || DOG_BREEDS[p.breed].name; saveGame(); openShop(); });
+      const follow = document.createElement('button'); follow.className = 'mini-btn'; follow.dataset.homestead = 'follow'; follow.textContent = p.follow ? 'Оставить охранять участок' : 'Позвать с собой';
+      follow.addEventListener('click', () => { p.follow = !p.follow; saveGame(); openShop(); });
+      const controls = document.createElement('div'); controls.className = 'homestead-controls';
+      controls.append(name, rename, follow); homeSec.appendChild(controls);
+      const care = document.createElement('div'); care.className = 'homestead-controls';
+      for (const entry of [
+        { id: 'play', label: '🎾 Поиграть', ready: home.toys, action() { p.mood = Math.min(100, p.mood + 35); } },
+        { id: 'rest', label: '🏠 Отдохнуть', ready: home.kennel, action() { p.rest = Math.min(100, p.rest + 35); } }
+      ]) {
+        const button = document.createElement('button'); button.className = 'mini-btn'; button.dataset.homestead = entry.id;
+        button.textContent = entry.label; button.disabled = !entry.ready;
+        button.title = entry.ready ? '' : 'Сначала купите будку или игрушки';
+        button.addEventListener('click', () => { entry.action(); saveGame(); openShop(); }); care.appendChild(button);
+      }
+      homeSec.appendChild(care);
+    }
+    el.shopGrid.appendChild(homeSec);
+
     // Секция 1: Пошаговое обустройство Участка № 13 с иллюстрациями!
     const plotSec = document.createElement('div');
     plotSec.className = 'shop-section';
@@ -4853,6 +5023,18 @@
         const baseLetters = Object.assign({}, state.lettersFound);
         const baseBestiary = Object.assign({}, state.bestiary);
         Object.assign(state, d.state);
+        state.homestead = Object.assign(homesteadDefaults(state.day), d.state.homestead && typeof d.state.homestead === 'object' ? d.state.homestead : {});
+        if (state.homestead.pet) {
+          const p = state.homestead.pet;
+          if (!DOG_BREEDS[p.breed]) state.homestead.pet = null;
+          else {
+            p.name = typeof p.name === 'string' && p.name.trim() ? p.name.trim().slice(0, 20) : DOG_BREEDS[p.breed].name;
+            p.rest = Number.isFinite(p.rest) ? Math.max(0, Math.min(100, p.rest)) : 100;
+            p.mood = Number.isFinite(p.mood) ? Math.max(0, Math.min(100, p.mood)) : 100;
+            p.x = Number.isFinite(p.x) ? p.x : HOME_POINT.x; p.y = Number.isFinite(p.y) ? p.y : HOME_POINT.y;
+          }
+        }
+        if (state.homestead.animal && (!WILD_ANIMALS[state.homestead.animal.kind] || !Number.isFinite(state.homestead.animal.remaining))) state.homestead.animal = null;
         state.expansion = Object.assign({}, EXPANSION_DEFAULTS, d.state.expansion && typeof d.state.expansion === 'object' ? d.state.expansion : {});
         if (!state.seasonalLastStarted || typeof state.seasonalLastStarted !== 'object') state.seasonalLastStarted = {};
         if (state.seasonalQuest && !currentSeasonalStep()) state.seasonalQuest = null;

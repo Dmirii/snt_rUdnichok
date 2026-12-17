@@ -553,3 +553,122 @@ test('гирлянда требует дом и электричество, со
   assert.equal(g.save().state.rubles, 1600);
   g.dom.window.close();
 });
+
+test('старое сохранение: взнос через пять дней, без долга и собаки', () => {
+  const d = expansionSeed(); delete d.state.homestead; d.state.day = 48;
+  const g = atPosition(d, 640, 1510); const h = g.save().state.homestead;
+  assert.equal(h.nextFeeDay, 53); assert.equal(h.debt, 0); assert.equal(h.pet, null);
+  g.dom.window.close();
+});
+
+test('взносы снимают доступную сумму, остаток платится в магазине и не дублируется', () => {
+  const d = expansionSeed(); d.state.day = 5; d.state.timeMin = 1439.99; d.state.rubles = 40;
+  d.state.homestead.nextFeeDay = 6;
+  let g = atPosition(d, 1200, 1600); g.frame(100); g.frame(150);
+  let next = g.save();
+  assert.equal(next.state.day, 6); assert.equal(next.state.rubles, 0);
+  assert.equal(next.state.homestead.debt, 60); assert.equal(next.state.homestead.nextFeeDay, 11);
+  g.dom.window.close();
+  next.state.rubles = 30; g = atPosition(next, 1200, 1600); g.click('btn-shop');
+  g.w.document.querySelector('[data-homestead="pay"]').click(); next = g.save();
+  assert.equal(next.state.rubles, 0); assert.equal(next.state.homestead.debt, 30);
+  g.dom.window.close(); g = boot({ [SAVE]: JSON.stringify(next) }); g.click('btn-continue');
+  next = g.save(); assert.equal(next.state.homestead.debt, 30); assert.equal(next.state.day, 6);
+  g.dom.window.close();
+});
+
+test('собаку можно завести, назвать, купить будку и игрушку и восстановить уходом', () => {
+  const d = expansionSeed(); d.state.rubles = 3000; d.state.upgrades.cleared = true;
+  let g = atPosition(d, 640, 1510); g.click('btn-shop');
+  const b = id => g.w.document.querySelector(`[data-homestead="${id}"]`);
+  b('dog-shepherd').click(); let next = g.save();
+  assert.equal(next.state.rubles, 1200); assert.equal(next.state.homestead.pet.breed, 'shepherd');
+  assert.equal(b('dog-corgi').disabled, true);
+  b('kennel').click(); b('toys').click(); next = g.save();
+  assert.equal(next.state.rubles, 150); assert.equal(next.state.homestead.kennel, true); assert.equal(next.state.homestead.toys, true);
+  g.w.document.querySelector('[data-pet-name]').value = 'Шарик'; b('rename').click();
+  b('follow').click(); next = g.save();
+  assert.equal(next.state.homestead.pet.name, 'Шарик'); assert.equal(next.state.homestead.pet.follow, true);
+  next.state.homestead.pet.rest = 20; next.state.homestead.pet.mood = 30;
+  g.dom.window.close(); g = atPosition(next, 640, 1510); g.click('btn-shop');
+  g.w.document.querySelector('[data-homestead="rest"]').click();
+  g.w.document.querySelector('[data-homestead="play"]').click(); next = g.save();
+  assert.equal(next.state.homestead.pet.rest, 55); assert.equal(next.state.homestead.pet.mood, 65);
+  assert.equal(next.state.homestead.pet.name, 'Шарик');
+  g.dom.window.close();
+});
+
+test('собака отпугивает зверя только рядом и при достаточном отдыхе и настроении', () => {
+  for (const [rest, mood, x, expected] of [[100, 100, 505, true], [20, 100, 505, false], [100, 20, 505, false], [100, 100, 900, false]]) {
+    const d = expansionSeed(); d.state.upgrades.cleared = true; d.state.upgrades.beds = true;
+    d.state.homestead.pet = { breed: 'shepherd', name: 'Шарик', rest, mood, x, y: 1545, follow: x > 700 };
+    d.state.homestead.animal = { kind: 'boar', remaining: 20.01, guardTried: false };
+    const g = atPosition(d, 1000, 1500); g.w.Math.random = () => 0;
+    g.frame(100); g.frame(150); const h = g.save().state.homestead;
+    assert.equal(h.animal === null, expected, `rest=${rest}, mood=${mood}, x=${x}`);
+    assert.equal(h.damage, false);
+    g.dom.window.close();
+  }
+});
+
+test('зверя можно прогнать; если не успеть, потери ограничены одним сбором', () => {
+  let d = expansionSeed(); d.state.upgrades.cleared = true; d.state.upgrades.beds = true;
+  d.state.homestead.animal = { kind: 'hare', remaining: 25, guardTried: false };
+  let g = atPosition(d, 690, 1550); g.click('btn-touch-act');
+  let next = g.save(); assert.equal(next.state.homestead.animal, null); assert.equal(next.state.homestead.damage, false);
+  g.dom.window.close();
+  next.state.homestead.animal = { kind: 'fox', remaining: 0.01, guardTried: true };
+  g = atPosition(next, 1000, 1500); g.frame(100); g.frame(150); next = g.save();
+  assert.equal(next.state.homestead.animal, null); assert.equal(next.state.homestead.damage, true);
+  g.dom.window.close();
+  g = atPosition(next, 500, 1495); g.click('btn-touch-act'); next = g.save();
+  assert.equal(next.state.rubles, 1052); assert.equal(next.state.homestead.damage, false);
+  g.dom.window.close();
+});
+
+test('дикие звери появляются только рядом с урожаем, забор снижает вероятность', () => {
+  const run = (fence, crops, random) => {
+    const d = expansionSeed(); d.state.day = 2; d.state.timeMin = 1439.99;
+    d.state.upgrades.cleared = true; d.state.upgrades.fence = fence; d.state.upgrades.beds = crops;
+    const g = atPosition(d, 1000, 1500); g.w.Math.random = () => random;
+    g.frame(100); g.frame(150); const out = g.save().state.homestead; g.dom.window.close(); return out;
+  };
+  assert.equal(run(false, true, 0.3).animal.kind, 'hare');
+  assert.equal(run(true, true, 0.3).animal, null);
+  assert.equal(run(false, false, 0).animal, null);
+});
+
+test('собака может последовать за хозяином и вернуться на участок', () => {
+  const d = expansionSeed(); d.state.upgrades.cleared = true;
+  d.state.homestead.pet = { breed: 'corgi', name: 'Рыжик', rest: 100, mood: 100, x: 505, y: 1545, follow: true };
+  let g = atPosition(d, 1000, 1500); g.frame(100); g.frame(150);
+  let next = g.save(); assert.ok(next.state.homestead.pet.x > 505); g.dom.window.close();
+  g = atPosition(next, 1000, 1500); g.click('btn-shop');
+  g.w.document.querySelector('[data-homestead="follow"]').click(); next = g.save();
+  assert.equal(next.state.homestead.pet.follow, false); g.dom.window.close();
+});
+
+test('взносы, звери и состояние питомца не меняются во время паузы', () => {
+  const d = expansionSeed(); d.state.day = 5; d.state.timeMin = 1439.99;
+  d.state.homestead.nextFeeDay = 6;
+  d.state.homestead.animal = { kind: 'boar', remaining: 10, guardTried: true };
+  d.state.homestead.pet = { breed: 'mongrel', name: 'Пёс', rest: 50, mood: 50, x: 505, y: 1545, follow: false };
+  const g = atPosition(d, 1000, 1500); g.click('btn-pause');
+  for (let i = 0; i < 10; i++) g.frame(100 + i * 50);
+  const next = g.save(); assert.equal(next.state.day, 5);
+  assert.equal(next.state.homestead.animal.remaining, 10);
+  assert.equal(next.state.homestead.pet.mood, 50);
+  assert.equal(next.state.homestead.debt, 0); g.dom.window.close();
+});
+
+test('неудачная попытка охраны не уничтожает зверя и не повторяется после перезагрузки', () => {
+  const d = expansionSeed(); d.state.upgrades.cleared = true;
+  d.state.homestead.pet = { breed: 'corgi', name: 'Рыжик', rest: 100, mood: 100, x: 505, y: 1545, follow: false };
+  d.state.homestead.animal = { kind: 'boar', remaining: 20.01, guardTried: false };
+  let g = atPosition(d, 1000, 1500); g.w.Math.random = () => 0.99;
+  g.frame(100); g.frame(150); let next = g.save();
+  assert.equal(next.state.homestead.animal.guardTried, true); assert.ok(next.state.homestead.pet.rest < 90);
+  g.dom.window.close(); g = boot({ [SAVE]: JSON.stringify(next) }); g.click('btn-continue');
+  g.w.Math.random = () => 0; g.frame(100); g.frame(150); next = g.save();
+  assert.equal(next.state.homestead.animal.guardTried, true); g.dom.window.close();
+});
