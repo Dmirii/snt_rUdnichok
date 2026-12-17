@@ -362,6 +362,29 @@ window.RODNICHOK.World = (function () {
     { y: 1080, h: 198, id: 'mid' },
     { y: 1360, h: 202, id: 'south' }
   ];
+  // Каждый существующий двор показан один раз. Общие объекты и исходный участок не продаются.
+  const PLOT_NAMES = {
+    '0_nt': 'Участок № 7 · Дядя Дима', '0_nb': 'Участок № 10',
+    '1_nt': 'Участок № 18 · Кеша', '1_nb': 'Участок № 19 · Михалыч',
+    '2_nt': 'Участок № 31 · Юра', '2_nb': 'Участок № 22 · Елена',
+    '3_nt': 'Участок № 44 · Коля', '3_nb': 'Участок № 45',
+    '4_nt': 'Участок № 52 · Василий', '5_nt': 'Участок № 62 · Андрей',
+    '6_nt': 'Участок № 74 · Баба Зина', '6_nb': 'Участок № 73 · Тётя Люда',
+    '7_nt': 'Участок № 88 · Алина'
+  };
+  const ROW_NAMES = { nt: 'северный', nb: 'верхний', mid: 'средний', south: 'южный' };
+  const PURCHASABLE_PLOTS = [];
+  BLOCKS_X.forEach((x, bi) => ROWS_Y.forEach(row => {
+    if ((bi === 1 && row.id === 'south') || (bi === 2 && row.id === 'mid') ||
+        (bi === 3 && row.id === 'mid') || (bi === 4 && (row.id === 'mid' || row.id === 'south')) ||
+        (bi === 5 && row.id === 'south') || (bi === 7 && row.id === 'nb')) return;
+    const id = `${bi}_${row.id}`;
+    const gateY = row.id === 'nt' ? row.y - 25 : row.y + row.h + 25;
+    PURCHASABLE_PLOTS.push({ id, name: PLOT_NAMES[id] || `${bi + 1}-я линия · ${ROW_NAMES[row.id]} участок`, x: x + 100, y: gateY, resident: !!PLOT_NAMES[id] && id !== '3_nb' });
+  }));
+  // Участок № 0 доступен к выкупу без закрытия общего Родника и сюжетного доступа.
+  PURCHASABLE_PLOTS.push({ id: 'spring0', name: 'Участок № 0 · Родник', x: 500, y: 360, resident: false });
+
   const HOUSE_BLOCKS = new Set([
     '0_nt', '0_nb', '1_nt', '1_nb', '2_nt', '2_nb', '3_nt', '4_nt', '5_nt', '6_nt', '6_nb', '7_nt', '7_nb'
   ]);
@@ -1513,6 +1536,7 @@ window.RODNICHOK.World = (function () {
     SEASONS,
     LANE_XS,
     LANDMARKS,
+    PURCHASABLE_PLOTS,
     SOLIDS,
     POND_RECT,
     ATLAS_META,

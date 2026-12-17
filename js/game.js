@@ -566,6 +566,7 @@
     seasonalLastStarted: {},
     snappedPhotos: 0,
     extraPlot: { owned: false, greenhouse: false, cooldown: 0 },
+    territory: { owned: {} },
     festivals: { preview: '', claims: {} },
     homestead: { nextFeeDay: 6, debt: 0, damage: false, animal: null, lastVisitDay: 0, pet: null, kennel: false, toys: false },
     expansion: { fertilizer: false, pickaxe: false, coal: 0, mined: 0, mineStage: 0, mushroomsDay: -1, mushroomMask: 0, delivery: 0, lastDeliveryDay: -1, roadWarnings: 0, gazebo: false, gardenLights: false, gnomes: false, swing: false, basket: false, betterPickaxe: false, irrigation: false, nivaUpgrade: false, trailer: false, boating: false, garland: false, garlandOn: true }
@@ -574,6 +575,28 @@
   const EXPANSION_DEFAULTS = { fertilizer: false, pickaxe: false, coal: 0, mined: 0, mineStage: 0, mushroomsDay: -1, mushroomMask: 0, delivery: 0, lastDeliveryDay: -1, roadWarnings: 0, gazebo: false, gardenLights: false, gnomes: false, swing: false, basket: false, betterPickaxe: false, irrigation: false, nivaUpgrade: false, trailer: false, boating: false, garland: false, garlandOn: true };
   // Никаких сетевых календарей: фиксированные даты по локальным часам устройства.
   const EXTRA_PLOT = { x: 1060, y: 900 };
+  const SPECIAL_PLOT_ID = '3_nb';
+  const LAND_PRICE_FACTOR = 1.7;
+  const LAND_DAILY_INCOME = 100;
+  let landCatalogOpen = false;
+  function plotOwned(plot) { return plot.id === SPECIAL_PLOT_ID ? !!state.extraPlot.owned : !!state.territory.owned[plot.id]; }
+  function ownedPlotCount() { return WorldMod.PURCHASABLE_PLOTS.filter(plotOwned).length; }
+  function nextPlotPrice() {
+    let price = 5000;
+    for (let i = 0; i < ownedPlotCount(); i++) price = Math.round(price * LAND_PRICE_FACTOR / 100) * 100;
+    return price;
+  }
+  function money(amount) { return Math.round(amount).toLocaleString('ru-RU'); }
+  function buyPlot(plot) {
+    const price = nextPlotPrice();
+    if (!state.upgrades.cleared || plotOwned(plot) || state.rubles < price) return false;
+    state.rubles -= price;
+    if (plot.id === SPECIAL_PLOT_ID) { state.extraPlot.owned = true; state.extraPlot.cooldown = 0; }
+    else state.territory.owned[plot.id] = true;
+    newChat(`Виталич: ${plot.name} теперь ваш! Соседи остаются в своих домах.`);
+    updateHud(); saveGame(); return true;
+  }
+
   const FESTIVALS = [
     { id: 'newyear', name: 'Новый год', dates: '31 декабря, 1–6 и 8 января', icon: '🎄' },
     { id: 'christmas', name: 'Рождество Христово', dates: '7 января', icon: '⭐' },
@@ -2441,6 +2464,11 @@
         state.rdc += 2;
         floatText(player.x, player.y - 74, '+2 RDC Ферма в сарае', '#90cdf4');
       }
+      const landIncome = ownedPlotCount() * LAND_DAILY_INCOME;
+      if (landIncome) {
+        state.rubles += landIncome;
+        floatText(player.x, player.y - 88, `🏡 Участки: +${money(landIncome)} ₽`, '#68d391');
+      }
       newHomesteadDay();
       saveGame();
     }
@@ -3427,6 +3455,14 @@
     c.textAlign = 'center'; c.font = 'bold 15px sans-serif'; c.lineWidth = 4; c.strokeStyle = '#342317'; c.fillStyle = '#fff5cd';
     const lotLabel = plot.owned ? (plot.cooldown <= 0 ? '🌻 Урожай готов · № 45' : '🌱 Растёт · № 45') : '📜 Участок № 45 продаётся';
     c.strokeText(lotLabel, 1060, 971); c.fillText(lotLabel, 1060, 971);
+    c.restore();
+    // Таблички у ворот: строения и живущие в них соседи остаются на месте.
+    c.save(); c.textAlign = 'center'; c.font = 'bold 12px sans-serif'; c.lineWidth = 4;
+    for (const lot of WorldMod.PURCHASABLE_PLOTS) {
+      if (!plotOwned(lot) || lot.id === SPECIAL_PLOT_ID) continue;
+      c.fillStyle = '#ffe172'; c.strokeStyle = '#40301b';
+      c.strokeText('🏡 Ваш участок', lot.x, lot.y - 8); c.fillText('🏡 Ваш участок', lot.x, lot.y - 8);
+    }
     c.restore();
     const holiday = displayedFestival();
     if (holiday) {
@@ -4530,11 +4566,9 @@
       const button = document.createElement('button'); button.className = 'mini-btn'; button.dataset.plot = id;
       button.textContent = label; button.disabled = disabled; button.addEventListener('click', callback); pControls.appendChild(button);
     }
-    plotButton('buy', property.owned ? 'Куплен ✓' : 'Купить участок · 5 000 ₽', property.owned || !state.upgrades.cleared || state.rubles < 5000, () => {
-      if (property.owned || !state.upgrades.cleared || state.rubles < 5000) return;
-      state.rubles -= 5000; property.owned = true; property.cooldown = 0;
-      newChat('Виталич: участок № 45 твой! Там уже устроены грядки.');
-      updateHud(); saveGame(); openShop();
+    const specialPlot = WorldMod.PURCHASABLE_PLOTS.find(lot => lot.id === SPECIAL_PLOT_ID);
+    plotButton('buy', property.owned ? 'Куплен ✓' : `Купить участок · ${money(nextPlotPrice())} ₽`, property.owned || !state.upgrades.cleared || state.rubles < nextPlotPrice(), () => {
+      if (buyPlot(specialPlot)) openShop();
     });
     if (!state.upgrades.cleared && !property.owned) { const note = document.createElement('p'); note.textContent = 'Сначала расчистите участок № 13.'; propertySec.appendChild(note); }
     plotButton('greenhouse', property.greenhouse ? 'Теплица куплена ✓' : 'Теплица · 2 000 ₽ (+100 ₽ к сбору)', !property.owned || property.greenhouse || state.rubles < 2000, () => {
@@ -4542,7 +4576,35 @@
       state.rubles -= 2000; property.greenhouse = true; updateHud(); saveGame(); openShop();
     });
     plotButton('route', '📍 Показать участок', false, () => { markDestination(EXTRA_PLOT, 'Дополнительный участок № 45', '🌻'); closeModal('shop-overlay'); });
-    propertySec.appendChild(pControls); el.shopGrid.appendChild(propertySec);
+    propertySec.appendChild(pControls);
+    const ledger = document.createElement('p'); ledger.dataset.landStatus = 'true';
+    const ownedCount = ownedPlotCount(), totalPlots = WorldMod.PURCHASABLE_PLOTS.length;
+    ledger.textContent = `Куплено дополнительных участков: ${ownedCount} из ${totalPlots}. Доход: ${money(ownedCount * LAND_DAILY_INCOME)} ₽ каждый игровой день.` +
+      (ownedCount < totalPlots ? ` Следующий участок: ${money(nextPlotPrice())} ₽; цена увеличивается в ${LAND_PRICE_FACTOR.toLocaleString('ru-RU')} раза после покупки (округление до 100 ₽).` : ' Все участки выкуплены!');
+    propertySec.appendChild(ledger);
+    const detail = document.createElement('details'); detail.open = landCatalogOpen; detail.className = 'land-catalog';
+    detail.addEventListener('toggle', () => { landCatalogOpen = detail.open; });
+    const summary = document.createElement('summary'); summary.textContent = '🗺️ Все участки СНТ — открыть список'; detail.appendChild(summary);
+    const note = document.createElement('p'); note.textContent = 'Можно выкупить участки с соседями: они останутся жить на месте, здания и задания сохранятся. Правление, магазин, пруд и А-120 не продаются. Родник остаётся общедоступным; участок № 13 уже ваш.'; detail.appendChild(note);
+    const landCards = document.createElement('div'); landCards.className = 'shop-cards-grid';
+    WorldMod.PURCHASABLE_PLOTS.forEach(lot => {
+      const owned = plotOwned(lot), price = nextPlotPrice();
+      const card = document.createElement('div'); card.className = 'shop-item' + (owned ? ' owned' : '');
+      const body = document.createElement('div'); body.className = 'shop-body';
+      const title = document.createElement('h4'); title.textContent = lot.name;
+      const desc = document.createElement('p'); desc.textContent = (lot.resident ? 'Сосед останется жить на участке. ' : '') + 'Доход: 100 ₽ в игровой день.' + (lot.id === SPECIAL_PLOT_ID ? ' На этом участке также есть отдельный урожай.' : '');
+      const button = document.createElement('button'); button.className = 'buy-btn'; button.dataset.land = lot.id;
+      button.textContent = owned ? 'Куплен ✓' : `Выкупить · ${money(price)} ₽`;
+      button.disabled = owned || !state.upgrades.cleared || state.rubles < price;
+      button.addEventListener('click', () => { if (buyPlot(lot)) { landCatalogOpen = true; openShop(); } });
+      const route = document.createElement('button'); route.className = 'mini-btn'; route.dataset.landRoute = lot.id; route.textContent = '📍 Показать на карте';
+      route.addEventListener('click', () => {
+        const dest = WorldMod.findSafePoint(lot.x, lot.y, player.r);
+        markDestination(dest, lot.name, '🏡'); closeModal('shop-overlay');
+      });
+      body.append(title, desc, button, route); card.appendChild(body); landCards.appendChild(card);
+    });
+    detail.appendChild(landCards); propertySec.appendChild(detail); el.shopGrid.appendChild(propertySec);
 
     const festivalSec = document.createElement('div'); festivalSec.className = 'shop-section homestead-section';
     const fTitle = document.createElement('h3'); fTitle.textContent = '🎉 Праздники СНТ'; festivalSec.appendChild(fTitle);
@@ -5168,6 +5230,11 @@
         state.extraPlot = Object.assign({ owned: false, greenhouse: false, cooldown: 0 }, d.state.extraPlot && typeof d.state.extraPlot === 'object' ? d.state.extraPlot : {});
         state.extraPlot.cooldown = Number.isFinite(state.extraPlot.cooldown) ? Math.max(0, state.extraPlot.cooldown) : 0;
         if (!state.extraPlot.owned) state.extraPlot.greenhouse = false;
+        const owned = d.state.territory && typeof d.state.territory === 'object' && d.state.territory.owned && typeof d.state.territory.owned === 'object' ? d.state.territory.owned : {};
+        state.territory = { owned: {} };
+        WorldMod.PURCHASABLE_PLOTS.forEach(lot => {
+          if (lot.id !== SPECIAL_PLOT_ID && owned[lot.id] === true) state.territory.owned[lot.id] = true;
+        });
         state.festivals = Object.assign({ preview: '', claims: {} }, d.state.festivals && typeof d.state.festivals === 'object' ? d.state.festivals : {});
         if (!FESTIVALS.some(f => f.id === state.festivals.preview)) state.festivals.preview = '';
         if (!state.festivals.claims || typeof state.festivals.claims !== 'object' || Array.isArray(state.festivals.claims)) state.festivals.claims = {};

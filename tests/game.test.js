@@ -779,3 +779,92 @@ test('рост урожая на дополнительном участке о�
   for (let i = 0; i < 10; i++) g.frame(100 + i * 50);
   assert.equal(g.save().state.extraPlot.cooldown, 20); g.dom.window.close();
 });
+
+test('каталог охватывает все участки и не продаёт общие объекты и участок игрока', () => {
+  const g = started(); const plots = g.w.RODNICHOK.World.PURCHASABLE_PLOTS;
+  const ids = Array.from(plots, p => p.id);
+  assert.equal(ids.length, 26); assert.equal(new Set(ids).size, 26);
+  for (const id of ['3_nb', 'spring0', '3_nt', '1_nb']) assert.ok(ids.includes(id), id);
+  for (const id of ['1_south', '2_mid', '3_mid', '4_mid', '4_south', '5_south', '7_nb']) assert.ok(!ids.includes(id), id);
+  for (const plot of plots) {
+    const safe = g.w.RODNICHOK.World.findSafePoint(plot.x, plot.y, 16);
+    assert.equal(g.w.RODNICHOK.World.isBlocked(safe.x, safe.y, 16), false, plot.name);
+    assert.ok(Math.hypot(safe.x - plot.x, safe.y - plot.y) < 160, plot.name);
+  }
+  g.dom.window.close();
+});
+
+test('цена любого следующего участка растёт, включая участок № 45; покупки не дублируются', () => {
+  const d = expansionSeed(); d.state.upgrades.cleared = true; d.state.rubles = 20000;
+  let g = atPosition(d, 640, 1510); g.click('btn-shop');
+  let btn = id => g.w.document.querySelector(`[data-land="${id}"]`);
+  assert.match(btn('0_nt').textContent.replace(/\s/g, ''), /5000/);
+  btn('0_nt').click(); let out = g.save();
+  assert.equal(out.state.rubles, 15000); assert.equal(out.state.territory.owned['0_nt'], true);
+  assert.equal(btn('0_nt').disabled, true);
+  assert.match(g.w.document.querySelector('[data-plot="buy"]').textContent.replace(/\s/g, ''), /8500/);
+  g.w.document.querySelector('[data-plot="buy"]').click(); out = g.save();
+  assert.equal(out.state.rubles, 6500); assert.equal(out.state.extraPlot.owned, true);
+  assert.match(btn('0_nb').textContent.replace(/\s/g, ''), /14500/);
+  assert.equal(btn('0_nb').disabled, true);
+  g.dom.window.close();
+  g = boot({ [SAVE]: JSON.stringify(out) }); g.click('btn-continue'); g.click('btn-shop');
+  assert.equal(g.w.document.querySelector('[data-land="0_nt"]').disabled, true);
+  assert.equal(g.w.document.querySelector('[data-land="3_nb"]').disabled, true);
+  assert.match(g.w.document.querySelector('[data-land-status]').textContent, /2 из 26/);
+  g.dom.window.close();
+});
+
+test('старый участок № 45 учитывается в следующей цене без переплаты и потери теплицы', () => {
+  const d = expansionSeed(); d.state.rubles = 10000; d.state.upgrades.cleared = true;
+  d.state.extraPlot = { owned: true, greenhouse: true, cooldown: 42 }; delete d.state.territory;
+  const g = atPosition(d, 640, 1510); g.click('btn-shop');
+  assert.match(g.w.document.querySelector('[data-land="0_nt"]').textContent.replace(/\s/g, ''), /8500/);
+  let out = g.save(); assert.equal(out.state.rubles, 10000); assert.equal(out.state.extraPlot.cooldown, 42);
+  g.w.document.querySelector('[data-land="0_nt"]').click(); out = g.save();
+  assert.equal(out.state.rubles, 1500); assert.equal(out.state.extraPlot.greenhouse, true);
+  g.dom.window.close();
+});
+
+test('можно последовательно выкупить каждый участок по нарастающей цене', () => {
+  const d = expansionSeed(); d.state.upgrades.cleared = true; d.state.rubles = 1e13;
+  const g = atPosition(d, 640, 1510); g.click('btn-shop');
+  const ids = Array.from(g.w.RODNICHOK.World.PURCHASABLE_PLOTS, p => p.id);
+  let balance = d.state.rubles, price = 5000;
+  for (const id of ids) {
+    const button = g.w.document.querySelector(`[data-land="${id}"]`);
+    assert.equal(button.disabled, false, id);
+    assert.equal(Number(button.textContent.replace(/\D/g, '')), price, id);
+    button.click(); balance -= price;
+    assert.equal(g.save().state.rubles, balance, id);
+    assert.equal(g.w.document.querySelector(`[data-land="${id}"]`).disabled, true, id);
+    price = Math.round(price * 1.7 / 100) * 100;
+  }
+  const out = g.save(); assert.equal(Object.keys(out.state.territory.owned).length, 25);
+  assert.equal(out.state.extraPlot.owned, true);
+  assert.match(g.w.document.querySelector('[data-land-status]').textContent, /Все участки выкуплены/);
+  g.dom.window.close();
+});
+
+test('участки приносят доход раз в игровой день, не на паузе', () => {
+  const d = expansionSeed(); d.state.day = 2; d.state.timeMin = 1439.99; d.state.rubles = 1000;
+  d.state.extraPlot.owned = true; d.state.territory = { owned: { '0_nt': true } };
+  const g = atPosition(d, 1200, 1600); g.click('btn-pause');
+  for (let i = 0; i < 5; i++) g.frame(100 + i * 50);
+  assert.equal(g.save().state.rubles, 1000);
+  g.click('btn-resume'); g.frame(400); g.frame(450);
+  assert.equal(g.save().state.rubles, 1200); assert.equal(g.save().state.day, 3);
+  g.dom.window.close();
+});
+
+test('после выкупа участка соседа его сезонное поручение остаётся доступным', () => {
+  const d = expansionSeed(); d.state.upgrades.cleared = true; d.state.rubles = 10000;
+  d.state.seasonalQuest = { kind: 'autumn', step: 1 }; d.state.season = 'autumn';
+  let g = atPosition(d, 640, 1510); g.click('btn-shop');
+  g.w.document.querySelector('[data-land="1_nb"]').click();
+  let out = g.save(); assert.equal(out.state.territory.owned['1_nb'], true);
+  g.dom.window.close();
+  g = atPosition(out, 500, 976); g.click('btn-touch-act'); out = g.save();
+  assert.equal(out.state.seasonalQuest, null); assert.equal(out.state.stats.seasonalDone, 1);
+  g.dom.window.close();
+});
