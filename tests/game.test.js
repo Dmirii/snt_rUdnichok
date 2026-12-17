@@ -10,12 +10,19 @@ const scripts = ['js/version.js', 'js/audio.js', 'js/world.js', 'js/game.js'];
 const SAVE = 'rodnichok_save_v1';
 const SETTINGS = 'rodnichok_settings_v1';
 
-function boot(storage = {}) {
+function boot(storage = {}, options = {}) {
   const errors = [];
   const console = new VirtualConsole();
   console.on('jsdomError', error => errors.push(error));
   const dom = new JSDOM(html, { url: 'https://appassets.androidplatform.net/assets/www/index.html', runScripts: 'outside-only', pretendToBeVisual: true, virtualConsole: console });
   const w = dom.window;
+  if (options.now !== undefined) {
+    const RealDate = w.Date;
+    w.Date = class extends RealDate {
+      constructor(...args) { super(...(args.length ? args : [options.now])); }
+      static now() { return options.now; }
+    };
+  }
   for (const [key, value] of Object.entries(storage)) w.localStorage.setItem(key, value);
   // JSDOM не рисует canvas и не загружает изображения; тестируется логика, а не графика.
   const gradient = { addColorStop() {} };
@@ -239,9 +246,9 @@ function expansionSeed() {
   d.state.rubles = 1000;
   return d;
 }
-function atPosition(data, x, y) {
+function atPosition(data, x, y, options = {}) {
   data.player = { x, y, angle: 0 };
-  const g = boot({ [SAVE]: JSON.stringify(data) });
+  const g = boot({ [SAVE]: JSON.stringify(data) }, options);
   g.click('btn-continue');
   return g;
 }
@@ -671,4 +678,104 @@ test('неудачная попытка охраны не уничтожает �
   g.dom.window.close(); g = boot({ [SAVE]: JSON.stringify(next) }); g.click('btn-continue');
   g.w.Math.random = () => 0; g.frame(100); g.frame(150); next = g.save();
   assert.equal(next.state.homestead.animal.guardTried, true); g.dom.window.close();
+});
+
+test('старый прогресс получает пустой второй участок и настройки праздников', () => {
+  const d = expansionSeed(); delete d.state.extraPlot; delete d.state.festivals;
+  d.state.rubles = 1234; d.state.homestead.debt = 45;
+  const g = atPosition(d, 640, 1510); const out = g.save();
+  assert.equal(out.state.extraPlot.owned, false); assert.equal(out.state.extraPlot.cooldown, 0);
+  assert.equal(out.state.festivals.preview, ''); assert.equal(out.state.rubles, 1234);
+  assert.equal(out.state.homestead.debt, 45); g.dom.window.close();
+});
+
+test('второй участок и теплица покупаются один раз, а урожай независим от первого участка', () => {
+  const d = expansionSeed(); d.state.rubles = 8000;
+  let g = atPosition(d, 640, 1510); g.click('btn-shop');
+  assert.equal(g.w.document.querySelector('[data-plot="buy"]').disabled, true);
+  g.dom.window.close();
+  d.state.upgrades.cleared = true; d.state.upgrades.beds = true; d.meta.harvestReady = false; d.meta.harvestCooldown = 30;
+  g = atPosition(d, 640, 1510); g.click('btn-shop');
+  g.w.document.querySelector('[data-plot="buy"]').click();
+  let out = g.save(); assert.equal(out.state.rubles, 3000); assert.equal(out.state.extraPlot.owned, true);
+  assert.equal(g.w.document.querySelector('[data-plot="buy"]').disabled, true);
+  g.w.document.querySelector('[data-plot="greenhouse"]').click(); out = g.save();
+  assert.equal(out.state.rubles, 1000); assert.equal(out.state.extraPlot.greenhouse, true);
+  g.dom.window.close();
+  g = atPosition(out, 1060, 900); const location = g.save().player;
+  assert.ok(Math.hypot(location.x - 1060, location.y - 900) < 75, 'грядки доступны после загрузки');
+  g.click('btn-touch-act'); out = g.save();
+  assert.equal(out.state.rubles, 1240); assert.equal(out.state.extraPlot.cooldown, 90);
+  assert.equal(out.meta.harvestReady, false); assert.equal(out.meta.harvestCooldown, 30);
+  g.click('btn-touch-act'); assert.equal(g.save().state.rubles, 1240);
+  g.dom.window.close();
+  g = boot({ [SAVE]: JSON.stringify(out) }); g.click('btn-continue');
+  assert.equal(g.save().state.extraPlot.cooldown, 90); assert.equal(g.save().state.extraPlot.greenhouse, true);
+  g.frame(100); g.frame(150); assert.ok(g.save().state.extraPlot.cooldown < 90);
+  g.dom.window.close();
+});
+
+test('ко второму участку можно пройти от южной дороги', () => {
+  const g = started(); const world = g.w.RODNICHOK.World;
+  const p = { x: 1060, y: 1040, r: 16 };
+  for (let i = 0; i < 35; i++) world.resolveMove(p, 0, -4);
+  assert.ok(Math.hypot(p.x - 1060, p.y - 900) < 20, `проход: ${p.x},${p.y}`);
+  g.dom.window.close();
+});
+
+const localDate = (year, month, day) => new Date(year, month - 1, day, 12).getTime();
+
+test('календарь распознаёт фиксированные российские даты по локальным часам устройства', () => {
+  for (const [month, day, title] of [[1, 1, 'Новый год'], [1, 7, 'Рождество'], [2, 23, 'защитника'], [3, 8, 'женский'], [5, 1, 'Весны'], [5, 9, 'Победы'], [6, 12, 'России'], [11, 4, 'единства']]) {
+    const d = expansionSeed(); const g = atPosition(d, 640, 1510, { now: localDate(2027, month, day) });
+    g.click('btn-shop'); assert.match(g.w.document.querySelector('[data-festival-status]').textContent, new RegExp(title, 'i'));
+    assert.equal(g.w.document.querySelector('[data-festival="claim"]').disabled, false);
+    g.dom.window.close();
+  }
+});
+
+test('предпросмотр праздников не даёт подарков, выбор и настоящие награды сохраняются', () => {
+  const d = expansionSeed();
+  let g = atPosition(d, 640, 1510, { now: localDate(2027, 1, 15) }); g.click('btn-shop');
+  let sel = g.w.document.querySelector('[data-festival="preview"]');
+  sel.value = 'victory'; sel.dispatchEvent(new g.w.Event('change'));
+  assert.match(g.w.document.querySelector('[data-festival-status]').textContent, /Просмотр.*Победы/);
+  assert.equal(g.w.document.querySelector('[data-festival="claim"]').disabled, true);
+  let out = g.save(); assert.equal(out.state.rubles, 1000); assert.equal(out.state.festivals.preview, 'victory');
+  g.dom.window.close();
+  g = boot({ [SAVE]: JSON.stringify(out) }, { now: localDate(2027, 5, 9) }); g.click('btn-continue'); g.click('btn-shop');
+  g.w.document.querySelector('[data-festival="claim"]').click(); out = g.save();
+  assert.equal(out.state.rubles, 1150); assert.equal(out.state.festivals.claims.victory, 2027);
+  assert.equal(g.w.document.querySelector('[data-festival="claim"]').disabled, true);
+  g.dom.window.close();
+  g = boot({ [SAVE]: JSON.stringify(out) }, { now: localDate(2027, 5, 9) }); g.click('btn-continue'); g.click('btn-shop');
+  assert.equal(g.w.document.querySelector('[data-festival="claim"]').disabled, true); assert.equal(g.save().state.rubles, 1150);
+  g.dom.window.close();
+});
+
+test('новогодний подарок за 31 декабря и январские каникулы выдаётся один раз на Новый год', () => {
+  const d = expansionSeed();
+  let g = atPosition(d, 640, 1510, { now: localDate(2026, 12, 31) }); g.click('btn-shop');
+  g.w.document.querySelector('[data-festival="claim"]').click(); let out = g.save();
+  assert.equal(out.state.festivals.claims.newyear, 2027); assert.equal(out.state.rubles, 1150);
+  g.dom.window.close();
+  g = boot({ [SAVE]: JSON.stringify(out) }, { now: localDate(2027, 1, 1) }); g.click('btn-continue'); g.click('btn-shop');
+  assert.equal(g.w.document.querySelector('[data-festival="claim"]').disabled, true);
+  assert.equal(g.save().state.rubles, 1150); g.dom.window.close();
+});
+
+test('праздничный подарок у правления не начисляется повторно через магазин', () => {
+  const d = expansionSeed(); d.state.seasonalQuest = null;
+  const g = atPosition(d, 1061, 1222, { now: localDate(2027, 3, 8) });
+  g.click('btn-touch-act'); let out = g.save();
+  assert.equal(out.state.rubles, 1150); assert.equal(out.state.festivals.claims.womens, 2027);
+  g.click('btn-shop'); assert.equal(g.w.document.querySelector('[data-festival="claim"]').disabled, true);
+  out = g.save(); assert.equal(out.state.rubles, 1150); g.dom.window.close();
+});
+
+test('рост урожая на дополнительном участке останавливается на паузе', () => {
+  const d = expansionSeed(); d.state.extraPlot = { owned: true, greenhouse: false, cooldown: 20 };
+  const g = atPosition(d, 1060, 900); g.click('btn-pause');
+  for (let i = 0; i < 10; i++) g.frame(100 + i * 50);
+  assert.equal(g.save().state.extraPlot.cooldown, 20); g.dom.window.close();
 });

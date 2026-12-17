@@ -1086,8 +1086,8 @@ body[data-mode="night"] .foot-btn.primary {
 }
 .homestead-section > p { color: #e1ead6; font-size: 13px; line-height: 1.4; }
 .homestead-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.homestead-controls input {
-  min-width: 120px; max-width: 180px; padding: 7px;
+.homestead-controls input, .homestead-controls select {
+  min-width: 120px; max-width: min(100%, 320px); padding: 7px;
   color: #f8fff5; background: #18251b; border: 1px solid #80b58a; border-radius: 6px;
 }
 .homestead-controls button:disabled { opacity: 0.5; cursor: not-allowed; }

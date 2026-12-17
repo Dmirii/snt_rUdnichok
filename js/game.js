@@ -565,11 +565,54 @@
     seasonalQuest: null,
     seasonalLastStarted: {},
     snappedPhotos: 0,
+    extraPlot: { owned: false, greenhouse: false, cooldown: 0 },
+    festivals: { preview: '', claims: {} },
     homestead: { nextFeeDay: 6, debt: 0, damage: false, animal: null, lastVisitDay: 0, pet: null, kennel: false, toys: false },
     expansion: { fertilizer: false, pickaxe: false, coal: 0, mined: 0, mineStage: 0, mushroomsDay: -1, mushroomMask: 0, delivery: 0, lastDeliveryDay: -1, roadWarnings: 0, gazebo: false, gardenLights: false, gnomes: false, swing: false, basket: false, betterPickaxe: false, irrigation: false, nivaUpgrade: false, trailer: false, boating: false, garland: false, garlandOn: true }
   };
 
   const EXPANSION_DEFAULTS = { fertilizer: false, pickaxe: false, coal: 0, mined: 0, mineStage: 0, mushroomsDay: -1, mushroomMask: 0, delivery: 0, lastDeliveryDay: -1, roadWarnings: 0, gazebo: false, gardenLights: false, gnomes: false, swing: false, basket: false, betterPickaxe: false, irrigation: false, nivaUpgrade: false, trailer: false, boating: false, garland: false, garlandOn: true };
+  // Никаких сетевых календарей: фиксированные даты по локальным часам устройства.
+  const EXTRA_PLOT = { x: 1060, y: 900 };
+  const FESTIVALS = [
+    { id: 'newyear', name: 'Новый год', dates: '31 декабря, 1–6 и 8 января', icon: '🎄' },
+    { id: 'christmas', name: 'Рождество Христово', dates: '7 января', icon: '⭐' },
+    { id: 'defender', name: 'День защитника Отечества', dates: '23 февраля', icon: '🎖️' },
+    { id: 'womens', name: 'Международный женский день', dates: '8 марта', icon: '🌷' },
+    { id: 'spring', name: 'Праздник Весны и Труда', dates: '1 мая', icon: '🌿' },
+    { id: 'victory', name: 'День Победы', dates: '9 мая', icon: '🌹' },
+    { id: 'russia', name: 'День России', dates: '12 июня', icon: '🇷🇺' },
+    { id: 'unity', name: 'День народного единства', dates: '4 ноября', icon: '🤝' }
+  ];
+  function realFestival(date = new Date()) {
+    const m = date.getMonth() + 1, d = date.getDate();
+    let id = '';
+    if (m === 12 && d === 31) id = 'newyear';
+    else if (m === 1 && d === 7) id = 'christmas';
+    else if (m === 1 && d >= 1 && d <= 8) id = 'newyear';
+    else if (m === 2 && d === 23) id = 'defender';
+    else if (m === 3 && d === 8) id = 'womens';
+    else if (m === 5 && d === 1) id = 'spring';
+    else if (m === 5 && d === 9) id = 'victory';
+    else if (m === 6 && d === 12) id = 'russia';
+    else if (m === 11 && d === 4) id = 'unity';
+    return FESTIVALS.find(f => f.id === id) || null;
+  }
+  function festivalYear(festival, date = new Date()) {
+    return date.getFullYear() + (festival && festival.id === 'newyear' && date.getMonth() === 11 && date.getDate() === 31 ? 1 : 0);
+  }
+  function claimFestival() {
+    const current = realFestival();
+    if (!current) return false;
+    const year = festivalYear(current);
+    if ((state.festivals.claims[current.id] || 0) >= year) return false;
+    state.festivals.claims[current.id] = year; state.rubles += 150;
+    newChat(`Соседи поздравляют: ${current.name}! Праздничный подарок +150 ₽.`);
+    AudioFX.playCoin(); updateHud(); saveGame(); return true;
+  }
+  function displayedFestival() {
+    return FESTIVALS.find(f => f.id === state.festivals.preview) || realFestival();
+  }
   const DOG_BREEDS = {
     mongrel: { name: 'Дворняга', icon: '🐕', cost: 800, guard: 0.8 },
     shepherd: { name: 'Овчарка', icon: '🐕‍🦺', cost: 1800, guard: 0.95 },
@@ -2403,6 +2446,7 @@
     }
 
     updateHomestead(wDt);
+    if (state.extraPlot.cooldown > 0) state.extraPlot.cooldown = Math.max(0, state.extraPlot.cooldown - wDt);
     autoSaveAccum += dt;
     if (autoSaveAccum >= 6) {
       autoSaveAccum = 0;
@@ -2671,6 +2715,8 @@
     const ex = expansion();
     const h = state.homestead, p = h.pet;
     if (ex.boating) return { id: 'boat_return', label: '[E] Вернуть лодку и выйти на причале' };
+    if (state.extraPlot.owned && state.extraPlot.cooldown <= 0 && Math.hypot(player.x - EXTRA_PLOT.x, player.y - EXTRA_PLOT.y) < 75)
+      return { id: 'extra_harvest', label: `[E] Собрать урожай на участке № 45 (+${state.extraPlot.greenhouse ? 240 : 140} ₽)` };
     if (h.animal && Math.hypot(player.x - wildX(h.animal), player.y - 1550) < 60)
       return { id: 'wild_scare', label: `[E] Прогнать: ${WILD_ANIMALS[h.animal.kind].name}` };
     if (p && p.mood < 95 && Math.hypot(player.x - p.x, player.y - p.y) < 35)
@@ -2756,6 +2802,9 @@
     if (seasonalStep && Math.hypot(player.x - seasonalStep.x, player.y - seasonalStep.y) < 125) {
       return { id: 'seasonal', label: `[E] ${seasonalStep.action}` };
     }
+    const celebration = realFestival();
+    if (celebration && (state.festivals.claims[celebration.id] || 0) < festivalYear(celebration) && Math.hypot(player.x - 1061, player.y - 1222) < 48)
+      return { id: 'festival_gift', label: `[E] Поздравить соседей: ${celebration.name} (+150 ₽)` };
     // 7. Заказ взаимовыручки из дачного чата (достаёт прямо с дороги вдоль забора)
     if (state.activeOrder) {
       const ord = state.activeOrder;
@@ -2876,7 +2925,17 @@
     }
 
     haptic(35);
-    if (act.id === 'wild_scare') {
+    if (act.id === 'festival_gift') {
+      if (claimFestival()) floatText(player.x, player.y - 26, '🎁 С праздником! +150 ₽', '#ffe28a');
+    } else if (act.id === 'extra_harvest') {
+      const plot = state.extraPlot;
+      const reward = plot.greenhouse ? 240 : 140;
+      state.rubles += reward; plot.cooldown = 90;
+      if (pingTarget && pingTarget.icon === '🌻' && pingTarget.x === EXTRA_PLOT.x && pingTarget.y === EXTRA_PLOT.y) clearPingIfAt(EXTRA_PLOT.x, EXTRA_PLOT.y, 5, '🌻');
+      state.zen = Math.min(100, state.zen + 8);
+      floatText(player.x, player.y - 26, `🌻 Участок № 45: +${reward} ₽`, '#68d391');
+      AudioFX.playCoin(); saveGame();
+    } else if (act.id === 'wild_scare') {
       clearWild('Зверь убежал в лес, урожай цел!');
     } else if (act.id === 'pet_pat' || act.id === 'pet_play' || act.id === 'pet_rest') {
       const p = state.homestead.pet;
@@ -3347,6 +3406,38 @@
   function drawNewDecor(c) {
     const ex = expansion();
     c.save(); c.textAlign = 'center';
+    // Дополнительный участок: свободный до покупки, затем грядки и теплица.
+    const plot = state.extraPlot;
+    c.save();
+    c.fillStyle = plot.owned ? 'rgba(102, 67, 38, 0.32)' : 'rgba(117, 99, 68, 0.24)';
+    c.fillRect(975, 815, 170, 165);
+    c.strokeStyle = '#9d7141'; c.lineWidth = 3; c.setLineDash([8, 6]); c.strokeRect(969, 802, 182, 188); c.setLineDash([]);
+    if (plot.owned) {
+      for (let row = 0; row < 3; row++) {
+        c.fillStyle = '#765032'; c.fillRect(990, 835 + row * 35, 90, 23);
+        c.fillStyle = plot.cooldown <= 0 ? '#e65f3f' : '#77a955';
+        for (let i = 0; i < 5; i++) { c.beginPath(); c.arc(1001 + i * 18, 847 + row * 35, 5, 0, Math.PI * 2); c.fill(); }
+      }
+      if (plot.greenhouse) {
+        c.fillStyle = 'rgba(183, 234, 221, 0.8)'; c.fillRect(1094, 831, 42, 91);
+        c.strokeStyle = '#e9f5d6'; c.lineWidth = 3; c.strokeRect(1094, 831, 42, 91);
+        c.beginPath(); c.moveTo(1094, 853); c.lineTo(1136, 853); c.moveTo(1115, 832); c.lineTo(1115, 922); c.stroke();
+      }
+    }
+    c.textAlign = 'center'; c.font = 'bold 15px sans-serif'; c.lineWidth = 4; c.strokeStyle = '#342317'; c.fillStyle = '#fff5cd';
+    const lotLabel = plot.owned ? (plot.cooldown <= 0 ? '🌻 Урожай готов · № 45' : '🌱 Растёт · № 45') : '📜 Участок № 45 продаётся';
+    c.strokeText(lotLabel, 1060, 971); c.fillText(lotLabel, 1060, 971);
+    c.restore();
+    const holiday = displayedFestival();
+    if (holiday) {
+      c.font = '28px sans-serif'; c.fillText(holiday.icon, 496, 1382); c.fillText(holiday.icon, 1045, 1245);
+      c.strokeStyle = '#ffca5f'; c.lineWidth = 2; c.beginPath(); c.moveTo(407, 1550); c.quadraticCurveTo(500, 1580, 593, 1550); c.stroke();
+      const colors = ['#f48770', '#ffe989', '#8ed3ad', '#8bc9ef'];
+      for (let i = 0; i < 11; i++) {
+        const t = i / 10; c.fillStyle = colors[i % colors.length]; c.beginPath();
+        c.arc(407 + 186 * t, 1550 + 60 * t * (1 - t), 3.5, 0, Math.PI * 2); c.fill();
+      }
+    }
     // Простые рисунки не добавляют непроходимых стен на тесный участок.
     if (ex.gazebo) {
       c.fillStyle = '#ba8951'; c.fillRect(406, 1511, 34, 22);
@@ -4369,11 +4460,12 @@
     el.valSec.textContent = `${sv}%`;
 
     const veh = VEHICLES[state.vehicleIdx] || VEHICLES[0];
+    const festival = displayedFestival();
     el.hudVehicle.textContent = expansion().boating ? '🛶 Прокатная лодка' : `${veh.icon} ${veh.name}`;
 
     const pal = WorldMod.SEASONS[state.season] || WorldMod.SEASONS.summer;
     const statusTxt = state.blackout ? '⚡ БЛЭКАУТ ТП-63' : (isNightMode() ? 'Туман у Винокурки' : pal.name);
-    el.signSub.textContent = `День ${state.day} · ${fmtTime(state.timeMin)} · ${statusTxt}`;
+    el.signSub.textContent = `День ${state.day} · ${fmtTime(state.timeMin)} · ${statusTxt}${festival ? ` · ${festival.icon} ${festival.name}${state.festivals.preview ? ' (просмотр)' : ''}` : ''}`;
 
     const navPos = resolvePingPos();
     if (navPos && pingTarget) {
@@ -4424,6 +4516,56 @@
 
     const upgradeNames = {};
     PLOT_UPGRADES.forEach(item => { upgradeNames[item.id] = item.name; });
+
+    const property = state.extraPlot;
+    const propertySec = document.createElement('div'); propertySec.className = 'shop-section homestead-section';
+    const pHead = document.createElement('div'); pHead.className = 'shop-sec-head';
+    const pTitle = document.createElement('h3'); pTitle.textContent = '🌻 Дополнительный участок № 45'; pHead.appendChild(pTitle); propertySec.appendChild(pHead);
+    const pInfo = document.createElement('p'); pInfo.textContent = property.owned
+      ? `Ваш участок на 4-й линии. ${property.cooldown > 0 ? 'Урожай растёт.' : 'Урожай готов!'} Сбор: ${property.greenhouse ? 240 : 140} ₽; новый через 90 секунд игрового времени.`
+      : 'Отдельный участок на 4-й линии: грядки и самостоятельный урожай 140 ₽ каждые 90 секунд игрового времени. Защита собаки и урон на участке № 13 сюда не распространяются.';
+    propertySec.appendChild(pInfo);
+    const pControls = document.createElement('div'); pControls.className = 'homestead-controls';
+    function plotButton(id, label, disabled, callback) {
+      const button = document.createElement('button'); button.className = 'mini-btn'; button.dataset.plot = id;
+      button.textContent = label; button.disabled = disabled; button.addEventListener('click', callback); pControls.appendChild(button);
+    }
+    plotButton('buy', property.owned ? 'Куплен ✓' : 'Купить участок · 5 000 ₽', property.owned || !state.upgrades.cleared || state.rubles < 5000, () => {
+      if (property.owned || !state.upgrades.cleared || state.rubles < 5000) return;
+      state.rubles -= 5000; property.owned = true; property.cooldown = 0;
+      newChat('Виталич: участок № 45 твой! Там уже устроены грядки.');
+      updateHud(); saveGame(); openShop();
+    });
+    if (!state.upgrades.cleared && !property.owned) { const note = document.createElement('p'); note.textContent = 'Сначала расчистите участок № 13.'; propertySec.appendChild(note); }
+    plotButton('greenhouse', property.greenhouse ? 'Теплица куплена ✓' : 'Теплица · 2 000 ₽ (+100 ₽ к сбору)', !property.owned || property.greenhouse || state.rubles < 2000, () => {
+      if (!property.owned || property.greenhouse || state.rubles < 2000) return;
+      state.rubles -= 2000; property.greenhouse = true; updateHud(); saveGame(); openShop();
+    });
+    plotButton('route', '📍 Показать участок', false, () => { markDestination(EXTRA_PLOT, 'Дополнительный участок № 45', '🌻'); closeModal('shop-overlay'); });
+    propertySec.appendChild(pControls); el.shopGrid.appendChild(propertySec);
+
+    const festivalSec = document.createElement('div'); festivalSec.className = 'shop-section homestead-section';
+    const fTitle = document.createElement('h3'); fTitle.textContent = '🎉 Праздники СНТ'; festivalSec.appendChild(fTitle);
+    const actual = realFestival(), preview = FESTIVALS.find(f => f.id === state.festivals.preview);
+    const fInfo = document.createElement('p'); fInfo.dataset.festivalStatus = 'true';
+    fInfo.textContent = actual ? `Сегодня по дате устройства: ${actual.icon} ${actual.name}. Поздравьте соседей у правления или получите подарок в магазине — 150 игровых ₽.` : 'Сегодня по дате устройства нет праздника из календаря игры.';
+    if (preview) fInfo.textContent += ` Просмотр оформления: ${preview.icon} ${preview.name} (без подарка).`;
+    festivalSec.appendChild(fInfo);
+    const fControls = document.createElement('div'); fControls.className = 'homestead-controls';
+    const claim = document.createElement('button'); claim.className = 'mini-btn'; claim.dataset.festival = 'claim';
+    const year = festivalYear(actual);
+    const claimed = actual && (state.festivals.claims[actual.id] || 0) >= year;
+    claim.textContent = claimed ? 'Подарок получен ✓' : '🎁 Получить подарок · 150 ₽'; claim.disabled = !actual || !!claimed;
+    claim.addEventListener('click', () => {
+      if (claimFestival()) openShop();
+    }); fControls.appendChild(claim);
+    const select = document.createElement('select'); select.dataset.festival = 'preview'; select.setAttribute('aria-label', 'Просмотр праздничного оформления');
+    const reset = document.createElement('option'); reset.value = ''; reset.textContent = 'По дате устройства'; select.appendChild(reset);
+    FESTIVALS.forEach(f => { const option = document.createElement('option'); option.value = f.id; option.textContent = `${f.icon} ${f.name} — ${f.dates}`; select.appendChild(option); });
+    select.value = state.festivals.preview; select.addEventListener('change', () => { state.festivals.preview = select.value; saveGame(); updateHud(); openShop(); });
+    fControls.appendChild(select); festivalSec.appendChild(fControls);
+    const help = document.createElement('p'); help.textContent = 'Можно заранее посмотреть оформление любого праздника. Подарок доступен только в настоящую дату по часам устройства, раз в год; переносы выходных не учитываются.'; festivalSec.appendChild(help);
+    el.shopGrid.appendChild(festivalSec);
 
     const home = state.homestead;
     const homeSec = document.createElement('div'); homeSec.className = 'shop-section homestead-section';
@@ -5023,6 +5165,12 @@
         const baseLetters = Object.assign({}, state.lettersFound);
         const baseBestiary = Object.assign({}, state.bestiary);
         Object.assign(state, d.state);
+        state.extraPlot = Object.assign({ owned: false, greenhouse: false, cooldown: 0 }, d.state.extraPlot && typeof d.state.extraPlot === 'object' ? d.state.extraPlot : {});
+        state.extraPlot.cooldown = Number.isFinite(state.extraPlot.cooldown) ? Math.max(0, state.extraPlot.cooldown) : 0;
+        if (!state.extraPlot.owned) state.extraPlot.greenhouse = false;
+        state.festivals = Object.assign({ preview: '', claims: {} }, d.state.festivals && typeof d.state.festivals === 'object' ? d.state.festivals : {});
+        if (!FESTIVALS.some(f => f.id === state.festivals.preview)) state.festivals.preview = '';
+        if (!state.festivals.claims || typeof state.festivals.claims !== 'object' || Array.isArray(state.festivals.claims)) state.festivals.claims = {};
         state.homestead = Object.assign(homesteadDefaults(state.day), d.state.homestead && typeof d.state.homestead === 'object' ? d.state.homestead : {});
         if (state.homestead.pet) {
           const p = state.homestead.pet;
