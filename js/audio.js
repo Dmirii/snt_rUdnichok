@@ -534,6 +534,18 @@ window.RODNICHOK.Audio = (function () {
     osc.stop(t + 0.31);
   }
 
+  // Короткий дружелюбный лай сторожевого питомца.
+  function playBark() {
+    if (!sfxEnabled) return;
+    const c = initGraph();
+    if (!c) return;
+    const t = c.currentTime;
+    playSoftNote(240, t, 0.008, 0.09, 'sawtooth', 0.10, sfxBus);
+    playNoiseHit(t, 0.07, 0.07, sfxBus);
+    playSoftNote(210, t + 0.15, 0.008, 0.09, 'sawtooth', 0.09, sfxBus);
+    playNoiseHit(t + 0.15, 0.07, 0.06, sfxBus);
+  }
+
   function playAlert() {
     if (!sfxEnabled) return;
     const c = initGraph();
@@ -578,6 +590,7 @@ window.RODNICHOK.Audio = (function () {
     playShutter,
     playWater,
     playMeow,
+    playBark,
     playAlert,
     playHeliBlip,
     playWeld,
