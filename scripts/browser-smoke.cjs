@@ -30,7 +30,7 @@ async function checkDevice(label, options) {
     await page.evaluate(() => {
       window.RODNICHOK_NATIVE.onAppPause();
       const save = JSON.parse(localStorage.getItem('rodnichok_save_v1'));
-      save.state.rubles = 10000; save.state.upgrades.cleared = true;
+      save.state.rubles = 30000; save.state.upgrades.cleared = true;
       save.state.upgrades.clearedSteps = 4; save.state.seasonalQuest = null;
       save.tasks = {}; save.pings = { current: null, saved: [] };
       sessionStorage.setItem('browser-smoke-save', JSON.stringify(save));
@@ -41,6 +41,12 @@ async function checkDevice(label, options) {
     await page.locator('#btn-shop').click();
     await page.locator('[data-plot="buy"]').click();
     await page.locator('[data-plot="greenhouse"]').click();
+    await page.locator('.land-catalog > summary').click();
+    assert.match((await page.locator('[data-land="0_nt"]').textContent()).replace(/\s/g, ''), /8500/);
+    await page.locator('[data-land="0_nt"]').click();
+    assert.equal(await page.locator('.land-catalog').evaluate(el => el.open), true);
+    assert.equal(await page.locator('[data-land="0_nt"]').isDisabled(), true);
+    assert.match((await page.locator('[data-land="0_nb"]').textContent()).replace(/\s/g, ''), /14500/);
     assert.match(await page.locator('[data-festival-status]').textContent(), /Новый год/);
     await page.locator('[data-festival="preview"]').selectOption('victory');
     assert.match(await page.locator('[data-festival-status]').textContent(), /Просмотр.*Победы/);
@@ -52,7 +58,7 @@ async function checkDevice(label, options) {
       sessionStorage.setItem('browser-smoke-save', JSON.stringify(save));
       return { rubles: save.state.rubles, owned: save.state.extraPlot.owned, greenhouse: save.state.extraPlot.greenhouse, year: save.state.festivals.claims.newyear };
     });
-    assert.deepEqual(before, { rubles: 3150, owned: true, greenhouse: true, year: 2027 });
+    assert.deepEqual(before, { rubles: 14650, owned: true, greenhouse: true, year: 2027 });
     await page.reload({ waitUntil: 'networkidle' });
     await page.locator('#btn-continue').click();
     await page.locator('#start-overlay').waitFor({ state: 'hidden', timeout: 10000 });
@@ -62,7 +68,7 @@ async function checkDevice(label, options) {
       const save = JSON.parse(localStorage.getItem('rodnichok_save_v1'));
       return { rubles: save.state.rubles, cooldown: save.state.extraPlot.cooldown };
     });
-    assert.equal(after.rubles, 3390);
+    assert.equal(after.rubles, 14890);
     assert.ok(after.cooldown > 89 && after.cooldown <= 90);
     assert.deepEqual(errors, []);
     console.log(`Browser smoke passed: ${label}`);
