@@ -567,6 +567,7 @@
     snappedPhotos: 0,
     extraPlot: { owned: false, greenhouse: false, cooldown: 0 },
     territory: { owned: {} },
+    springPlot: { cleared: false, cooldown: 0 },
     festivals: { preview: '', claims: {} },
     homestead: { nextFeeDay: 6, debt: 0, damage: false, animal: null, lastVisitDay: 0, pet: null, kennel: false, toys: false },
     expansion: { fertilizer: false, pickaxe: false, coal: 0, mined: 0, mineStage: 0, mushroomsDay: -1, mushroomMask: 0, delivery: 0, lastDeliveryDay: -1, roadWarnings: 0, gazebo: false, gardenLights: false, gnomes: false, swing: false, basket: false, betterPickaxe: false, irrigation: false, nivaUpgrade: false, trailer: false, boating: false, garland: false, garlandOn: true }
@@ -575,6 +576,8 @@
   const EXPANSION_DEFAULTS = { fertilizer: false, pickaxe: false, coal: 0, mined: 0, mineStage: 0, mushroomsDay: -1, mushroomMask: 0, delivery: 0, lastDeliveryDay: -1, roadWarnings: 0, gazebo: false, gardenLights: false, gnomes: false, swing: false, basket: false, betterPickaxe: false, irrigation: false, nivaUpgrade: false, trailer: false, boating: false, garland: false, garlandOn: true };
   // Никаких сетевых календарей: фиксированные даты по локальным часам устройства.
   const EXTRA_PLOT = { x: 1060, y: 900 };
+  // Грядки в стороне от колодца: кнопка действия не перекрывает сюжет и воду.
+  const SPRING_GARDEN = { x: 620, y: 390 };
   const SPECIAL_PLOT_ID = '3_nb';
   const LAND_PRICE_FACTOR = 1.7;
   const LAND_DAILY_INCOME = 100;
@@ -2475,6 +2478,7 @@
 
     updateHomestead(wDt);
     if (state.extraPlot.cooldown > 0) state.extraPlot.cooldown = Math.max(0, state.extraPlot.cooldown - wDt);
+    if (state.springPlot.cooldown > 0) state.springPlot.cooldown = Math.max(0, state.springPlot.cooldown - wDt);
     autoSaveAccum += dt;
     if (autoSaveAccum >= 6) {
       autoSaveAccum = 0;
@@ -2745,6 +2749,11 @@
     if (ex.boating) return { id: 'boat_return', label: '[E] Вернуть лодку и выйти на причале' };
     if (state.extraPlot.owned && state.extraPlot.cooldown <= 0 && Math.hypot(player.x - EXTRA_PLOT.x, player.y - EXTRA_PLOT.y) < 75)
       return { id: 'extra_harvest', label: `[E] Собрать урожай на участке № 45 (+${state.extraPlot.greenhouse ? 240 : 140} ₽)` };
+    if (state.territory.owned.spring0 && Math.hypot(player.x - SPRING_GARDEN.x, player.y - SPRING_GARDEN.y) < 38) {
+      if (!state.springPlot.cleared) return { id: 'spring_clear', label: '[E] Расчистить грядки у Родника (бесплатно)' };
+      if (state.springPlot.cooldown <= 0) return { id: 'spring_harvest', label: '[E] Собрать урожай у Родника (+140 ₽)' };
+      return { id: 'spring_growing', label: `[E] Урожай растёт · ${Math.ceil(state.springPlot.cooldown)} с игрового времени` };
+    }
     if (h.animal && Math.hypot(player.x - wildX(h.animal), player.y - 1550) < 60)
       return { id: 'wild_scare', label: `[E] Прогнать: ${WILD_ANIMALS[h.animal.kind].name}` };
     if (p && p.mood < 95 && Math.hypot(player.x - p.x, player.y - p.y) < 35)
@@ -2963,6 +2972,17 @@
       state.zen = Math.min(100, state.zen + 8);
       floatText(player.x, player.y - 26, `🌻 Участок № 45: +${reward} ₽`, '#68d391');
       AudioFX.playCoin(); saveGame();
+    } else if (act.id === 'spring_clear') {
+      state.springPlot.cleared = true; state.springPlot.cooldown = 0;
+      floatText(player.x, player.y - 26, '🌱 Грядки расчищены! Соберите первый урожай.', '#68d391');
+      newChat('Виталич: Отлично расчистил грядки! Родник остаётся доступным всем.');
+      saveGame();
+    } else if (act.id === 'spring_harvest') {
+      state.rubles += 140; state.springPlot.cooldown = 90; state.zen = Math.min(100, state.zen + 8);
+      floatText(player.x, player.y - 26, '🌱 Участок № 0: +140 ₽', '#68d391');
+      AudioFX.playCoin(); saveGame();
+    } else if (act.id === 'spring_growing') {
+      floatText(player.x, player.y - 26, `🌱 Урожай растёт: ${Math.ceil(state.springPlot.cooldown)} с`, '#ffe28a');
     } else if (act.id === 'wild_scare') {
       clearWild('Зверь убежал в лес, урожай цел!');
     } else if (act.id === 'pet_pat' || act.id === 'pet_play' || act.id === 'pet_rest') {
@@ -3456,6 +3476,27 @@
     const lotLabel = plot.owned ? (plot.cooldown <= 0 ? '🌻 Урожай готов · № 45' : '🌱 Растёт · № 45') : '📜 Участок № 45 продаётся';
     c.strokeText(lotLabel, 1060, 971); c.fillText(lotLabel, 1060, 971);
     c.restore();
+    // Грядки у Родника расположены отдельно от воды и не создают коллизий.
+    if (state.territory.owned.spring0) {
+      c.save();
+      c.fillStyle = state.springPlot.cleared ? 'rgba(107, 70, 40, 0.34)' : 'rgba(80, 105, 38, 0.30)';
+      c.fillRect(575, 365, 90, 54);
+      c.strokeStyle = '#a8864e'; c.lineWidth = 2; c.setLineDash([5, 4]); c.strokeRect(573, 363, 94, 58); c.setLineDash([]);
+      if (state.springPlot.cleared) {
+        for (let row = 0; row < 2; row++) {
+          c.fillStyle = '#765032'; c.fillRect(583, 370 + row * 23, 74, 17);
+          c.fillStyle = state.springPlot.cooldown <= 0 ? '#ef7754' : '#8bc66b';
+          for (let i = 0; i < 5; i++) { c.beginPath(); c.arc(592 + i * 14, 378 + row * 23, 4, 0, Math.PI * 2); c.fill(); }
+        }
+      } else {
+        c.strokeStyle = '#607b30'; c.lineWidth = 3;
+        for (let i = 0; i < 7; i++) { const x = 584 + i * 12, y = 394 + (i % 2) * 12; c.beginPath(); c.moveTo(x, y); c.lineTo(x - 4, y - 12); c.moveTo(x, y); c.lineTo(x + 4, y - 14); c.stroke(); }
+      }
+      const label = !state.springPlot.cleared ? '🌿 Расчистить грядки · № 0' : (state.springPlot.cooldown <= 0 ? '🌱 Урожай готов · № 0' : '🌱 Урожай растёт · № 0');
+      c.textAlign = 'center'; c.font = 'bold 13px sans-serif'; c.lineWidth = 4; c.strokeStyle = '#342317'; c.fillStyle = '#fff5cd';
+      c.strokeText(label, SPRING_GARDEN.x, 354); c.fillText(label, SPRING_GARDEN.x, 354);
+      c.restore();
+    }
     // Таблички у ворот: строения и живущие в них соседи остаются на месте.
     c.save(); c.textAlign = 'center'; c.font = 'bold 12px sans-serif'; c.lineWidth = 4;
     for (const lot of WorldMod.PURCHASABLE_PLOTS) {
@@ -4592,14 +4633,15 @@
       const card = document.createElement('div'); card.className = 'shop-item' + (owned ? ' owned' : '');
       const body = document.createElement('div'); body.className = 'shop-body';
       const title = document.createElement('h4'); title.textContent = lot.name;
-      const desc = document.createElement('p'); desc.textContent = (lot.resident ? 'Сосед останется жить на участке. ' : '') + 'Доход: 100 ₽ в игровой день.' + (lot.id === SPECIAL_PLOT_ID ? ' На этом участке также есть отдельный урожай.' : '');
+      const desc = document.createElement('p'); desc.textContent = (lot.resident ? 'Сосед останется жить на участке. ' : '') + 'Доход: 100 ₽ в игровой день.' + (lot.id === SPECIAL_PLOT_ID ? ' На этом участке также есть отдельный урожай.' : '') + (lot.id === 'spring0' ? ' После покупки подойдите к заросшим грядкам по маршруту и расчистите их бесплатно кнопкой действия. Затем собирайте 140 ₽ каждые 90 секунд игрового времени. Родник и задания сохраняются.' : '');
       const button = document.createElement('button'); button.className = 'buy-btn'; button.dataset.land = lot.id;
       button.textContent = owned ? 'Куплен ✓' : `Выкупить · ${money(price)} ₽`;
       button.disabled = owned || !state.upgrades.cleared || state.rubles < price;
       button.addEventListener('click', () => { if (buyPlot(lot)) { landCatalogOpen = true; openShop(); } });
       const route = document.createElement('button'); route.className = 'mini-btn'; route.dataset.landRoute = lot.id; route.textContent = '📍 Показать на карте';
       route.addEventListener('click', () => {
-        const dest = WorldMod.findSafePoint(lot.x, lot.y, player.r);
+        const target = lot.id === 'spring0' ? SPRING_GARDEN : lot;
+        const dest = WorldMod.findSafePoint(target.x, target.y, player.r);
         markDestination(dest, lot.name, '🏡'); closeModal('shop-overlay');
       });
       body.append(title, desc, button, route); card.appendChild(body); landCards.appendChild(card);
@@ -5235,6 +5277,9 @@
         WorldMod.PURCHASABLE_PLOTS.forEach(lot => {
           if (lot.id !== SPECIAL_PLOT_ID && owned[lot.id] === true) state.territory.owned[lot.id] = true;
         });
+        const springPlot = d.state.springPlot && typeof d.state.springPlot === 'object' ? d.state.springPlot : {};
+        state.springPlot = { cleared: !!state.territory.owned.spring0 && springPlot.cleared === true, cooldown: 0 };
+        if (state.springPlot.cleared && Number.isFinite(springPlot.cooldown)) state.springPlot.cooldown = Math.max(0, springPlot.cooldown);
         state.festivals = Object.assign({ preview: '', claims: {} }, d.state.festivals && typeof d.state.festivals === 'object' ? d.state.festivals : {});
         if (!FESTIVALS.some(f => f.id === state.festivals.preview)) state.festivals.preview = '';
         if (!state.festivals.claims || typeof state.festivals.claims !== 'object' || Array.isArray(state.festivals.claims)) state.festivals.claims = {};

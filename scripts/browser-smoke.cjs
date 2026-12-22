@@ -47,6 +47,8 @@ async function checkDevice(label, options) {
     assert.equal(await page.locator('.land-catalog').evaluate(el => el.open), true);
     assert.equal(await page.locator('[data-land="0_nt"]').isDisabled(), true);
     assert.match((await page.locator('[data-land="0_nb"]').textContent()).replace(/\s/g, ''), /14500/);
+    await page.locator('[data-land="spring0"]').click();
+    assert.equal(await page.locator('[data-land="spring0"]').isDisabled(), true);
     assert.match(await page.locator('[data-festival-status]').textContent(), /Новый год/);
     await page.locator('[data-festival="preview"]').selectOption('victory');
     assert.match(await page.locator('[data-festival-status]').textContent(), /Просмотр.*Победы/);
@@ -58,7 +60,7 @@ async function checkDevice(label, options) {
       sessionStorage.setItem('browser-smoke-save', JSON.stringify(save));
       return { rubles: save.state.rubles, owned: save.state.extraPlot.owned, greenhouse: save.state.extraPlot.greenhouse, year: save.state.festivals.claims.newyear };
     });
-    assert.deepEqual(before, { rubles: 14650, owned: true, greenhouse: true, year: 2027 });
+    assert.deepEqual(before, { rubles: 150, owned: true, greenhouse: true, year: 2027 });
     await page.reload({ waitUntil: 'networkidle' });
     await page.locator('#btn-continue').click();
     await page.locator('#start-overlay').waitFor({ state: 'hidden', timeout: 10000 });
@@ -68,8 +70,24 @@ async function checkDevice(label, options) {
       const save = JSON.parse(localStorage.getItem('rodnichok_save_v1'));
       return { rubles: save.state.rubles, cooldown: save.state.extraPlot.cooldown };
     });
-    assert.equal(after.rubles, 14890);
+    assert.equal(after.rubles, 390);
     assert.ok(after.cooldown > 89 && after.cooldown <= 90);
+    await page.evaluate(() => {
+      window.RODNICHOK_NATIVE.onAppPause();
+      const save = JSON.parse(localStorage.getItem('rodnichok_save_v1'));
+      save.player = { x: 620, y: 390, angle: 0 };
+      sessionStorage.setItem('browser-smoke-save', JSON.stringify(save));
+    });
+    await page.reload({ waitUntil: 'networkidle' });
+    await page.locator('#btn-continue').click();
+    await page.locator('#start-overlay').waitFor({ state: 'hidden', timeout: 10000 });
+    const act = async () => options.hasTouch ? page.locator('#btn-touch-act').tap() : page.keyboard.press('KeyE');
+    await act();
+    let spring = await page.evaluate(() => JSON.parse(localStorage.getItem('rodnichok_save_v1')).state);
+    assert.equal(spring.springPlot.cleared, true); assert.equal(spring.rubles, 390);
+    await act();
+    spring = await page.evaluate(() => JSON.parse(localStorage.getItem('rodnichok_save_v1')).state);
+    assert.equal(spring.rubles, 530); assert.ok(spring.springPlot.cooldown > 89 && spring.springPlot.cooldown <= 90);
     assert.deepEqual(errors, []);
     console.log(`Browser smoke passed: ${label}`);
   } catch (error) {
