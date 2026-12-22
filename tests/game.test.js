@@ -868,3 +868,69 @@ test('после выкупа участка соседа его сезонно�
   assert.equal(out.state.seasonalQuest, null); assert.equal(out.state.stats.seasonalDone, 1);
   g.dom.window.close();
 });
+
+test('участок № 0 из старого сохранения можно бесплатно расчистить и собирать урожай', () => {
+  const d = expansionSeed(); d.state.territory = { owned: { spring0: true } }; delete d.state.springPlot;
+  let g = atPosition(d, 620, 390);
+  assert.equal(g.w.RODNICHOK.World.isBlocked(620, 390, 16), false);
+  let out = g.save(); assert.equal(out.state.springPlot.cleared, false); assert.equal(out.state.rubles, 1000);
+  g.click('btn-touch-act'); out = g.save();
+  assert.equal(out.state.springPlot.cleared, true); assert.equal(out.state.rubles, 1000);
+  g.click('btn-touch-act'); out = g.save();
+  assert.equal(out.state.rubles, 1140); assert.equal(out.state.springPlot.cooldown, 90);
+  g.click('btn-touch-act'); assert.equal(g.save().state.rubles, 1140);
+  g.dom.window.close();
+  g = atPosition(out, 620, 390); out = g.save();
+  assert.equal(out.state.springPlot.cleared, true); assert.equal(out.state.springPlot.cooldown, 90);
+  g.click('btn-pause'); for (let i = 0; i < 6; i++) g.frame(100 + 50 * i);
+  assert.equal(g.save().state.springPlot.cooldown, 90);
+  g.click('btn-resume'); g.frame(400); g.frame(450);
+  assert.ok(g.save().state.springPlot.cooldown < 90); g.dom.window.close();
+});
+
+test('без покупки участка № 0 нельзя расчистить и получить урожай', () => {
+  const d = expansionSeed(); d.state.territory = { owned: {} };
+  d.state.springPlot = { cleared: true, cooldown: 0 };
+  const g = atPosition(d, 620, 390); g.click('btn-touch-act');
+  const out = g.save(); assert.equal(out.state.rubles, 1000);
+  assert.equal(out.state.springPlot.cleared, false); assert.equal(out.state.springPlot.cooldown, 0);
+  g.dom.window.close();
+});
+
+test('очистка участка № 0 не мешает найти букву Р и напиться из Родника', () => {
+  const d = expansionSeed(); d.state.territory = { owned: { spring0: true } };
+  let g = atPosition(d, 620, 390); g.click('btn-touch-act'); let out = g.save(); g.dom.window.close();
+  assert.equal(out.state.springPlot.cleared, true); assert.equal(out.state.lettersFound.r, false);
+  out.state.zen = 50;
+  g = atPosition(out, 500, 335); g.click('btn-touch-act'); out = g.save();
+  assert.equal(out.state.lettersFound.r, true); assert.equal(out.state.lettersFound.springKey, true);
+  assert.equal(out.state.story.blackDachnik, 3);
+  g.click('btn-touch-act'); out = g.save(); assert.equal(out.state.zen, 65);
+  g.dom.window.close();
+  g = atPosition(out, 620, 390); g.click('btn-touch-act');
+  assert.equal(g.save().state.rubles, 1380); g.dom.window.close();
+});
+
+test('карточка участка № 0 объясняет расчистку и ведёт к грядкам', () => {
+  const d = expansionSeed(); d.state.upgrades.cleared = true; d.state.rubles = 10000;
+  const g = atPosition(d, 640, 1510); g.click('btn-shop');
+  const button = g.w.document.querySelector('[data-land="spring0"]');
+  assert.match(button.closest('.shop-item').textContent, /расчистите их бесплатно/);
+  button.click();
+  assert.equal(g.save().state.territory.owned.spring0, true);
+  g.w.document.querySelector('[data-land-route="spring0"]').click();
+  const out = g.save(); assert.equal(out.pings.current.x, 620); assert.equal(out.pings.current.y, 390);
+  g.dom.window.close();
+});
+
+test('второй урожай у Родника доступен только после роста в игровом времени', () => {
+  const d = expansionSeed(); d.state.territory = { owned: { spring0: true } };
+  d.state.springPlot = { cleared: true, cooldown: 0.06 };
+  const g = atPosition(d, 620, 390); g.click('btn-touch-act');
+  assert.equal(g.save().state.rubles, 1000);
+  g.frame(100); g.frame(150); g.frame(200);
+  assert.equal(g.save().state.springPlot.cooldown, 0);
+  g.click('btn-touch-act');
+  assert.equal(g.save().state.rubles, 1140); assert.equal(g.save().state.springPlot.cooldown, 90);
+  g.dom.window.close();
+});
