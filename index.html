@@ -34,7 +34,7 @@
   <link rel="preload" as="image" href="assets/logo-sheet.webp?v=15" fetchpriority="high" />
   <link rel="preload" as="image" href="assets/chars/player_male.jpg" fetchpriority="high" />
   <link rel="preload" as="image" href="assets/chars/player_female.jpg" fetchpriority="high" />
-  <link rel="stylesheet" href="css/style.css?v=33" />
+  <link rel="stylesheet" href="css/style.css?v=34" />
 </head>
 <body data-mode="day" data-season="summer">
   <div id="app">
@@ -87,6 +87,7 @@
         <button id="btn-toggle-mode" class="hud-btn warn" title="Переключить режим РОДНИЧОК / ...ДНИЧОК [Q]">🌙</button>
         <button id="btn-audio-track" class="hud-btn" title="Музыка / Радио">📻</button>
         <button id="btn-shop" class="hud-btn accent" title="Участок № 13, гараж и курс RDC [B]">🏡</button>
+        <button id="btn-map" class="hud-btn" type="button" title="Карта и мои участки" aria-label="Карта и мои участки">🗺️</button>
         <button id="btn-bestiary" class="hud-btn" title="Бестиарий и карта жителей">📖</button>
         <button id="btn-mobile-chat" class="hud-btn mobile-only" title="Открыть чат СНТ">💬<span id="chat-unread" class="badge-dot hidden">!</span></button>
         <button id="btn-pause" class="hud-btn" title="Меню / Пауза [Esc]">⏸</button>
@@ -243,7 +244,7 @@
     <div id="shop-overlay" class="modal-backdrop hidden">
       <div class="dialog-card wide">
         <div class="dialog-head">
-          <h2>🏡 Участок № 13, транспорт и «РодниКоины»</h2>
+          <h2>🛒 Магазин и обустройство</h2>
           <button class="close-btn" data-close="shop-overlay">✕</button>
         </div>
         <div class="shop-summary">
@@ -254,7 +255,38 @@
             <button id="btn-sell-rdc" class="mini-btn">Продать 5 RDC</button>
           </div>
         </div>
-        <div id="shop-grid" class="shop-grid"></div>
+        <nav id="shop-tabs" class="shop-tabs" aria-label="Разделы магазина">
+          <button type="button" data-shop-tab="quick">⭐ Быстро</button>
+          <button type="button" data-shop-tab="plots">🗺 Участки</button>
+          <button type="button" data-shop-tab="build">🏗 Стройка</button>
+          <button type="button" data-shop-tab="garden">🌿 Дача</button>
+          <button type="button" data-shop-tab="vehicles">🚜 Техника</button>
+          <button type="button" data-shop-tab="tools">🛠 Инструменты</button>
+          <button type="button" data-shop-tab="jobs">🤝 Дела</button>
+          <button type="button" data-shop-tab="kvass">🥤 Квас</button>
+          <button type="button" data-shop-tab="pets">🐾 Собака</button>
+          <button type="button" data-shop-tab="festival">🎉 Праздники</button>
+        </nav>
+        <div id="shop-grid" class="shop-grid" tabindex="0" aria-label="Содержимое раздела магазина"></div>
+      </div>
+    </div>
+
+    <!-- Карта участков доступна и на телефоне, где миникарта скрыта. -->
+    <div id="map-overlay" class="modal-backdrop hidden">
+      <div class="dialog-card map-dialog" role="dialog" aria-modal="true" aria-labelledby="map-title">
+        <div class="dialog-head">
+          <h2 id="map-title">🗺️ Карта · мои участки</h2>
+          <button class="close-btn" data-close="map-overlay" aria-label="Закрыть карту">✕</button>
+        </div>
+        <p class="map-legend">🟢 Ваши участки · 🟡 Вы · ⭕ Текущая цель</p>
+        <canvas id="plots-map-canvas" width="560" height="400" aria-label="Карта СНТ. Выберите участок на карте или в списке ниже."></canvas>
+        <div class="map-controls">
+          <button id="map-toggle-plots" class="mini-btn" type="button"></button>
+          <label for="map-plot-select">Участок:</label>
+          <select id="map-plot-select" aria-label="Выбрать свой участок"></select>
+          <button id="map-route" class="mini-btn" type="button">📍 Проложить маршрут</button>
+        </div>
+        <p class="map-hint">Схема дорог. Нажмите точку участка или выберите его в списке и поставьте ориентир. Метки можно скрыть; задания сохраняются.</p>
       </div>
     </div>
 
@@ -366,9 +398,9 @@
     </div>
   </div>
 
-  <script src="js/version.js?v=38"></script>
+  <script src="js/version.js?v=39"></script>
   <script src="js/audio.js?v=27"></script>
   <script src="js/world.js?v=30"></script>
-  <script src="js/game.js?v=38"></script>
+  <script src="js/game.js?v=39"></script>
 </body>
 </html>

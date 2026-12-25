@@ -1563,3 +1563,25 @@ code { background: #0c120e; color: #f6c445; padding: 1px 5px; border-radius: 4px
 
 /* Цветные полотнища в каталоге флагштока. */
 .flag-preview { display: block; width: 96px; max-width: 100%; height: auto; border-radius: 3px; margin: 0 0 6px; }
+
+/* Навигация по магазину: прокручивается только содержимое выбранного раздела. */
+#shop-overlay .dialog-card { display: flex; flex-direction: column; overflow: hidden; height: min(92vh, 850px); }
+#shop-overlay .dialog-head { position: static; flex: none; }
+#shop-overlay .shop-summary { flex: none; }
+.shop-tabs { display: flex; flex-wrap: nowrap; gap: 6px; overflow-x: auto; padding: 4px 0 8px; flex: none; }
+.shop-tabs button { white-space: nowrap; border: 1px solid #648675; border-radius: 8px; padding: 8px 10px; color: #eef8ee; background: #263b2e; font-weight: 700; cursor: pointer; }
+.shop-tabs button.active { color: #17251c; background: #a5efb8; border-color: #e0ffdf; }
+#shop-grid { overflow-y: auto; min-height: 0; flex: 1; padding: 4px; }
+#shop-grid [hidden] { display: none !important; }
+#shop-grid > [data-economy] { color: #d5e5cc; font-size: 12px; margin: 0; }
+.map-dialog { width: min(620px, 100%); }
+#plots-map-canvas { display: block; width: 100%; height: auto; border: 2px solid #9acbad; border-radius: 8px; cursor: pointer; }
+.map-legend, .map-hint { font-size: 12px; line-height: 1.4; color: #d9ead9; margin: 8px 0; }
+.map-controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
+.map-controls select { max-width: 100%; min-width: 160px; flex: 1; padding: 7px; background: #18251b; color: white; border: 1px solid #80b58a; border-radius: 6px; }
+@media (max-width: 920px) {
+  #shop-overlay .dialog-card { height: 92vh; }
+  .shop-tabs button { padding: 6px 9px; font-size: 12px; }
+  #shop-overlay .shop-summary { margin-bottom: 4px; }
+  #plots-map-canvas { max-height: 42vh; width: auto; max-width: 100%; margin: auto; }
+}

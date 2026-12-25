@@ -4547,6 +4547,56 @@
     ctx.restore();
   }
 
+  let showPlotMarkers = true;
+  function ownedMapPlots() {
+    return [{ id: 'home13', name: 'Участок № 13 · ваш дом', x: 600, y: 1510 },
+      ...WorldMod.PURCHASABLE_PLOTS.filter(plotOwned)];
+  }
+  function drawPlotMarkers(ctx, width, height, radius) {
+    if (!showPlotMarkers) return;
+    ownedMapPlots().forEach(lot => {
+      ctx.beginPath(); ctx.arc(lot.x * width / WorldMod.W, lot.y * height / WorldMod.H, radius, 0, Math.PI * 2);
+      ctx.fillStyle = '#35e389'; ctx.fill(); ctx.strokeStyle = '#102d1b'; ctx.lineWidth = 1.5; ctx.stroke();
+    });
+  }
+  function renderPlotsMap() {
+    const canvas = $('plots-map-canvas'), c = canvas.getContext('2d');
+    const w = canvas.width, h = canvas.height, sx = w / WorldMod.W, sy = h / WorldMod.H;
+    c.fillStyle = '#315a39'; c.fillRect(0, 0, w, h);
+    c.strokeStyle = '#957b54'; c.lineWidth = 8;
+    WorldMod.LANE_XS.forEach(x => { c.beginPath(); c.moveTo(x * sx, 486 * sy); c.lineTo(x * sx, 1825 * sy); c.stroke(); });
+    [486, 1040, 1320, 1602, 1825].forEach(y => { c.beginPath(); c.moveTo(220 * sx, y * sy); c.lineTo(2440 * sx, y * sy); c.stroke(); });
+    c.strokeStyle = '#4c9abd'; c.lineWidth = 10; c.beginPath();
+    for (let x = 1000; x <= WorldMod.W; x += 50) {
+      if (x === 1000) c.moveTo(x * sx, WorldMod.riverCenterY(x) * sy);
+      else c.lineTo(x * sx, WorldMod.riverCenterY(x) * sy);
+    }
+    c.stroke();
+    c.fillStyle = '#dfebcc'; c.font = 'bold 13px sans-serif';
+    c.fillText('Родник', 430 * sx, 275 * sy); c.fillText('А-120', 15, h - 12); c.fillText('Винокурка', w - 115, 40);
+    drawPlotMarkers(c, w, h, 7);
+    const goal = resolvePingPos();
+    if (goal) { c.strokeStyle = '#fff0a0'; c.lineWidth = 3; c.beginPath(); c.arc(goal.x * sx, goal.y * sy, 10, 0, Math.PI * 2); c.stroke(); }
+    c.fillStyle = '#ffe052'; c.strokeStyle = '#332900'; c.lineWidth = 2;
+    c.beginPath(); c.arc(player.x * sx, player.y * sy, 6, 0, Math.PI * 2); c.fill(); c.stroke();
+    $('map-toggle-plots').textContent = showPlotMarkers ? 'Скрыть участки' : 'Показать участки';
+    $('map-toggle-plots').setAttribute('aria-pressed', String(showPlotMarkers));
+  }
+  function openPlotsMap() {
+    const select = $('map-plot-select'); select.innerHTML = '';
+    ownedMapPlots().forEach(lot => { const option = document.createElement('option'); option.value = lot.id; option.textContent = lot.name; select.appendChild(option); });
+    $('map-overlay').classList.remove('hidden'); syncModalPause(); renderPlotsMap();
+  }
+  function routeToMapPlot() {
+    const lot = ownedMapPlots().find(p => p.id === $('map-plot-select').value);
+    if (!lot) return;
+    const target = lot.id === 'spring0' ? SPRING_GARDEN : lot.id === SPECIAL_PLOT_ID ? EXTRA_PLOT : lot;
+    const dest = WorldMod.findSafePoint(target.x, target.y, player.r);
+    // Сохраняем прерванную цель, чтобы она вернулась после истечения маршрута.
+    setPing(dest.x, dest.y, lot.name, 600, '🏡', null, false, { interrupt: true });
+    saveGame(); closeModal('map-overlay');
+  }
+
   function renderMinimap() {
     if (window.innerWidth <= 920) return;
     const mw = el.minimap.width, mh = el.minimap.height;
@@ -4568,9 +4618,7 @@
     }
     miniCtx.stroke();
 
-    // Участок 13
-    miniCtx.fillStyle = '#48bb78';
-    miniCtx.fillRect(480 * sx, 1450 * sy, 6, 6);
+    drawPlotMarkers(miniCtx, mw, mh, 3);
 
     // Потопы на Средней дороге, пост ДПС и машины на трассе А-120 на миникарте
     for (let i = 0; i < entities.floods.length; i++) {
@@ -4768,6 +4816,7 @@
     }
   }
 
+  let activeShopTab = 'quick';
   function openShop() {
     state.paused = true;
     el.shopRubles.textContent = `${state.rubles} ₽`;
@@ -5303,6 +5352,7 @@
       const body = document.createElement('div'); body.className = 'shop-body';
       const title = document.createElement('h4'); title.textContent = item.label;
       const desc = document.createElement('p'); desc.textContent = item.desc;
+      if (item.id === 'fertilizer' && !(state.upgrades.beds || state.upgrades.orchard || state.upgrades.greenhouse)) desc.textContent += ' Сначала обустройте грядки, сад или теплицу.';
       const button = document.createElement('button'); button.className = 'buy-btn'; button.dataset.expansion = item.id;
       button.textContent = item.disabled ? (item.id === 'pickaxe' && expansion().pickaxe ? 'Куплено ✓' : item.id === 'fertilizer' && expansion().fertilizer ? 'Удобрено ✓' : 'Недоступно') : item.navigate ? 'Показать путь' : 'Купить';
       button.disabled = !!item.disabled;
@@ -5311,10 +5361,25 @@
         if (item.navigate) { markDestination(item.navigate, item.label, item.icon); closeModal('shop-overlay'); }
         else { openShop(); }
       });
-      body.append(title, desc, button); row.appendChild(body); extra.appendChild(row);
+      body.append(title, desc, button); row.appendChild(body);
+      if (item.id === 'fertilizer') { row.dataset.shopCategory = 'quick'; el.shopGrid.appendChild(row); }
+      else extra.appendChild(row);
     });
     el.shopGrid.appendChild(extra);
+    // Один раздел виден за раз; DOM и обработчики покупок остаются прежними.
+    [[propertySec, 'plots'], [flagSec, 'garden'], [kvSec, 'kvass'], [festivalSec, 'festival'],
+      [homeSec, 'pets'], [plotSec, 'build'], [vehSec, 'vehicles'], [toolsSec, 'tools'],
+      [newSection, 'garden'], [jobsSec, 'jobs'], [extra, 'jobs']].forEach(([section, category]) => { section.dataset.shopCategory = category; });
+    updateShopTab();
     el.shopOverlay.classList.remove('hidden');
+  }
+
+  function updateShopTab() {
+    document.querySelectorAll('[data-shop-tab]').forEach(button => {
+      const selected = button.dataset.shopTab === activeShopTab;
+      button.classList.toggle('active', selected); button.setAttribute('aria-pressed', String(selected));
+    });
+    el.shopGrid.querySelectorAll('[data-shop-category]').forEach(section => { section.hidden = section.dataset.shopCategory !== activeShopTab; });
   }
 
   function openBestiary() {
@@ -6070,7 +6135,7 @@
     syncModalPause();
   }
 
-  const MODAL_ORDER = ['ufo-overlay', 'photo-overlay', 'credits-overlay', 'bestiary-overlay', 'shop-overlay', 'pause-overlay'];
+  const MODAL_ORDER = ['ufo-overlay', 'photo-overlay', 'credits-overlay', 'bestiary-overlay', 'map-overlay', 'shop-overlay', 'pause-overlay'];
   let confirmAction = null;
   let confirmPreviousFocus = null;
 
@@ -6574,6 +6639,21 @@
       saveAudioSettings();
     });
 
+    $('shop-tabs').addEventListener('click', event => {
+      const button = event.target.closest('[data-shop-tab]');
+      if (!button) return;
+      activeShopTab = button.dataset.shopTab; updateShopTab(); el.shopGrid.scrollTop = 0;
+    });
+    $('btn-map').addEventListener('click', openPlotsMap);
+    $('map-toggle-plots').addEventListener('click', () => { showPlotMarkers = !showPlotMarkers; renderPlotsMap(); });
+    $('map-route').addEventListener('click', routeToMapPlot);
+    $('plots-map-canvas').addEventListener('click', event => {
+      if (!showPlotMarkers) return;
+      const rect = event.currentTarget.getBoundingClientRect();
+      const x = (event.clientX - rect.left) / rect.width * WorldMod.W, y = (event.clientY - rect.top) / rect.height * WorldMod.H;
+      const nearest = ownedMapPlots().map(lot => ({ lot, d: Math.hypot((lot.x - x) / WorldMod.W * rect.width, (lot.y - y) / WorldMod.H * rect.height) })).sort((a, b) => a.d - b.d)[0];
+      if (nearest && nearest.d <= 22) { $('map-plot-select').value = nearest.lot.id; routeToMapPlot(); }
+    });
     $('btn-shop').addEventListener('click', openShop);
     $('btn-hero-badge').addEventListener('click', openShop);
     $('btn-bestiary').addEventListener('click', openBestiary);
