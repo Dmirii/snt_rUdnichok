@@ -1091,9 +1091,9 @@ body[data-mode="night"] .foot-btn.primary {
   color: #f8fff5; background: #18251b; border: 1px solid #80b58a; border-radius: 6px;
 }
 .homestead-controls button:disabled { opacity: 0.5; cursor: not-allowed; }
-.land-catalog summary { cursor: pointer; color: #ffe89e; font-weight: 800; padding: 8px 0; }
-.land-catalog > p { color: #d2deca; font-size: 12px; line-height: 1.4; margin: 0 0 10px; }
-.land-catalog .shop-cards-grid { margin-top: 8px; }
+.land-catalog summary, .flag-catalog summary { cursor: pointer; color: #ffe89e; font-weight: 800; padding: 8px 0; }
+.land-catalog > p, .flag-catalog > p { color: #d2deca; font-size: 12px; line-height: 1.4; margin: 0 0 10px; }
+.land-catalog .shop-cards-grid, .flag-catalog .shop-cards-grid { margin-top: 8px; }
 .shop-sec-head {
   display: flex;
   align-items: center;
@@ -1560,3 +1560,6 @@ code { background: #0c120e; color: #f6c445; padding: 1px 5px; border-radius: 4px
 .ufo-ship { position: absolute; left: 42%; bottom: 10px; font-size: 52px; animation: ufo-fly 5s ease-in-out infinite; }
 @keyframes ufo-fly { 0%, 15% { transform: translateY(0); } 75%, 100% { transform: translateY(-100px); } }
 @media (prefers-reduced-motion: reduce) { .ufo-ship { animation: none; } }
+
+/* Цветные полотнища в каталоге флагштока. */
+.flag-preview { display: block; width: 96px; max-width: 100%; height: auto; border-radius: 3px; margin: 0 0 6px; }

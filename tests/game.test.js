@@ -1124,3 +1124,62 @@ test('СамоКВАС: свободное место сохраняется в�
   g.w.document.querySelector('[data-kvass="start"]').click(); out = g.save();
   assert.equal(out.state.kvass.stock, 6); assert.equal(out.state.kvass.remaining, 60); g.dom.window.close();
 });
+
+test('флагшток и флаги: старое сохранение переносится без бесплатных построек', () => {
+  const d=expansionSeed(); delete d.state.flagpole; d.state.kvass.device=true; d.state.rubles=2300;
+  const g=atPosition(d,640,1510); let out=g.save();
+  assert.equal(out.state.flagpole.built,false); assert.equal(out.state.flagpole.selected,''); assert.deepEqual(Object.keys(out.state.flagpole.owned),[]);
+  assert.equal(out.state.kvass.device,true); assert.equal(out.state.rubles,2300);
+  g.click('btn-shop'); assert.equal(g.w.document.querySelector('[data-flagpole="build"]').disabled,true);
+  assert.equal(g.w.document.querySelector('[data-flag="russia"]').disabled,true); g.dom.window.close();
+});
+
+test('постройка и каждый флаг оплачиваются отдельно, смена и снятие бесплатны', () => {
+  const d=expansionSeed(); d.state.upgrades.cleared=true; d.state.rubles=2000;
+  let g=atPosition(d,640,1510); g.click('btn-shop');
+  const pole=() => g.w.document.querySelector('[data-flagpole="build"]');
+  const flag=id => g.w.document.querySelector(`[data-flag="${id}"]`);
+  assert.equal(flag('russia').disabled,true); pole().click(); let out=g.save();
+  assert.equal(out.state.rubles,1100); assert.equal(out.state.flagpole.built,true); assert.equal(out.state.flagpole.selected,''); assert.equal(pole().disabled,true);
+  flag('russia').click(); out=g.save(); assert.equal(out.state.rubles,900); assert.equal(out.state.flagpole.selected,'russia'); assert.equal(out.state.flagpole.owned.russia,true);
+  assert.equal(flag('russia').disabled,true); flag('zenit').click(); out=g.save(); assert.equal(out.state.rubles,650); assert.equal(out.state.flagpole.selected,'zenit');
+  flag('russia').click(); out=g.save(); assert.equal(out.state.rubles,650); assert.equal(out.state.flagpole.selected,'russia');
+  g.w.document.querySelector('[data-flag-lower]').click(); out=g.save(); assert.equal(out.state.flagpole.selected,''); assert.equal(out.state.rubles,650);
+  assert.equal(out.state.flagpole.owned.russia,true); assert.equal(out.state.flagpole.owned.zenit,true); g.dom.window.close();
+  g=atPosition(out,640,1510); g.click('btn-shop'); flag('zenit').click(); out=g.save();
+  assert.equal(out.state.rubles,650); assert.equal(out.state.flagpole.selected,'zenit'); g.dom.window.close();
+});
+
+test('каталог содержит российский, Андреевский, ВДВ, пиратский, футбольные и праздничные флаги', () => {
+  const g=started(); g.click('btn-shop');
+  const ids=Array.from(g.w.document.querySelectorAll('[data-flag]'), el => el.dataset.flag);
+  assert.equal(ids.length,18); assert.equal(new Set(ids).size,18);
+  for (const id of ['russia','andreevsky','vdv','pirate','football','zenit','spartak','cska','loko','dinamo','krasnodar','rubin','rostov','krylia','akhmat','newyear','spring','victory']) assert.ok(ids.includes(id),id);
+  assert.equal(g.w.document.querySelectorAll('.flag-preview').length,18);
+  assert.equal(g.w.document.querySelectorAll('.land-catalog > summary').length,1);
+  assert.equal(g.w.document.querySelectorAll('.flag-catalog > summary').length,1);
+  assert.match(g.w.document.querySelector('.flag-catalog').parentElement.textContent,/без официальных эмблем/); g.dom.window.close();
+});
+
+test('цены флагштока и флагов учитывают экономику; при нехватке денег покупка запрещена', () => {
+  const d=expansionSeed(); d.state.upgrades.cleared=true; d.state.rubles=1340; d.state.economy={earned:600000};
+  let g=atPosition(d,640,1510); g.click('btn-shop'); let pole=g.w.document.querySelector('[data-flagpole="build"]');
+  assert.match(pole.textContent.replace(/\s/g,''),/1350/); assert.equal(pole.disabled,true); pole.click(); assert.equal(g.save().state.rubles,1340); g.dom.window.close();
+  d.state.rubles=1640; g=atPosition(d,640,1510); g.click('btn-shop'); g.w.document.querySelector('[data-flagpole="build"]').click();
+  let b=g.w.document.querySelector('[data-flag="russia"]'); assert.match(b.textContent.replace(/\s/g,''),/300/); assert.equal(b.disabled,true);
+  assert.equal(g.save().state.rubles,290); b.click(); assert.equal(g.save().state.flagpole.selected,''); g.dom.window.close();
+});
+
+test('повреждённый выбор флага не даёт поднять некупленный флаг', () => {
+  const d=expansionSeed(); d.state.flagpole={built:true,owned:{russia:true},selected:'zenit'};
+  let g=atPosition(d,640,1510); let out=g.save(); assert.equal(out.state.flagpole.selected,''); assert.equal(out.state.flagpole.owned.russia,true); g.dom.window.close();
+  out.state.flagpole.selected='toString'; g=atPosition(out,640,1510); out=g.save(); assert.equal(out.state.flagpole.selected,''); g.dom.window.close();
+});
+
+test('купленный флаг не меняется при смене праздника и перезагрузке', () => {
+  const d=expansionSeed(); d.state.flagpole={built:true,owned:{russia:true, newyear:true},selected:'russia'};
+  let g=atPosition(d,640,1510,{now:localDate(2026,12,31)}); g.frame(100); let out=g.save();
+  assert.equal(out.state.flagpole.selected,'russia'); assert.deepEqual(g.errors,[]); g.dom.window.close();
+  g=atPosition(out,640,1510,{now:localDate(2027,5,9)}); g.frame(100); out=g.save();
+  assert.equal(out.state.flagpole.selected,'russia'); assert.equal(out.state.flagpole.owned.newyear,true); assert.deepEqual(g.errors,[]); g.dom.window.close();
+});
