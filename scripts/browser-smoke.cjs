@@ -156,6 +156,8 @@ async function checkDevice(label, options) {
   } catch (error) {
     await page.screenshot({ path: `/tmp/rodnichok-smoke-${label}.png` }).catch(() => {});
     console.error('Page errors:', errors);
+    // Выводим причину как аннотацию Actions, даже когда полный лог недоступен.
+    if (process.env.GITHUB_ACTIONS) console.error('::error::' + String(error.message).replace(/%/g, '%25').replace(/\r/g, '%0D').replace(/\n/g, '%0A'));
     throw error;
   } finally {
     await browser.close();
