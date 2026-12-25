@@ -130,6 +130,27 @@ async function checkDevice(label, options) {
     await page.locator('[data-kvass="sell"]').click();
     const sale = await page.evaluate(() => JSON.parse(localStorage.getItem('rodnichok_save_v1')).state);
     assert.equal(sale.kvass.stock, 2); assert.equal(sale.rubles, 2200);
+    await page.locator('[data-flagpole="build"]').click();
+    assert.equal(await page.locator('.flag-catalog').evaluate(el => el.open), true);
+    const pixel = await page.locator('[aria-label="Предпросмотр: Россия"]').evaluate(canvas => Array.from(canvas.getContext('2d').getImageData(24, 48, 1, 1).data));
+    assert.deepEqual(pixel, [22, 69, 162, 255]);
+    await page.locator('[data-flag="russia"]').click();
+    await page.locator('[data-flag="zenit"]').click();
+    await page.locator('[data-flag="russia"]').click();
+    const flags = await page.evaluate(() => JSON.parse(localStorage.getItem('rodnichok_save_v1')).state);
+    assert.equal(flags.rubles, 850); assert.equal(flags.flagpole.built, true);
+    assert.equal(flags.flagpole.selected, 'russia'); assert.equal(flags.flagpole.owned.zenit, true);
+    await page.evaluate(() => {
+      window.RODNICHOK_NATIVE.onAppPause();
+      sessionStorage.setItem('browser-smoke-save', localStorage.getItem('rodnichok_save_v1'));
+    });
+    await page.reload({ waitUntil: 'networkidle' });
+    await page.locator('#btn-continue').click();
+    await page.locator('#start-overlay').waitFor({ state: 'hidden', timeout: 10000 });
+    await page.locator('#btn-shop').click();
+    assert.match(await page.locator('[data-flag-status]').textContent(), /Россия/);
+    await page.locator('.flag-catalog > summary').click();
+    assert.equal(await page.locator('[data-flag="zenit"]').textContent(), 'Поднять');
     assert.deepEqual(errors, []);
     console.log(`Browser smoke passed: ${label}`);
   } catch (error) {

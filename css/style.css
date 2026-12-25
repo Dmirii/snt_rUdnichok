@@ -1560,3 +1560,6 @@ code { background: #0c120e; color: #f6c445; padding: 1px 5px; border-radius: 4px
 .ufo-ship { position: absolute; left: 42%; bottom: 10px; font-size: 52px; animation: ufo-fly 5s ease-in-out infinite; }
 @keyframes ufo-fly { 0%, 15% { transform: translateY(0); } 75%, 100% { transform: translateY(-100px); } }
 @media (prefers-reduced-motion: reduce) { .ufo-ship { animation: none; } }
+
+/* Цветные полотнища в каталоге флагштока. */
+.flag-preview { display: block; width: 96px; max-width: 100%; height: auto; border-radius: 3px; margin: 0 0 6px; }

@@ -572,6 +572,7 @@
     economy: { earned: 0 },
     errands: { active: null, completed: {} },
     kvass: { device: false, wort: 0, sugar: 0, yeast: 0, remaining: 0, stock: 0 },
+    flagpole: { built: false, owned: {}, selected: '' },
     festivals: { preview: '', claims: {} },
     homestead: { nextFeeDay: 6, debt: 0, damage: false, animal: null, lastVisitDay: 0, pet: null, kennel: false, toys: false },
     expansion: { fertilizer: false, pickaxe: false, coal: 0, mined: 0, mineStage: 0, mushroomsDay: -1, mushroomMask: 0, berriesDay: -1, berryMask: 0, delivery: 0, lastDeliveryDay: -1, roadWarnings: 0, gazebo: false, gardenLights: false, gnomes: false, swing: false, basket: false, betterPickaxe: false, forge: false, irrigation: false, nivaUpgrade: false, trailer: false, boating: false, garland: false, garlandOn: true }
@@ -591,7 +592,69 @@
     { id: 'sugar', name: 'Сахар', price: 30 },
     { id: 'yeast', name: 'Дрожжи', price: 20 }
   ];
-  let landCatalogOpen = false;
+  // Футбольные полотнища используют только цвета и названия, без официальных эмблем.
+  const FLAGS = [
+    { id: 'russia', name: 'Россия', group: 'Государственные и тематические', cost: 200, colors: ['#ffffff', '#1645a2', '#d72c31'] },
+    { id: 'andreevsky', name: 'Андреевский флаг', group: 'Государственные и тематические', cost: 200, kind: 'saltire' },
+    { id: 'vdv', name: 'ВДВ', group: 'Государственные и тематические', cost: 200, kind: 'airborne' },
+    { id: 'pirate', name: 'Весёлый Роджер', group: 'Государственные и тематические', cost: 200, kind: 'pirate' },
+    { id: 'football', name: 'Футбол', group: 'Государственные и тематические', cost: 180, kind: 'football' },
+    { id: 'zenit', name: 'Зенит', group: 'Футбольные цвета', cost: 250, colors: ['#5eb4e5', '#ffffff', '#2268a0'] },
+    { id: 'spartak', name: 'Спартак', group: 'Футбольные цвета', cost: 250, colors: ['#d4202a', '#ffffff', '#d4202a'] },
+    { id: 'cska', name: 'ЦСКА', group: 'Футбольные цвета', cost: 250, colors: ['#cf2432', '#184996'], vertical: true },
+    { id: 'loko', name: 'Локомотив', group: 'Футбольные цвета', cost: 250, colors: ['#16814b', '#d82432'], vertical: true },
+    { id: 'dinamo', name: 'Динамо', group: 'Футбольные цвета', cost: 250, colors: ['#ffffff', '#1d61af', '#ffffff'] },
+    { id: 'krasnodar', name: 'Краснодар', group: 'Футбольные цвета', cost: 250, colors: ['#1a7b50', '#18231e'], vertical: true },
+    { id: 'rubin', name: 'Рубин', group: 'Футбольные цвета', cost: 250, colors: ['#861d32', '#20543d'], vertical: true },
+    { id: 'rostov', name: 'Ростов', group: 'Футбольные цвета', cost: 250, colors: ['#f7d637', '#21529e'] },
+    { id: 'krylia', name: 'Крылья Советов', group: 'Футбольные цвета', cost: 250, colors: ['#ffffff', '#91d6ee', '#318bc3'] },
+    { id: 'akhmat', name: 'Ахмат', group: 'Футбольные цвета', cost: 250, colors: ['#158254', '#ffffff', '#158254'] },
+    { id: 'newyear', name: 'Новый год', group: 'Праздничные', cost: 180, kind: 'newyear' },
+    { id: 'spring', name: 'Весенний праздник', group: 'Праздничные', cost: 180, kind: 'spring' },
+    { id: 'victory', name: 'День Победы', group: 'Праздничные', cost: 180, kind: 'victory' }
+  ];
+  const FLAGPOLE_PRICE = 900;
+  let landCatalogOpen = false, flagCatalogOpen = false;
+
+  // Один и тот же рисунок в каталоге и на участке; без сетевых изображений.
+  function drawFlag(c, flag, x, y, w, h) {
+    c.save(); c.translate(x, y); c.scale(w / 72, h / 48);
+    c.beginPath(); c.rect(0, 0, 72, 48); c.clip();
+    if (flag.colors) {
+      flag.colors.forEach((color, i) => {
+        c.fillStyle = color;
+        if (flag.vertical) c.fillRect(72 * i / flag.colors.length, 0, 72 / flag.colors.length + 0.5, 48);
+        else c.fillRect(0, 48 * i / flag.colors.length, 72, 48 / flag.colors.length + 0.5);
+      });
+    } else {
+      c.fillStyle = flag.kind === 'pirate' ? '#171b21' : flag.kind === 'airborne' ? '#3d98d4' : flag.kind === 'newyear' ? '#235a47' : flag.kind === 'victory' ? '#c92d31' : '#f9f8f0';
+      c.fillRect(0, 0, 72, 48);
+      if (flag.kind === 'saltire') {
+        c.strokeStyle = '#1960aa'; c.lineWidth = 7; c.beginPath();
+        c.moveTo(0, 0); c.lineTo(72, 48); c.moveTo(72, 0); c.lineTo(0, 48); c.stroke();
+      } else if (flag.kind === 'airborne') {
+        c.fillStyle = '#4a9c50'; c.fillRect(0, 32, 72, 16);
+        c.fillStyle = '#fff9d3'; c.beginPath(); c.arc(36, 16, 10, Math.PI, 0); c.closePath(); c.fill();
+        c.strokeStyle = '#fff9d3'; c.lineWidth = 1.5; c.beginPath();
+        c.moveTo(26, 16); c.lineTo(36, 29); c.lineTo(46, 16); c.moveTo(36, 16); c.lineTo(36, 29); c.stroke();
+      } else if (flag.kind === 'pirate') {
+        c.strokeStyle = '#ffffff'; c.lineWidth = 4; c.beginPath();
+        c.moveTo(23, 30); c.lineTo(49, 42); c.moveTo(49, 30); c.lineTo(23, 42); c.stroke();
+        c.fillStyle = '#fff'; c.beginPath(); c.arc(36, 19, 10, 0, Math.PI * 2); c.fill(); c.fillRect(30, 25, 12, 6);
+        c.fillStyle = '#171b21'; c.beginPath(); c.arc(32, 19, 2.2, 0, Math.PI * 2); c.arc(40, 19, 2.2, 0, Math.PI * 2); c.fill();
+      } else if (flag.kind === 'football') {
+        c.fillStyle = '#2e8a4d'; c.fillRect(0, 0, 72, 48);
+        c.fillStyle = '#fff'; c.beginPath(); c.arc(36, 24, 13, 0, Math.PI * 2); c.fill();
+        c.fillStyle = '#202a28'; c.beginPath(); c.arc(36, 24, 5, 0, Math.PI * 2); c.fill();
+      } else {
+        c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = 'bold 26px sans-serif';
+        c.fillStyle = flag.kind === 'spring' ? '#db6087' : '#fff3a8';
+        c.fillText(flag.kind === 'newyear' ? '✦' : flag.kind === 'victory' ? '★' : '✿', 36, 25);
+      }
+    }
+    c.strokeStyle = 'rgba(35,45,38,0.65)'; c.lineWidth = 1; c.strokeRect(0.5, 0.5, 71, 47); c.restore();
+  }
+
   // Считаем только новые доходы после обновления; остаток, покупки и обмен RDC не доход.
   function earnRubles(amount) {
     if (!Number.isFinite(amount) || amount <= 0) return;
@@ -3621,6 +3684,16 @@
         c.arc(407 + 186 * t, 1550 + 60 * t * (1 - t), 3.5, 0, Math.PI * 2); c.fill();
       }
     }
+    // Флагшток декоративный: не препятствует проходу и другим постройкам.
+    if (state.flagpole.built) {
+      const poleX = 548, poleY = 1546;
+      c.save(); c.strokeStyle = '#e9e6d4'; c.lineWidth = 3;
+      c.beginPath(); c.moveTo(poleX, poleY); c.lineTo(poleX, poleY - 68); c.stroke();
+      c.fillStyle = '#e7bd62'; c.beginPath(); c.arc(poleX, poleY - 69, 3, 0, Math.PI * 2); c.fill();
+      const flag = FLAGS.find(item => item.id === state.flagpole.selected && state.flagpole.owned[item.id]);
+      if (flag) drawFlag(c, flag, poleX + 2, poleY - 66, 43, 29);
+      c.restore();
+    }
     // Простые рисунки не добавляют непроходимых стен на тесный участок.
     if (ex.gazebo) {
       c.fillStyle = '#ba8951'; c.fillRect(406, 1511, 34, 22);
@@ -4763,6 +4836,52 @@
     });
     detail.appendChild(landCards); propertySec.appendChild(detail); el.shopGrid.appendChild(propertySec);
 
+    const flagSec = document.createElement('div'); flagSec.className = 'shop-section homestead-section';
+    const flagHead = document.createElement('h3'); flagHead.textContent = '🚩 Флагшток и флаги'; flagSec.appendChild(flagHead);
+    const flagHelp = document.createElement('p'); flagHelp.textContent = 'Постройте флагшток на участке № 13, затем покупайте флаги отдельно. Купленные можно менять бесплатно; праздничные флаги поднимаются вручную. Футбольные флаги — условные полотнища клубных цветов без официальных эмблем.'; flagSec.appendChild(flagHelp);
+    const pole = document.createElement('button'); pole.className = 'mini-btn'; pole.dataset.flagpole = 'build';
+    pole.textContent = state.flagpole.built ? 'Флагшток построен ✓' : `Построить флагшток · ${money(shopPrice(FLAGPOLE_PRICE))} ₽`;
+    pole.disabled = state.flagpole.built || !state.upgrades.cleared || state.rubles < shopPrice(FLAGPOLE_PRICE);
+    pole.addEventListener('click', () => {
+      const price = shopPrice(FLAGPOLE_PRICE);
+      if (state.flagpole.built || !state.upgrades.cleared || state.rubles < price) return;
+      state.rubles -= price; state.flagpole.built = true; flagCatalogOpen = true; updateHud(); saveGame(); openShop();
+    }); flagSec.appendChild(pole);
+    if (!state.upgrades.cleared && !state.flagpole.built) { const msg = document.createElement('p'); msg.textContent = 'Сначала расчистите участок № 13.'; flagSec.appendChild(msg); }
+    const flagStatus = document.createElement('p'); flagStatus.dataset.flagStatus = 'true';
+    const currentFlag = FLAGS.find(item => item.id === state.flagpole.selected && state.flagpole.owned[item.id]);
+    flagStatus.textContent = currentFlag ? `Поднят флаг: ${currentFlag.name}.` : 'Флаг не поднят.'; flagSec.appendChild(flagStatus);
+    if (currentFlag) {
+      const lower = document.createElement('button'); lower.className = 'mini-btn'; lower.dataset.flagLower = 'true'; lower.textContent = 'Снять флаг';
+      lower.addEventListener('click', () => { state.flagpole.selected = ''; flagCatalogOpen = true; saveGame(); openShop(); }); flagSec.appendChild(lower);
+    }
+    const flagCatalog = document.createElement('details'); flagCatalog.className = 'land-catalog flag-catalog'; flagCatalog.open = flagCatalogOpen;
+    flagCatalog.addEventListener('toggle', () => { flagCatalogOpen = flagCatalog.open; });
+    const flagSummary = document.createElement('summary'); flagSummary.textContent = '🏳️ Каталог флагов'; flagCatalog.appendChild(flagSummary);
+    const flagCards = document.createElement('div'); flagCards.className = 'shop-cards-grid';
+    FLAGS.forEach(flag => {
+      const owned = !!state.flagpole.owned[flag.id], selected = flag.id === state.flagpole.selected && owned;
+      const card = document.createElement('div'); card.className = 'shop-item' + (owned ? ' owned' : '');
+      const body = document.createElement('div'); body.className = 'shop-body';
+      const preview = document.createElement('canvas'); preview.width = 144; preview.height = 96; preview.className = 'flag-preview';
+      preview.setAttribute('aria-label', `Предпросмотр: ${flag.name}`); drawFlag(preview.getContext('2d'), flag, 0, 0, 144, 96);
+      const title = document.createElement('h4'); title.textContent = flag.name;
+      const description = document.createElement('p'); description.textContent = flag.group;
+      const button = document.createElement('button'); button.className = 'buy-btn'; button.dataset.flag = flag.id;
+      button.textContent = selected ? 'Поднят ✓' : owned ? 'Поднять' : `Купить · ${money(shopPrice(flag.cost))} ₽`;
+      button.disabled = !state.flagpole.built || selected || (!owned && state.rubles < shopPrice(flag.cost));
+      button.addEventListener('click', () => {
+        if (!state.flagpole.built || state.flagpole.selected === flag.id) return;
+        if (!state.flagpole.owned[flag.id]) {
+          const price = shopPrice(flag.cost); if (state.rubles < price) return;
+          state.rubles -= price; state.flagpole.owned[flag.id] = true;
+        }
+        state.flagpole.selected = flag.id; flagCatalogOpen = true; updateHud(); saveGame(); openShop();
+      });
+      body.append(preview, title, description, button); card.appendChild(body); flagCards.appendChild(card);
+    });
+    flagCatalog.appendChild(flagCards); flagSec.appendChild(flagCatalog); el.shopGrid.appendChild(flagSec);
+
     // Полностью условная игровая механика: управление и продажа из магазина.
     const kv = state.kvass;
     const kvSec = document.createElement('div'); kvSec.className = 'shop-section homestead-section';
@@ -5481,6 +5600,10 @@
         state.kvass = { device: savedKvass.device === true, wort: limitedInt(savedKvass.wort, 99), sugar: limitedInt(savedKvass.sugar, 99), yeast: limitedInt(savedKvass.yeast, 99), remaining: 0, stock: limitedInt(savedKvass.stock, KVASS_CAPACITY) };
         if (state.kvass.device && Number.isFinite(savedKvass.remaining) && savedKvass.remaining > 0 && state.kvass.stock + KVASS_BATCH_SIZE <= KVASS_CAPACITY)
           state.kvass.remaining = Math.min(KVASS_BATCH_TIME, savedKvass.remaining);
+        const savedPole = d.state.flagpole && typeof d.state.flagpole === 'object' ? d.state.flagpole : {};
+        state.flagpole = { built: savedPole.built === true, owned: {}, selected: '' };
+        FLAGS.forEach(flag => { if (savedPole.owned && savedPole.owned[flag.id] === true) state.flagpole.owned[flag.id] = true; });
+        if (state.flagpole.built && typeof savedPole.selected === 'string' && FLAGS.some(flag => flag.id === savedPole.selected && state.flagpole.owned[flag.id] === true)) state.flagpole.selected = savedPole.selected;
         const earned = d.state.economy && d.state.economy.earned;
         state.economy = { earned: Number.isFinite(earned) ? Math.max(0, Math.min(1e15, earned)) : 0 };
         const errands = d.state.errands && typeof d.state.errands === 'object' ? d.state.errands : {};
