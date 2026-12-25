@@ -103,6 +103,33 @@ async function checkDevice(label, options) {
     await act();
     const done = await page.evaluate(() => JSON.parse(localStorage.getItem('rodnichok_save_v1')).state);
     assert.equal(done.rubles, 670); assert.equal(done.errands.active, null); assert.equal(done.errands.completed.wiring, done.day);
+    await page.evaluate(() => {
+      window.RODNICHOK_NATIVE.onAppPause();
+      const save = JSON.parse(localStorage.getItem('rodnichok_save_v1'));
+      save.state.rubles = 4000;
+      sessionStorage.setItem('browser-smoke-save', JSON.stringify(save));
+    });
+    await page.reload({ waitUntil: 'networkidle' });
+    await page.locator('#btn-continue').click();
+    await page.locator('#start-overlay').waitFor({ state: 'hidden', timeout: 10000 });
+    await page.locator('#btn-shop').click();
+    for (const id of ['device', 'wort', 'sugar', 'yeast', 'start']) await page.locator(`[data-kvass="${id}"]`).click();
+    let kvass = await page.evaluate(() => JSON.parse(localStorage.getItem('rodnichok_save_v1')).state.kvass);
+    assert.equal(kvass.device, true); assert.equal(kvass.remaining, 60); assert.equal(kvass.wort, 0);
+    await page.evaluate(() => {
+      window.RODNICHOK_NATIVE.onAppPause();
+      const save = JSON.parse(localStorage.getItem('rodnichok_save_v1'));
+      save.state.kvass.remaining = 0.1; // Проверить завершение без минутного ожидания.
+      sessionStorage.setItem('browser-smoke-save', JSON.stringify(save));
+    });
+    await page.reload({ waitUntil: 'networkidle' });
+    await page.locator('#btn-continue').click();
+    await page.locator('#start-overlay').waitFor({ state: 'hidden', timeout: 10000 });
+    await page.waitForFunction(() => JSON.parse(localStorage.getItem('rodnichok_save_v1')).state.kvass.stock === 3, undefined, { timeout: 10000 });
+    await page.locator('#btn-shop').click();
+    await page.locator('[data-kvass="sell"]').click();
+    const sale = await page.evaluate(() => JSON.parse(localStorage.getItem('rodnichok_save_v1')).state);
+    assert.equal(sale.kvass.stock, 2); assert.equal(sale.rubles, 2200);
     assert.deepEqual(errors, []);
     console.log(`Browser smoke passed: ${label}`);
   } catch (error) {
