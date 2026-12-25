@@ -1156,6 +1156,8 @@ test('каталог содержит российский, Андреевски
   assert.equal(ids.length,18); assert.equal(new Set(ids).size,18);
   for (const id of ['russia','andreevsky','vdv','pirate','football','zenit','spartak','cska','loko','dinamo','krasnodar','rubin','rostov','krylia','akhmat','newyear','spring','victory']) assert.ok(ids.includes(id),id);
   assert.equal(g.w.document.querySelectorAll('.flag-preview').length,18);
+  assert.equal(g.w.document.querySelectorAll('.land-catalog > summary').length,1);
+  assert.equal(g.w.document.querySelectorAll('.flag-catalog > summary').length,1);
   assert.match(g.w.document.querySelector('.flag-catalog').parentElement.textContent,/без официальных эмблем/); g.dom.window.close();
 });
 
