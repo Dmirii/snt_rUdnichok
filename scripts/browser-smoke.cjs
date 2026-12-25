@@ -88,6 +88,21 @@ async function checkDevice(label, options) {
     await act();
     spring = await page.evaluate(() => JSON.parse(localStorage.getItem('rodnichok_save_v1')).state);
     assert.equal(spring.rubles, 530); assert.ok(spring.springPlot.cooldown > 89 && spring.springPlot.cooldown <= 90);
+    await page.locator('#btn-shop').click();
+    assert.match(await page.locator('[data-economy]').textContent(), /Цены магазина/);
+    await page.locator('[data-job="wiring"]').click();
+    await page.evaluate(() => {
+      window.RODNICHOK_NATIVE.onAppPause();
+      const save = JSON.parse(localStorage.getItem('rodnichok_save_v1'));
+      save.player = { x: 780, y: 1025, angle: 0 };
+      sessionStorage.setItem('browser-smoke-save', JSON.stringify(save));
+    });
+    await page.reload({ waitUntil: 'networkidle' });
+    await page.locator('#btn-continue').click();
+    await page.locator('#start-overlay').waitFor({ state: 'hidden', timeout: 10000 });
+    await act();
+    const done = await page.evaluate(() => JSON.parse(localStorage.getItem('rodnichok_save_v1')).state);
+    assert.equal(done.rubles, 670); assert.equal(done.errands.active, null); assert.equal(done.errands.completed.wiring, done.day);
     assert.deepEqual(errors, []);
     console.log(`Browser smoke passed: ${label}`);
   } catch (error) {

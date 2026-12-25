@@ -568,12 +568,15 @@
     extraPlot: { owned: false, greenhouse: false, cooldown: 0 },
     territory: { owned: {} },
     springPlot: { cleared: false, cooldown: 0 },
+    plotHarvest: {},
+    economy: { earned: 0 },
+    errands: { active: null, completed: {} },
     festivals: { preview: '', claims: {} },
     homestead: { nextFeeDay: 6, debt: 0, damage: false, animal: null, lastVisitDay: 0, pet: null, kennel: false, toys: false },
-    expansion: { fertilizer: false, pickaxe: false, coal: 0, mined: 0, mineStage: 0, mushroomsDay: -1, mushroomMask: 0, delivery: 0, lastDeliveryDay: -1, roadWarnings: 0, gazebo: false, gardenLights: false, gnomes: false, swing: false, basket: false, betterPickaxe: false, irrigation: false, nivaUpgrade: false, trailer: false, boating: false, garland: false, garlandOn: true }
+    expansion: { fertilizer: false, pickaxe: false, coal: 0, mined: 0, mineStage: 0, mushroomsDay: -1, mushroomMask: 0, berriesDay: -1, berryMask: 0, delivery: 0, lastDeliveryDay: -1, roadWarnings: 0, gazebo: false, gardenLights: false, gnomes: false, swing: false, basket: false, betterPickaxe: false, forge: false, irrigation: false, nivaUpgrade: false, trailer: false, boating: false, garland: false, garlandOn: true }
   };
 
-  const EXPANSION_DEFAULTS = { fertilizer: false, pickaxe: false, coal: 0, mined: 0, mineStage: 0, mushroomsDay: -1, mushroomMask: 0, delivery: 0, lastDeliveryDay: -1, roadWarnings: 0, gazebo: false, gardenLights: false, gnomes: false, swing: false, basket: false, betterPickaxe: false, irrigation: false, nivaUpgrade: false, trailer: false, boating: false, garland: false, garlandOn: true };
+  const EXPANSION_DEFAULTS = { fertilizer: false, pickaxe: false, coal: 0, mined: 0, mineStage: 0, mushroomsDay: -1, mushroomMask: 0, berriesDay: -1, berryMask: 0, delivery: 0, lastDeliveryDay: -1, roadWarnings: 0, gazebo: false, gardenLights: false, gnomes: false, swing: false, basket: false, betterPickaxe: false, forge: false, irrigation: false, nivaUpgrade: false, trailer: false, boating: false, garland: false, garlandOn: true };
   // Никаких сетевых календарей: фиксированные даты по локальным часам устройства.
   const EXTRA_PLOT = { x: 1060, y: 900 };
   // Грядки в стороне от колодца: кнопка действия не перекрывает сюжет и воду.
@@ -582,6 +585,17 @@
   const LAND_PRICE_FACTOR = 1.7;
   const LAND_DAILY_INCOME = 100;
   let landCatalogOpen = false;
+  // Считаем только новые доходы после обновления; остаток, покупки и обмен RDC не доход.
+  function earnRubles(amount) {
+    if (!Number.isFinite(amount) || amount <= 0) return;
+    state.rubles += amount;
+    state.economy.earned += amount;
+  }
+  function priceLevel() { return [20000, 60000, 150000, 300000, 600000].filter(n => state.economy.earned >= n).length; }
+  function shopPrice(base) { return Math.round(base * (1 + priceLevel() * 0.1) / 10) * 10; }
+  function gardenPoint(lot) { return WorldMod.findSafePoint(lot.x, lot.y, 16); }
+  function plotGarden(lot) { return lot.id !== SPECIAL_PLOT_ID && lot.id !== 'spring0'; }
+
   function plotOwned(plot) { return plot.id === SPECIAL_PLOT_ID ? !!state.extraPlot.owned : !!state.territory.owned[plot.id]; }
   function ownedPlotCount() { return WorldMod.PURCHASABLE_PLOTS.filter(plotOwned).length; }
   function nextPlotPrice() {
@@ -632,7 +646,7 @@
     if (!current) return false;
     const year = festivalYear(current);
     if ((state.festivals.claims[current.id] || 0) >= year) return false;
-    state.festivals.claims[current.id] = year; state.rubles += 150;
+    state.festivals.claims[current.id] = year; earnRubles(150);
     newChat(`Соседи поздравляют: ${current.name}! Праздничный подарок +150 ₽.`);
     AudioFX.playCoin(); updateHud(); saveGame(); return true;
   }
@@ -722,6 +736,21 @@
   BOAT_DOCK.y = WorldMod.riverCenterY(BOAT_DOCK.x) + 78;
   const BOAT_MIN_X = 1450, BOAT_MAX_X = 2160;
   const MUSHROOMS = [{ x: 2350, y: 700 }, { x: 2420, y: 650 }, { x: 2450, y: 850 }];
+  const BERRIES = [{ x: 2498, y: 714 }, { x: 2544, y: 800 }, { x: 2355, y: 850 }];
+  const STOP = { x: 1160, y: 1710 };
+  const JOBS = [
+    { id: 'wiring', name: 'Починить проводку', x: 780, y: 1025, reward: 140 },
+    { id: 'bulb', name: 'Поменять лампочку', x: 1060, y: 1025, reward: 90 },
+    { id: 'antenna', name: 'Настроить антенну', x: 1620, y: 1025, reward: 130 },
+    { id: 'gas', name: 'Помочь с газовым баллоном', x: 1900, y: 1025, reward: 150 },
+    { id: 'battery', name: 'Помочь с аккумулятором', x: 1340, y: 1025, reward: 140 },
+    { id: 'snow', name: 'Расчистить снег у соседа', x: 780, y: 515, reward: 180, vehicle: 2, winter: true },
+    { id: 'quad', name: 'Прокатить соседа на квадроцикле', x: 780, y: 1025, reward: 160, vehicle: 3, destination: { x: 1620, y: 1025 } },
+    { id: 'moto', name: 'Прокатить соседа на мотоцикле', x: 1620, y: 1025, reward: 160, vehicle: 4, destination: { x: 780, y: 1025 } },
+    { id: 'stop', name: 'Отвезти соседа к остановке у КПП', x: 1060, y: 1025, reward: 70, zen: 20, motor: true, destination: STOP },
+    { id: 'coal', name: 'Доставить 3 угля Бабе Зине', x: 1900, y: 1025, reward: 300, coal: 3 }
+  ];
+  function jobReward(job) { return job.reward + (expansion().forge ? 30 : 0); }
   const MINE = { x: 2420, y: 480 };
   const DELIVERY_BASE = { x: 2100, y: 1850 };
   const DELIVERY_HOME = { x: 700, y: 1600 };
@@ -1669,7 +1698,7 @@
     applyThemeBody();
     scheduleEventRest(75);
     if (byPlayer) {
-      state.rubles += 95;
+      earnRubles(95);
       state.rep += 8;
       state.zen = Math.min(100, state.zen + 10);
       floatText(player.x, player.y - 24, '+95 ₽ Свет в СНТ!', '#68d391');
@@ -2300,7 +2329,7 @@
           {
             label: 'Починить сваркой у Кеши бесплатно (-Дзен, +40 ₽)',
             onPick: () => {
-              state.rubles += 40;
+              earnRubles(40);
               state.zen = Math.max(10, state.zen - 8);
               AudioFX.playWeld();
               addChatMessage({ charId: 'kesha', sender: CAST.kesha.name, text: 'Прихватил на века! Дымит немного, но держится намертво!', specialFrame: 5 });
@@ -2452,15 +2481,15 @@
       }
       // Начисление пассивного дохода с улучшений
       if (state.upgrades.greenhouse) {
-        state.rubles += 120;
+        earnRubles(120);
         floatText(player.x, player.y - 30, '+120 ₽ Теплица', '#68d391');
       }
       if (state.upgrades.orchard) {
-        state.rubles += 45;
+        earnRubles(45);
         floatText(player.x, player.y - 46, '+45 ₽ Фруктовый сад', '#f6c445');
       }
       if (state.tools.drainage) {
-        state.rubles += 60;
+        earnRubles(60);
         floatText(player.x, player.y - 60, '+60 ₽ Насос и дренаж', '#63b3ed');
       }
       if (state.tools.rdcfarm) {
@@ -2469,7 +2498,7 @@
       }
       const landIncome = ownedPlotCount() * LAND_DAILY_INCOME;
       if (landIncome) {
-        state.rubles += landIncome;
+        earnRubles(landIncome);
         floatText(player.x, player.y - 88, `🏡 Участки: +${money(landIncome)} ₽`, '#68d391');
       }
       newHomesteadDay();
@@ -2479,6 +2508,7 @@
     updateHomestead(wDt);
     if (state.extraPlot.cooldown > 0) state.extraPlot.cooldown = Math.max(0, state.extraPlot.cooldown - wDt);
     if (state.springPlot.cooldown > 0) state.springPlot.cooldown = Math.max(0, state.springPlot.cooldown - wDt);
+    Object.keys(state.plotHarvest).forEach(id => { state.plotHarvest[id] = Math.max(0, state.plotHarvest[id] - wDt); });
     autoSaveAccum += dt;
     if (autoSaveAccum >= 6) {
       autoSaveAccum = 0;
@@ -2754,6 +2784,25 @@
       if (state.springPlot.cooldown <= 0) return { id: 'spring_harvest', label: '[E] Собрать урожай у Родника (+140 ₽)' };
       return { id: 'spring_growing', label: `[E] Урожай растёт · ${Math.ceil(state.springPlot.cooldown)} с игрового времени` };
     }
+    const job = state.errands.active && JOBS.find(j => j.id === state.errands.active.id);
+    if (job) {
+      const step = state.errands.active.step;
+      const point = step && job.destination ? job.destination : job;
+      if (Math.hypot(player.x - point.x, player.y - point.y) < 42) {
+        if (job.motor && state.vehicleIdx === 0) return { id: 'job_wait', label: '[E] Для поездки к остановке нужна техника' };
+        if (job.vehicle && state.vehicleIdx !== job.vehicle) return { id: 'job_wait', label: `[E] Для задания нужна техника: ${VEHICLES[job.vehicle].name}` };
+        if (job.winter && state.season !== 'winter') return { id: 'job_wait', label: '[E] Уборка снега доступна зимой' };
+        if (job.coal && expansion().coal < job.coal) return { id: 'job_wait', label: `[E] Нужно угля: ${job.coal} (у вас ${expansion().coal})` };
+        return { id: 'job_action', label: `[E] ${job.destination && !step ? 'Посадить соседа' : job.name}` };
+      }
+    }
+    // Грядки расположены у ворот, не закрывают дома и сюжетные объекты.
+    for (const lot of WorldMod.PURCHASABLE_PLOTS) {
+      if (!plotGarden(lot) || !plotOwned(lot)) continue;
+      const point = gardenPoint(lot);
+      if (Math.hypot(player.x - point.x, player.y - point.y) < 30 && !(state.plotHarvest[lot.id] > 0))
+        return { id: 'land_harvest', lotId: lot.id, label: `[E] Собрать урожай: ${lot.name} (+100 ₽)` };
+    }
     if (h.animal && Math.hypot(player.x - wildX(h.animal), player.y - 1550) < 60)
       return { id: 'wild_scare', label: `[E] Прогнать: ${WILD_ANIMALS[h.animal.kind].name}` };
     if (p && p.mood < 95 && Math.hypot(player.x - p.x, player.y - p.y) < 35)
@@ -2788,6 +2837,13 @@
         const m = MUSHROOMS[i], collected = ex.mushroomsDay === state.day && (ex.mushroomMask & (1 << i));
         if (!collected && Math.hypot(player.x - m.x, player.y - m.y) < 55)
           return { id: 'mushroom', idx: i, label: `[E] Собрать гриб (+${ex.basket ? 55 : 35} ₽)` };
+      }
+    }
+    if (state.season === 'summer' || state.season === 'autumn') {
+      for (let i = 0; i < BERRIES.length; i++) {
+        const b = BERRIES[i], collected = ex.berriesDay === state.day && (ex.berryMask & (1 << i));
+        if (!collected && Math.hypot(player.x - b.x, player.y - b.y) < 38)
+          return { id: 'berry', idx: i, label: '[E] Собрать ягоды (+30 ₽)' };
       }
     }
     // 1. ТП-63 при блэкауте (широкий радиус, достаёт со всех сторон и с проулка)
@@ -2967,18 +3023,41 @@
     } else if (act.id === 'extra_harvest') {
       const plot = state.extraPlot;
       const reward = plot.greenhouse ? 240 : 140;
-      state.rubles += reward; plot.cooldown = 90;
+      earnRubles(reward); plot.cooldown = 90;
       if (pingTarget && pingTarget.icon === '🌻' && pingTarget.x === EXTRA_PLOT.x && pingTarget.y === EXTRA_PLOT.y) clearPingIfAt(EXTRA_PLOT.x, EXTRA_PLOT.y, 5, '🌻');
       state.zen = Math.min(100, state.zen + 8);
       floatText(player.x, player.y - 26, `🌻 Участок № 45: +${reward} ₽`, '#68d391');
       AudioFX.playCoin(); saveGame();
+    } else if (act.id === 'job_wait') {
+      floatText(player.x, player.y - 25, act.label.replace('[E] ', ''), '#ffe28a');
+    } else if (act.id === 'job_action') {
+      const progress = state.errands.active, job = progress && JOBS.find(j => j.id === progress.id);
+      if (job && (!job.motor || state.vehicleIdx !== 0) && (!job.vehicle || state.vehicleIdx === job.vehicle) && (!job.winter || state.season === 'winter') && (!job.coal || expansion().coal >= job.coal)) {
+        if (job.destination && !progress.step) {
+          progress.step = 1; markDestination(job.destination, job.name, '🚏');
+          newChat('Сосед сел! Отвезите его к отмеченному месту.');
+        } else {
+          if (job.coal) expansion().coal -= job.coal;
+          const reward = jobReward(job); earnRubles(reward); state.rep += 5; state.zen = Math.min(100, state.zen + (job.zen || 5));
+          state.errands.completed[job.id] = state.day; state.errands.active = null;
+          floatText(player.x, player.y - 26, `🤝 Выполнено: +${reward} ₽`, '#68d391');
+          newChat('Спасибо за помощь, сосед!'); pingTarget = null; focusNextGoal(true);
+        }
+        saveGame();
+      }
+    } else if (act.id === 'land_harvest') {
+      const lot = WorldMod.PURCHASABLE_PLOTS.find(p => p.id === act.lotId);
+      if (lot && plotGarden(lot) && plotOwned(lot) && !(state.plotHarvest[lot.id] > 0)) {
+        state.plotHarvest[lot.id] = 90; earnRubles(100); state.zen = Math.min(100, state.zen + 5);
+        floatText(player.x, player.y - 26, '🌱 Урожай участка: +100 ₽', '#68d391'); AudioFX.playCoin(); saveGame();
+      }
     } else if (act.id === 'spring_clear') {
       state.springPlot.cleared = true; state.springPlot.cooldown = 0;
       floatText(player.x, player.y - 26, '🌱 Грядки расчищены! Соберите первый урожай.', '#68d391');
       newChat('Виталич: Отлично расчистил грядки! Родник остаётся доступным всем.');
       saveGame();
     } else if (act.id === 'spring_harvest') {
-      state.rubles += 140; state.springPlot.cooldown = 90; state.zen = Math.min(100, state.zen + 8);
+      earnRubles(140); state.springPlot.cooldown = 90; state.zen = Math.min(100, state.zen + 8);
       floatText(player.x, player.y - 26, '🌱 Участок № 0: +140 ₽', '#68d391');
       AudioFX.playCoin(); saveGame();
     } else if (act.id === 'spring_growing') {
@@ -3013,9 +3092,14 @@
       const ex = expansion();
       if (ex.mushroomsDay !== state.day) { ex.mushroomsDay = state.day; ex.mushroomMask = 0; }
       ex.mushroomMask |= 1 << act.idx;
-      const reward = ex.basket ? 55 : 35; state.rubles += reward;
+      const reward = ex.basket ? 55 : 35; earnRubles(reward);
       floatText(player.x, player.y - 26, `🍄 Гриб в корзине! +${reward} ₽`, '#ffe28a');
       saveGame();
+    } else if (act.id === 'berry') {
+      const ex = expansion();
+      if (ex.berriesDay !== state.day) { ex.berriesDay = state.day; ex.berryMask = 0; }
+      ex.berryMask |= 1 << act.idx; earnRubles(30);
+      floatText(player.x, player.y - 26, '🫐 Ягоды собраны! +30 ₽', '#ba96ed'); saveGame();
     } else if (act.id === 'delivery_pick') {
       expansion().delivery = 2;
       markDestination(DELIVERY_HOME, 'Разгрузить стройматериалы у участка № 13', '📦');
@@ -3024,7 +3108,7 @@
     } else if (act.id === 'delivery_finish') {
       expansion().delivery = 0; expansion().lastDeliveryDay = state.day;
       const reward = expansion().trailer && state.vehicleIdx === 1 ? 250 : 180;
-      state.rubles += reward; state.rep += 5;
+      earnRubles(reward); state.rep += 5;
       floatText(player.x, player.y - 26, `📦 Доставка завершена! +${reward} ₽`, '#ffe28a');
       newChat('Спасибо за стройматериалы! Следующий заказ будет доступен завтра.');
       pingTarget = null; focusNextGoal(true); saveGame();
@@ -3061,7 +3145,7 @@
       fixBlackout(true);
     } else if (act.id === 'crate') {
       const c = entities.crates.splice(act.idx, 1)[0];
-      state.rubles += c.bonus;
+      earnRubles(c.bonus);
       state.rdc += 2;
       AudioFX.playCoin();
       floatText(player.x, player.y - 24, `+${c.bonus} ₽ +2 RDC!`, '#f6c445');
@@ -3069,7 +3153,7 @@
       if (pingTarget && pingTarget.followRef === c) { pingTarget = null; focusNextGoal(true); }
     } else if (act.id === 'fire') {
       const f = entities.fires.splice(act.idx, 1)[0];
-      state.rubles += 110;
+      earnRubles(110);
       state.rep += 10;
       state.stats.firesPutOut = (state.stats.firesPutOut || 0) + 1;
       AudioFX.playWater();
@@ -3079,7 +3163,7 @@
       if (pingTarget && pingTarget.followRef === f) { pingTarget = null; focusNextGoal(true); }
     } else if (act.id === 'flood') {
       const fl = entities.floods.splice(act.idx, 1)[0];
-      state.rubles += 120;
+      earnRubles(120);
       state.rep += 12;
       state.stats.floodsCleared = (state.stats.floodsCleared || 0) + 1;
       if (state.story.vinokurka < 2) state.story.vinokurka = 2;
@@ -3092,7 +3176,7 @@
     } else if (act.id === 'snowdrift') {
       const sn = entities.snowdrifts.splice(act.idx, 1)[0];
       spawnSeasonalBurst(sn.x, sn.y, 'snow');
-      state.rubles += 115;
+      earnRubles(115);
       state.rep += 12;
       state.heat = Math.min(100, state.heat + 8);
       AudioFX.playCoin();
@@ -3104,7 +3188,7 @@
     } else if (act.id === 'leaf_pile') {
       const lf = entities.leafPiles.splice(act.idx, 1)[0];
       spawnSeasonalBurst(lf.x, lf.y, 'leaves');
-      state.rubles += 95;
+      earnRubles(95);
       state.rep += 10;
       AudioFX.playCoin();
       floatText(lf.x, lf.y - 24, '+95 ₽ Листва убрана!', '#f6ad55');
@@ -3115,7 +3199,7 @@
     } else if (act.id === 'dog') {
       const dog = entities.dog;
       entities.dog = null;
-      state.rubles += 90;
+      earnRubles(90);
       state.zen = Math.min(100, state.zen + 15);
       state.rep += 10;
       state.stats.petsSaved = (state.stats.petsSaved || 0) + 1;
@@ -3128,7 +3212,7 @@
       if (pingTarget && pingTarget.followRef === dog) { pingTarget = null; focusNextGoal(true); }
     } else if (act.id === 'cat') {
       const cat = entities.cats.splice(act.idx, 1)[0];
-      state.rubles += 65;
+      earnRubles(65);
       state.zen = Math.min(100, state.zen + 20);
       state.stats.petsSaved = (state.stats.petsSaved || 0) + 1;
       AudioFX.playMeow();
@@ -3151,7 +3235,7 @@
         setPing(step.x, step.y, step.label, 240, def.icon, null, false, { taskKind: 'seasonal', manual: true });
       } else {
         state.seasonalQuest = null;
-        state.rubles += def.reward;
+        earnRubles(def.reward);
         state.rep += 12;
         state.zen = Math.min(100, state.zen + 10);
         if (q.kind === 'winter') state.heat = Math.min(100, state.heat + 15);
@@ -3172,7 +3256,7 @@
     } else if (act.id === 'mihalych_talk') {
       mihalychQuietDay = state.day;
       mihalychSeq++;
-      state.rubles += 55;
+      earnRubles(55);
       state.rep += 6;
       state.zen = Math.min(100, state.zen + 12);
       AudioFX.playCoin();
@@ -3191,7 +3275,7 @@
     } else if (act.id === 'order_drop') {
       const ord = state.activeOrder;
       state.activeOrder = null;
-      state.rubles += ord.reward;
+      earnRubles(ord.reward);
       state.rep += 12;
       state.zen = Math.min(100, state.zen + 8);
       state.stats.ordersDone = (state.stats.ordersDone || 0) + 1;
@@ -3209,7 +3293,7 @@
         state.zen = Math.max(10, state.zen - 10);
         floatText(player.x, player.y - 24, '🚓 ДПС: Включите фары/фонарик!', '#fc8181');
       } else {
-        state.rubles += 35;
+        earnRubles(35);
         state.rep += 5;
         AudioFX.playCoin();
         floatText(player.x, player.y - 24, '+35 ₽ Документы в порядке!', '#63b3ed');
@@ -3224,7 +3308,7 @@
       const clumpCoords = [[460, 1410], [550, 1412], [458, 1506], [552, 1506]];
       const cc = clumpCoords[nextStep - 1] || [player.x, player.y];
       spawnClearingBurst(cc[0], cc[1]);
-      state.rubles += 20 * inc;
+      earnRubles(20 * inc);
       state.rep += 8 * inc;
       AudioFX.playWeld();
       if (nextStep >= 4) {
@@ -3260,14 +3344,14 @@
         (state.tools.drainage ? 35 : 0);
       const bonus = state.homestead.damage ? Math.floor(gross * 0.8) : gross;
       state.homestead.damage = false;
-      state.rubles += bonus;
+      earnRubles(bonus);
       state.zen = Math.min(100, state.zen + 12);
       AudioFX.playCoin();
       floatText(player.x, player.y - 24, `+${bonus} ₽ Урожай!`, '#68d391');
     } else if (act.id === 'letter_o') {
       state.lettersFound.o = true;
       if (state.story.vinokurka < 3) state.story.vinokurka = 3;
-      state.rubles += 180;
+      earnRubles(180);
       AudioFX.playCoin();
       floatText(player.x, player.y - 24, 'Найдена буква «О» и ключ Сани-Рыбака! +180 ₽', '#f6c445');
       addChatMessage({
@@ -3285,7 +3369,7 @@
       state.lettersFound.r = true;
       state.lettersFound.springKey = true;
       if (state.story.blackDachnik < 3) state.story.blackDachnik = 3;
-      state.rubles += 240;
+      earnRubles(240);
       state.rep += 25;
       AudioFX.playCoin();
       floatText(player.x, player.y - 24, 'Буква «Р» и Реестр Уч. № 0! +240 ₽', '#68d391');
@@ -3302,7 +3386,7 @@
       focusNextGoal(true);
     } else if (act.id === 'story_8line') {
       state.story.blackDachnik = 4;
-      state.rubles += 300;
+      earnRubles(300);
       state.rep += 40;
       state.zen = 100;
       AudioFX.playCoin();
@@ -3313,7 +3397,7 @@
       focusNextGoal(true);
     } else if (act.id === 'story_dam') {
       state.story.vinokurka = 4;
-      state.rubles += 380;
+      earnRubles(380);
       state.rdc += 6;
       state.rep += 40;
       AudioFX.playCoin();
@@ -3332,7 +3416,7 @@
         { name: 'Тот самый поплавок Василия', val: 45 }
       ];
       const loot = catches[Math.floor(Math.random() * catches.length)];
-      state.rubles += loot.val;
+      earnRubles(loot.val);
       state.zen = Math.min(100, state.zen + 10);
       state.rep += 4;
       state.stats.fishCaught = (state.stats.fishCaught || 0) + 1;
@@ -3342,7 +3426,7 @@
       clearPingIfAt(1341, 1252, 125);
     } else if (act.id === 'puhto_sort') {
       puhtoCooldown = 45;
-      state.rubles += 20;
+      earnRubles(20);
       state.rep += 3;
       AudioFX.playCoin();
       floatText(player.x, player.y - 24, '♻ Сортировка у ПУХТО! +20 ₽ +3 Реп', '#68d391');
@@ -3361,7 +3445,7 @@
       clearPingIfAt(534, 1460, 95);
     } else if (act.id === 'tractor_check') {
       tractorDoneDay = state.day;
-      state.rubles += 25;
+      earnRubles(25);
       state.rep += 3;
       AudioFX.playCoin();
       floatText(player.x, player.y - 24, '🚜 Колесо подкачано! +25 ₽', '#f6c445');
@@ -3376,7 +3460,7 @@
       AudioFX.playSwitch(false);
       if (tpCooldown <= 0) {
         tpCooldown = 60;
-        state.rubles += 20;
+        earnRubles(20);
         state.rep += 3;
         AudioFX.playCoin();
         floatText(player.x, player.y - 24, '⚡ +20 ₽ ТП-63: 228 В на всех фазах!', '#68d391');
@@ -3406,7 +3490,7 @@
         flashAnim = 1.0;
         haptic(55);
         state.snappedPhotos++;
-        state.rubles += 160;
+        earnRubles(160);
         state.rdc += 3;
         state.rep += 15;
         state.bestiary[m.kind] = true;
@@ -3501,8 +3585,15 @@
     c.save(); c.textAlign = 'center'; c.font = 'bold 12px sans-serif'; c.lineWidth = 4;
     for (const lot of WorldMod.PURCHASABLE_PLOTS) {
       if (!plotOwned(lot) || lot.id === SPECIAL_PLOT_ID) continue;
+      const point = gardenPoint(lot);
+      if (plotGarden(lot)) {
+        c.fillStyle = '#765032'; c.fillRect(point.x - 14, point.y + 7, 28, 10);
+        c.fillStyle = (state.plotHarvest[lot.id] || 0) > 0 ? '#8fba72' : '#e87c57';
+        for (let i = 0; i < 3; i++) { c.beginPath(); c.arc(point.x - 9 + i * 9, point.y + 12, 3, 0, Math.PI * 2); c.fill(); }
+      }
       c.fillStyle = '#ffe172'; c.strokeStyle = '#40301b';
-      c.strokeText('🏡 Ваш участок', lot.x, lot.y - 8); c.fillText('🏡 Ваш участок', lot.x, lot.y - 8);
+      const text = plotGarden(lot) ? ((state.plotHarvest[lot.id] || 0) > 0 ? '🌱 Растёт' : '🌱 Урожай +100 ₽') : '🏡 Ваш участок';
+      c.strokeText(text, point.x, point.y - 8); c.fillText(text, point.x, point.y - 8);
     }
     c.restore();
     const holiday = displayedFestival();
@@ -3595,7 +3686,11 @@
     if (state.season === 'summer' || state.season === 'autumn') {
       ctx.font = '22px sans-serif';
       MUSHROOMS.forEach((m, i) => { if (expansion().mushroomsDay !== state.day || !(expansion().mushroomMask & (1 << i))) ctx.fillText('🍄', m.x, m.y); });
+      BERRIES.forEach((b, i) => { if (expansion().berriesDay !== state.day || !(expansion().berryMask & (1 << i))) ctx.fillText('🫐', b.x, b.y); });
     }
+    ctx.font = '24px sans-serif'; ctx.fillText('🚏', STOP.x, STOP.y);
+    ctx.font = 'bold 13px sans-serif'; ctx.strokeText('Остановка КПП', STOP.x, STOP.y + 18); ctx.fillText('Остановка КПП', STOP.x, STOP.y + 18);
+    if (state.errands.active && state.errands.active.step === 1) { ctx.font = '22px sans-serif'; ctx.fillText('🧑', player.x + 24, player.y - 20); }
     ctx.font = '26px sans-serif'; ctx.fillText('🚶', walker.x, walker.y);
     ctx.restore();
 
@@ -4594,6 +4689,9 @@
     const upgradeNames = {};
     PLOT_UPGRADES.forEach(item => { upgradeNames[item.id] = item.name; });
 
+    const inflationInfo = document.createElement('p'); inflationInfo.dataset.economy = 'true';
+    inflationInfo.textContent = `Цены магазина: +${priceLevel() * 10}% · заработано после обновления: ${money(state.economy.earned)} ₽. Максимум +50%; участки продаются по отдельной шкале.`;
+    el.shopGrid.appendChild(inflationInfo);
     const property = state.extraPlot;
     const propertySec = document.createElement('div'); propertySec.className = 'shop-section homestead-section';
     const pHead = document.createElement('div'); pHead.className = 'shop-sec-head';
@@ -4612,9 +4710,10 @@
       if (buyPlot(specialPlot)) openShop();
     });
     if (!state.upgrades.cleared && !property.owned) { const note = document.createElement('p'); note.textContent = 'Сначала расчистите участок № 13.'; propertySec.appendChild(note); }
-    plotButton('greenhouse', property.greenhouse ? 'Теплица куплена ✓' : 'Теплица · 2 000 ₽ (+100 ₽ к сбору)', !property.owned || property.greenhouse || state.rubles < 2000, () => {
-      if (!property.owned || property.greenhouse || state.rubles < 2000) return;
-      state.rubles -= 2000; property.greenhouse = true; updateHud(); saveGame(); openShop();
+    const extraGreenhousePrice = shopPrice(2000);
+    plotButton('greenhouse', property.greenhouse ? 'Теплица куплена ✓' : `Теплица · ${money(extraGreenhousePrice)} ₽ (+100 ₽ к сбору)`, !property.owned || property.greenhouse || state.rubles < extraGreenhousePrice, () => {
+      if (!property.owned || property.greenhouse || state.rubles < extraGreenhousePrice) return;
+      state.rubles -= extraGreenhousePrice; property.greenhouse = true; updateHud(); saveGame(); openShop();
     });
     plotButton('route', '📍 Показать участок', false, () => { markDestination(EXTRA_PLOT, 'Дополнительный участок № 45', '🌻'); closeModal('shop-overlay'); });
     propertySec.appendChild(pControls);
@@ -4633,7 +4732,7 @@
       const card = document.createElement('div'); card.className = 'shop-item' + (owned ? ' owned' : '');
       const body = document.createElement('div'); body.className = 'shop-body';
       const title = document.createElement('h4'); title.textContent = lot.name;
-      const desc = document.createElement('p'); desc.textContent = (lot.resident ? 'Сосед останется жить на участке. ' : '') + 'Доход: 100 ₽ в игровой день.' + (lot.id === SPECIAL_PLOT_ID ? ' На этом участке также есть отдельный урожай.' : '') + (lot.id === 'spring0' ? ' После покупки подойдите к заросшим грядкам по маршруту и расчистите их бесплатно кнопкой действия. Затем собирайте 140 ₽ каждые 90 секунд игрового времени. Родник и задания сохраняются.' : '');
+      const desc = document.createElement('p'); desc.textContent = (lot.resident ? 'Сосед останется жить на участке. ' : '') + 'Доход: 100 ₽ в игровой день.' + (lot.id === SPECIAL_PLOT_ID ? ' На этом участке также есть отдельный урожай.' : '') + (plotGarden(lot) ? ' Собирайте урожай у ворот: 100 ₽ каждые 90 секунд игрового времени.' : '') + (lot.id === 'spring0' ? ' После покупки подойдите к заросшим грядкам по маршруту и расчистите их бесплатно кнопкой действия. Затем собирайте 140 ₽ каждые 90 секунд игрового времени. Родник и задания сохраняются.' : '');
       const button = document.createElement('button'); button.className = 'buy-btn'; button.dataset.land = lot.id;
       button.textContent = owned ? 'Куплен ✓' : `Выкупить · ${money(price)} ₽`;
       button.disabled = owned || !state.upgrades.cleared || state.rubles < price;
@@ -4692,16 +4791,16 @@
       const owned = home.pet && home.pet.breed === id;
       const reason = !state.upgrades.cleared ? 'Сначала расчистите участок.' : home.pet && !owned ? 'У вас уже есть питомец.' : '';
       addHomeCard(`${breed.icon} ${breed.name}`, `Шанс отпугнуть зверя при отдыхе и настроении не ниже 35%: ${Math.round(breed.guard * 100)}%. ${id === 'corgi' ? 'Даёт больше дзена при ласке. ' : ''}${reason}`, 'dog-' + id,
-        owned ? 'Ваш питомец ✓' : `Завести · ${breed.cost} ₽`, !!home.pet || !state.upgrades.cleared || state.rubles < breed.cost, () => {
-          if (home.pet || !state.upgrades.cleared || state.rubles < breed.cost) return;
-          state.rubles -= breed.cost; home.pet = { breed: id, name: breed.name, rest: 100, mood: 100, follow: false, x: HOME_POINT.x, y: HOME_POINT.y };
+        owned ? 'Ваш питомец ✓' : `Завести · ${shopPrice(breed.cost)} ₽`, !!home.pet || !state.upgrades.cleared || state.rubles < shopPrice(breed.cost), () => {
+          if (home.pet || !state.upgrades.cleared || state.rubles < shopPrice(breed.cost)) return;
+          state.rubles -= shopPrice(breed.cost); home.pet = { breed: id, name: breed.name, rest: 100, mood: 100, follow: false, x: HOME_POINT.x, y: HOME_POINT.y };
           notifyHomestead(`${breed.name} теперь живёт на участке! Его можно погладить и назвать в магазине.`); saveGame(); updateHud(); openShop();
         });
     });
     for (const item of [{ id: 'kennel', name: '🏠 Будка', cost: 700, desc: 'Участок: собака быстрее восстанавливает отдых; у будки можно отдохнуть вместе.' }, { id: 'toys', name: '🎾 Игрушки', cost: 350, desc: 'Мяч на участке: игра повышает настроение собаки.' }]) {
-      addHomeCard(item.name, `${item.desc}${home.pet ? '' : ' Сначала заведите собаку.'}`, item.id, home[item.id] ? 'Куплено ✓' : `Купить · ${item.cost} ₽`, !!home[item.id] || !home.pet || state.rubles < item.cost, () => {
-        if (home[item.id] || !home.pet || state.rubles < item.cost) return;
-        state.rubles -= item.cost; home[item.id] = true; saveGame(); updateHud(); openShop();
+      addHomeCard(item.name, `${item.desc}${home.pet ? '' : ' Сначала заведите собаку.'}`, item.id, home[item.id] ? 'Куплено ✓' : `Купить · ${shopPrice(item.cost)} ₽`, !!home[item.id] || !home.pet || state.rubles < shopPrice(item.cost), () => {
+        if (home[item.id] || !home.pet || state.rubles < shopPrice(item.cost)) return;
+        state.rubles -= shopPrice(item.cost); home[item.id] = true; saveGame(); updateHud(); openShop();
       });
     }
     homeSec.appendChild(cards);
@@ -4743,9 +4842,9 @@
       const owned = !!state.upgrades[u.id];
       const missingReq = (u.req || []).find(r => !state.upgrades[r]);
       const locked = !owned && !!missingReq;
-      const actualCost = u.id === 'cleared'
+      const actualCost = shopPrice(u.id === 'cleared'
         ? Math.max(80, (4 - (state.upgrades.clearedSteps || 0)) * 80)
-        : u.cost;
+        : u.cost);
 
       const card = document.createElement('div');
       card.className = 'shop-item' + (owned ? ' owned' : '') + (locked ? ' locked' : '');
@@ -4864,11 +4963,11 @@
       } else {
         btn.className = 'buy-btn';
         const locked = idx === 2 && !ownedArr[1];
-        btn.textContent = locked ? 'Сначала купите мотоблок' : `Купить · ${v.cost} ₽`;
-        btn.disabled = state.rubles < v.cost || locked;
+        btn.textContent = locked ? 'Сначала купите мотоблок' : `Купить · ${shopPrice(v.cost)} ₽`;
+        btn.disabled = state.rubles < shopPrice(v.cost) || locked;
         btn.addEventListener('click', () => {
-          if (state.ownedVehicles[idx] || state.rubles < v.cost || (idx === 2 && !state.ownedVehicles[1])) return;
-          state.rubles -= v.cost;
+          if (state.ownedVehicles[idx] || state.rubles < shopPrice(v.cost) || (idx === 2 && !state.ownedVehicles[1])) return;
+          state.rubles -= shopPrice(v.cost);
           state.ownedVehicles = state.ownedVehicles.slice();
           state.ownedVehicles[idx] = true;
           state.vehicleIdx = idx;
@@ -4915,10 +5014,10 @@
         btn.textContent = 'Активно ✓';
         btn.disabled = true;
       } else {
-        btn.textContent = `Купить · ${t.cost} ₽`;
-        btn.disabled = state.rubles < t.cost;
+        btn.textContent = `Купить · ${shopPrice(t.cost)} ₽`;
+        btn.disabled = state.rubles < shopPrice(t.cost);
         btn.addEventListener('click', () => {
-          state.rubles -= t.cost;
+          state.rubles -= shopPrice(t.cost);
           state.tools[t.id] = true;
           state.rep += 10;
           if (t.id === 'rdcfarm') state.rdc += 3;
@@ -4956,11 +5055,11 @@
       const locked = item.req && !item.req();
       if (locked) desc.textContent += ' ' + item.need;
       const button = document.createElement('button'); button.className = 'buy-btn'; button.dataset.upgrade = item.id;
-      button.disabled = !!expansion()[item.id] || !!locked || state.rubles < item.cost;
-      button.textContent = expansion()[item.id] ? 'Куплено ✓' : locked ? 'Пока недоступно' : `Купить · ${item.cost} ₽`;
+      button.disabled = !!expansion()[item.id] || !!locked || state.rubles < shopPrice(item.cost);
+      button.textContent = expansion()[item.id] ? 'Куплено ✓' : locked ? 'Пока недоступно' : `Купить · ${shopPrice(item.cost)} ₽`;
       button.addEventListener('click', () => {
-        if (expansion()[item.id] || (item.req && !item.req()) || state.rubles < item.cost) return;
-        state.rubles -= item.cost; expansion()[item.id] = true;
+        if (expansion()[item.id] || (item.req && !item.req()) || state.rubles < shopPrice(item.cost)) return;
+        state.rubles -= shopPrice(item.cost); expansion()[item.id] = true;
         AudioFX.playCoin(); updateHud(); saveGame(); openShop();
       });
       body.append(title, desc, button);
@@ -4975,15 +5074,51 @@
     });
     el.shopGrid.appendChild(newSection);
 
+    const jobsSec = document.createElement('div'); jobsSec.className = 'shop-section';
+    jobsSec.innerHTML = '<div class="shop-sec-head"><h3>🤝 Шабашки и поездки соседей</h3></div>';
+    const forge = document.createElement('button'); forge.className = 'buy-btn'; forge.dataset.coalwork = 'forge';
+    const forgePrice = shopPrice(400);
+    forge.textContent = expansion().forge ? '🛠 Мастерская улучшена ✓' : `🛠 Улучшить мастерскую · ${money(forgePrice)} ₽ и 4 угля (+30 ₽ за шабашку)`;
+    forge.disabled = !!expansion().forge || expansion().coal < 4 || state.rubles < forgePrice;
+    forge.addEventListener('click', () => {
+      if (expansion().forge || expansion().coal < 4 || state.rubles < forgePrice) return;
+      expansion().coal -= 4; state.rubles -= forgePrice; expansion().forge = true; saveGame(); updateHud(); openShop();
+    }); jobsSec.appendChild(forge);
+    const jobsNote = document.createElement('p'); jobsNote.textContent = 'Выберите одно поручение, затем следуйте по метке. Каждое доступно раз в игровой день. Перевозка — условная игровая механика.'; jobsSec.appendChild(jobsNote);
+    JOBS.forEach(job => {
+      const active = state.errands.active, selected = active && active.id === job.id;
+      const completed = state.errands.completed[job.id] === state.day;
+      const row = document.createElement('div'); row.className = 'shop-item';
+      const body = document.createElement('div'); body.className = 'shop-body';
+      const title = document.createElement('h4'); title.textContent = job.name;
+      const desc = document.createElement('p'); desc.textContent = `Награда: ${jobReward(job)} ₽${job.zen ? ' и +20 Дзена' : ''}.` + (job.vehicle ? ` Нужен транспорт: ${VEHICLES[job.vehicle].name}.` : '') + (job.motor ? ' Нужна техника из гаража.' : '') + (job.winter ? ' Только зимой.' : '') + (job.coal ? ' Понадобится 3 куска угля.' : '') + (job.id === 'gas' ? ' Поручение условное, без инструкций по работе с газом.' : '');
+      const b = document.createElement('button'); b.className = 'buy-btn'; b.dataset.job = job.id;
+      b.textContent = selected ? '📍 Продолжить' : completed ? 'Выполнено сегодня ✓' : 'Взять поручение';
+      b.disabled = !!(active && !selected) || (!selected && completed);
+      b.addEventListener('click', () => {
+        if (!state.errands.active) state.errands.active = { id: job.id, step: 0 };
+        if (state.errands.active.id !== job.id) return;
+        const dest = state.errands.active.step && job.destination ? job.destination : job;
+        markDestination(WorldMod.findSafePoint(dest.x, dest.y, player.r), job.name, '🤝'); saveGame(); closeModal('shop-overlay');
+      });
+      body.append(title, desc, b);
+      if (selected) {
+        const cancel = document.createElement('button'); cancel.className = 'mini-btn'; cancel.dataset.jobCancel = 'true'; cancel.textContent = 'Отменить поручение';
+        cancel.addEventListener('click', () => { state.errands.active = null; pingTarget = null; saveGame(); openShop(); }); body.appendChild(cancel);
+      }
+      row.appendChild(body); jobsSec.appendChild(row);
+    });
+    el.shopGrid.appendChild(jobsSec);
+
     const extra = document.createElement('div');
     extra.className = 'shop-section';
     extra.innerHTML = '<div class="shop-sec-head"><h3>🍄 Дела и находки СНТ</h3></div>';
     const choices = [
-      { id: 'fertilizer', label: '🌱 Удобрение · 40 ₽', desc: 'На следующий урожай: +55 ₽; если он растёт — ожидание сокращается вдвое.', disabled: expansion().fertilizer || state.rubles < 40 || !(state.upgrades.beds || state.upgrades.orchard || state.upgrades.greenhouse), action() { state.rubles -= 40; expansion().fertilizer = true; if (!harvestReady) harvestCooldown *= 0.5; } },
-      { id: 'pickaxe', label: '⛏ Кирка · 250 ₽', desc: 'Откройте добычу угля и тайну шахты у Винокурки.', disabled: expansion().pickaxe || state.rubles < 250, action() { state.rubles -= 250; expansion().pickaxe = true; newChat('Кеша: купил кирку? Шахта на берегу Винокурки, за мостом!'); } },
+      { id: 'fertilizer', label: `🌱 Удобрение · ${shopPrice(40)} ₽`, desc: 'На следующий урожай: +55 ₽; если он растёт — ожидание сокращается вдвое.', disabled: expansion().fertilizer || state.rubles < shopPrice(40) || !(state.upgrades.beds || state.upgrades.orchard || state.upgrades.greenhouse), action() { state.rubles -= shopPrice(40); expansion().fertilizer = true; if (!harvestReady) harvestCooldown *= 0.5; } },
+      { id: 'pickaxe', label: `⛏ Кирка · ${shopPrice(250)} ₽`, desc: 'Откройте добычу угля и тайну шахты у Винокурки.', disabled: expansion().pickaxe || state.rubles < shopPrice(250), action() { state.rubles -= shopPrice(250); expansion().pickaxe = true; newChat('Кеша: купил кирку? Шахта на берегу Винокурки, за мостом!'); } },
       { id: 'mine-route', label: expansion().mineStage === 2 && expansion().coal >= 2 ? '📍 Отнести уголь Бабе Зине' : '📍 Показать шахту', desc: `Уголь: ${expansion().coal} · Шахта у Винокурки.`, navigate: expansion().mineStage === 2 && expansion().coal >= 2 ? { x: 1925, y: 976 } : MINE, icon: '⛏', action() {} },
       { id: 'boat-route', label: '📍 Прокат лодок на Винокурке', desc: '100 ₽ за прогулку по реке до плотины; зимой прокат закрыт. Вернуться на причал можно в любой момент.', navigate: BOAT_DOCK, icon: '🛶', action() {} },
-      { id: 'mushroom-route', label: '📍 Грибы у леса', desc: 'Грибы появляются летом и осенью; новые — на следующий игровой день.', navigate: MUSHROOMS[0], icon: '🍄', action() {} },
+      { id: 'mushroom-route', label: '📍 Грибы у леса', desc: 'Грибы и ягоды появляются летом и осенью; новые — на следующий игровой день.', navigate: MUSHROOMS[0], icon: '🍄', action() {} },
       { id: 'delivery', label: expansion().delivery ? '📍 Продолжить доставку' : '🚚 Заказ: стройматериалы', desc: 'Съездите на базу А-120 и отвезите груз к участку № 13. Награда 180 ₽, раз в игровой день.', disabled: !expansion().delivery && expansion().lastDeliveryDay === state.day, navigate: expansion().delivery === 2 ? DELIVERY_HOME : DELIVERY_BASE, icon: '📦', action() { if (!expansion().delivery) expansion().delivery = 1; } }
     ];
     choices.forEach(item => {
@@ -5280,6 +5415,15 @@
         const springPlot = d.state.springPlot && typeof d.state.springPlot === 'object' ? d.state.springPlot : {};
         state.springPlot = { cleared: !!state.territory.owned.spring0 && springPlot.cleared === true, cooldown: 0 };
         if (state.springPlot.cleared && Number.isFinite(springPlot.cooldown)) state.springPlot.cooldown = Math.max(0, springPlot.cooldown);
+        const harvest = d.state.plotHarvest && typeof d.state.plotHarvest === 'object' ? d.state.plotHarvest : {};
+        state.plotHarvest = {};
+        WorldMod.PURCHASABLE_PLOTS.forEach(lot => { if (plotGarden(lot) && state.territory.owned[lot.id] && Number.isFinite(harvest[lot.id]) && harvest[lot.id] > 0) state.plotHarvest[lot.id] = Math.min(90, harvest[lot.id]); });
+        const earned = d.state.economy && d.state.economy.earned;
+        state.economy = { earned: Number.isFinite(earned) ? Math.max(0, Math.min(1e15, earned)) : 0 };
+        const errands = d.state.errands && typeof d.state.errands === 'object' ? d.state.errands : {};
+        const activeJob = errands.active && JOBS.find(j => j.id === errands.active.id);
+        state.errands = { active: activeJob ? { id: activeJob.id, step: activeJob.destination && errands.active.step === 1 ? 1 : 0 } : null, completed: {} };
+        JOBS.forEach(j => { const day = errands.completed && errands.completed[j.id]; if (Number.isInteger(day) && day > 0 && day <= state.day) state.errands.completed[j.id] = day; });
         state.festivals = Object.assign({ preview: '', claims: {} }, d.state.festivals && typeof d.state.festivals === 'object' ? d.state.festivals : {});
         if (!FESTIVALS.some(f => f.id === state.festivals.preview)) state.festivals.preview = '';
         if (!state.festivals.claims || typeof state.festivals.claims !== 'object' || Array.isArray(state.festivals.claims)) state.festivals.claims = {};
@@ -5997,7 +6141,7 @@
               AudioFX.playSwitch(false);
               if (tpCooldown <= 0) {
                 tpCooldown = 60;
-                state.rubles += 20;
+                earnRubles(20);
                 state.rep += 3;
                 AudioFX.playCoin();
                 floatText(player.x, player.y - 24, '⚡ +20 ₽ ТП-63: 228 В на всех фазах!', '#68d391');
@@ -6016,7 +6160,7 @@
             if (!state.lettersFound.o) {
               state.lettersFound.o = true;
               if (state.story.vinokurka < 3) state.story.vinokurka = 3;
-              state.rubles += 180;
+              earnRubles(180);
               AudioFX.playCoin();
               floatText(player.x, player.y - 24, 'Найдена буква «О» и ключ Сани-Рыбака! +180 ₽', '#f6c445');
               addChatMessage({
@@ -6036,7 +6180,7 @@
             }
             if (state.lettersFound.r && state.story.vinokurka >= 3 && state.story.vinokurka < 4) {
               state.story.vinokurka = 4;
-              state.rubles += 380;
+              earnRubles(380);
               state.rdc += 6;
               state.rep += 40;
               AudioFX.playCoin();
@@ -6056,7 +6200,7 @@
               state.lettersFound.r = true;
               state.lettersFound.springKey = true;
               if (state.story.blackDachnik < 3) state.story.blackDachnik = 3;
-              state.rubles += 240;
+              earnRubles(240);
               state.rep += 25;
               AudioFX.playCoin();
               floatText(player.x, player.y - 24, 'Буква «Р» и Реестр Уч. № 0! +240 ₽', '#68d391');
