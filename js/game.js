@@ -571,6 +571,7 @@
     plotHarvest: {},
     economy: { earned: 0 },
     errands: { active: null, completed: {} },
+    kvass: { device: false, wort: 0, sugar: 0, yeast: 0, remaining: 0, stock: 0 },
     festivals: { preview: '', claims: {} },
     homestead: { nextFeeDay: 6, debt: 0, damage: false, animal: null, lastVisitDay: 0, pet: null, kennel: false, toys: false },
     expansion: { fertilizer: false, pickaxe: false, coal: 0, mined: 0, mineStage: 0, mushroomsDay: -1, mushroomMask: 0, berriesDay: -1, berryMask: 0, delivery: 0, lastDeliveryDay: -1, roadWarnings: 0, gazebo: false, gardenLights: false, gnomes: false, swing: false, basket: false, betterPickaxe: false, forge: false, irrigation: false, nivaUpgrade: false, trailer: false, boating: false, garland: false, garlandOn: true }
@@ -584,6 +585,12 @@
   const SPECIAL_PLOT_ID = '3_nb';
   const LAND_PRICE_FACTOR = 1.7;
   const LAND_DAILY_INCOME = 100;
+  const KVASS_BATCH_TIME = 60, KVASS_BATCH_SIZE = 3, KVASS_CAPACITY = 9, KVASS_SELL_PRICE = 100;
+  const KVASS_SUPPLIES = [
+    { id: 'wort', name: 'Квасное сусло', price: 50 },
+    { id: 'sugar', name: 'Сахар', price: 30 },
+    { id: 'yeast', name: 'Дрожжи', price: 20 }
+  ];
   let landCatalogOpen = false;
   // Считаем только новые доходы после обновления; остаток, покупки и обмен RDC не доход.
   function earnRubles(amount) {
@@ -2509,6 +2516,14 @@
     if (state.extraPlot.cooldown > 0) state.extraPlot.cooldown = Math.max(0, state.extraPlot.cooldown - wDt);
     if (state.springPlot.cooldown > 0) state.springPlot.cooldown = Math.max(0, state.springPlot.cooldown - wDt);
     Object.keys(state.plotHarvest).forEach(id => { state.plotHarvest[id] = Math.max(0, state.plotHarvest[id] - wDt); });
+    if (state.kvass.remaining > 0) {
+      state.kvass.remaining = Math.max(0, state.kvass.remaining - wDt);
+      if (state.kvass.remaining === 0) {
+        state.kvass.stock += KVASS_BATCH_SIZE;
+        newChat('СамоКВАС: партия безалкогольного кваса готова! Её можно продать в магазине.');
+        saveGame();
+      }
+    }
     autoSaveAccum += dt;
     if (autoSaveAccum >= 6) {
       autoSaveAccum = 0;
@@ -3644,6 +3659,7 @@
     }
     if (h.animal) c.fillText(WILD_ANIMALS[h.animal.kind].icon, wildX(h.animal), 1550);
     c.font = '22px sans-serif';
+    if (state.kvass.device) { c.fillText('🥤', 465, 1540); }
     if (ex.gnomes) { c.fillText('🧙', 412, 1460); c.fillText('🍄', 590, 1510); }
     if (ex.gardenLights) { c.fillText('🏮', 409, 1540); c.fillText('🏮', 590, 1540); }
     c.font = '24px sans-serif'; c.fillText('🛶', BOAT_DOCK.x, BOAT_DOCK.y - 10);
@@ -4747,6 +4763,48 @@
     });
     detail.appendChild(landCards); propertySec.appendChild(detail); el.shopGrid.appendChild(propertySec);
 
+    // Полностью условная игровая механика: управление и продажа из магазина.
+    const kv = state.kvass;
+    const kvSec = document.createElement('div'); kvSec.className = 'shop-section homestead-section';
+    const kvHead = document.createElement('h3'); kvHead.textContent = '🥤 СамоКВАС — безалкогольный квас'; kvSec.appendChild(kvHead);
+    const kvInfo = document.createElement('p'); kvInfo.dataset.kvassStatus = 'true';
+    kvInfo.textContent = `Сусло: ${kv.wort} · Сахар: ${kv.sugar} · Дрожжи: ${kv.yeast} · Готово бутылок: ${kv.stock}/${KVASS_CAPACITY}. ` +
+      (kv.remaining > 0 ? `Партия готовится: осталось ${Math.ceil(kv.remaining)} с игрового времени.` : 'Аппарат свободен.');
+    kvSec.appendChild(kvInfo);
+    const kvHelp = document.createElement('p');
+    kvHelp.textContent = `Купите аппарат и по одной единице каждого ингредиента. Партия из ${KVASS_BATCH_SIZE} бутылок готовится ${KVASS_BATCH_TIME} секунд игрового времени. Закройте магазин, чтобы время шло; на паузе и в закрытой игре оно остановлено. Продажа в магазине — ${KVASS_SELL_PRICE} игровых ₽ за бутылку.`;
+    kvSec.appendChild(kvHelp);
+    const kvControls = document.createElement('div'); kvControls.className = 'homestead-controls';
+    function kvButton(id, label, disabled, action) {
+      const button = document.createElement('button'); button.className = 'mini-btn'; button.dataset.kvass = id;
+      button.textContent = label; button.disabled = disabled;
+      button.addEventListener('click', () => { if (action()) { updateHud(); saveGame(); openShop(); } }); kvControls.appendChild(button);
+    }
+    kvButton('device', kv.device ? 'Аппарат куплен ✓' : `Аппарат «СамоКВАС» · ${money(shopPrice(1800))} ₽`, kv.device || !state.upgrades.cleared || state.rubles < shopPrice(1800), () => {
+      const price = shopPrice(1800);
+      if (kv.device || !state.upgrades.cleared || state.rubles < price) return false;
+      state.rubles -= price; kv.device = true; return true;
+    });
+    if (!state.upgrades.cleared && !kv.device) { const msg = document.createElement('p'); msg.textContent = 'Для аппарата сначала расчистите участок № 13.'; kvSec.appendChild(msg); }
+    KVASS_SUPPLIES.forEach(item => {
+      kvButton(item.id, `${item.name} · ${money(shopPrice(item.price))} ₽`, !kv.device || kv[item.id] >= 99 || state.rubles < shopPrice(item.price), () => {
+        const price = shopPrice(item.price);
+        if (!kv.device || kv[item.id] >= 99 || state.rubles < price) return false;
+        state.rubles -= price; kv[item.id]++; return true;
+      });
+    });
+    const missingKvSupplies = KVASS_SUPPLIES.filter(item => kv[item.id] < 1).map(item => item.name.toLowerCase());
+    const kvStartLabel = !kv.device ? 'Сначала купите аппарат' : kv.remaining > 0 ? 'Партия готовится…' : kv.stock + KVASS_BATCH_SIZE > KVASS_CAPACITY ? 'Сначала продайте готовый квас' : missingKvSupplies.length ? `Нужно: ${missingKvSupplies.join(', ')}` : 'Приготовить партию';
+    kvButton('start', kvStartLabel, !kv.device || kv.remaining > 0 || kv.stock + KVASS_BATCH_SIZE > KVASS_CAPACITY || missingKvSupplies.length > 0, () => {
+      if (!kv.device || kv.remaining > 0 || kv.stock + KVASS_BATCH_SIZE > KVASS_CAPACITY || KVASS_SUPPLIES.some(item => kv[item.id] < 1)) return false;
+      KVASS_SUPPLIES.forEach(item => { kv[item.id]--; }); kv.remaining = KVASS_BATCH_TIME; return true;
+    });
+    kvButton('sell', `Продать бутылку · +${KVASS_SELL_PRICE} ₽`, kv.stock < 1, () => {
+      if (kv.stock < 1) return false;
+      kv.stock--; earnRubles(KVASS_SELL_PRICE); return true;
+    });
+    kvSec.appendChild(kvControls); el.shopGrid.appendChild(kvSec);
+
     const festivalSec = document.createElement('div'); festivalSec.className = 'shop-section homestead-section';
     const fTitle = document.createElement('h3'); fTitle.textContent = '🎉 Праздники СНТ'; festivalSec.appendChild(fTitle);
     const actual = realFestival(), preview = FESTIVALS.find(f => f.id === state.festivals.preview);
@@ -5418,6 +5476,11 @@
         const harvest = d.state.plotHarvest && typeof d.state.plotHarvest === 'object' ? d.state.plotHarvest : {};
         state.plotHarvest = {};
         WorldMod.PURCHASABLE_PLOTS.forEach(lot => { if (plotGarden(lot) && state.territory.owned[lot.id] && Number.isFinite(harvest[lot.id]) && harvest[lot.id] > 0) state.plotHarvest[lot.id] = Math.min(90, harvest[lot.id]); });
+        const savedKvass = d.state.kvass && typeof d.state.kvass === 'object' ? d.state.kvass : {};
+        const limitedInt = (value, max) => Number.isFinite(value) ? Math.max(0, Math.min(max, Math.floor(value))) : 0;
+        state.kvass = { device: savedKvass.device === true, wort: limitedInt(savedKvass.wort, 99), sugar: limitedInt(savedKvass.sugar, 99), yeast: limitedInt(savedKvass.yeast, 99), remaining: 0, stock: limitedInt(savedKvass.stock, KVASS_CAPACITY) };
+        if (state.kvass.device && Number.isFinite(savedKvass.remaining) && savedKvass.remaining > 0 && state.kvass.stock + KVASS_BATCH_SIZE <= KVASS_CAPACITY)
+          state.kvass.remaining = Math.min(KVASS_BATCH_TIME, savedKvass.remaining);
         const earned = d.state.economy && d.state.economy.earned;
         state.economy = { earned: Number.isFinite(earned) ? Math.max(0, Math.min(1e15, earned)) : 0 };
         const errands = d.state.errands && typeof d.state.errands === 'object' ? d.state.errands : {};

@@ -1046,3 +1046,81 @@ test('старое сохранение переносится без потер
   assert.equal(out.state.economy.earned,0); assert.equal(out.state.territory.owned['0_nt'],true); assert.equal(out.state.errands.active,null);
   g.click('btn-shop'); assert.match(g.w.document.querySelector('[data-economy]').textContent,/\+0%/); g.dom.window.close();
 });
+
+test('СамоКВАС: старое сохранение не теряет вещи и получает пустое производство', () => {
+  const d = expansionSeed(); delete d.state.kvass; d.state.expansion.coal = 4; d.state.rubles = 5000;
+  const g = atPosition(d, 640, 1510); const out = g.save();
+  assert.equal(out.state.kvass.device, false); assert.equal(out.state.kvass.stock, 0); assert.equal(out.state.kvass.remaining, 0);
+  assert.equal(out.state.expansion.coal, 4); assert.equal(out.state.rubles, 5000); g.dom.window.close();
+});
+
+test('СамоКВАС: покупка, расход ингредиентов и приготовление без повторного запуска', () => {
+  const d = expansionSeed(); d.state.rubles = 5000;
+  let g = atPosition(d, 640, 1510); g.click('btn-shop');
+  const kv = id => g.w.document.querySelector(`[data-kvass="${id}"]`);
+  assert.equal(kv('device').disabled, true); assert.equal(kv('wort').disabled, true); assert.equal(kv('start').disabled, true);
+  g.dom.window.close(); d.state.upgrades.cleared = true;
+  g = atPosition(d, 640, 1510); g.click('btn-shop');
+  kv('device').click(); assert.equal(g.save().state.rubles, 3200); assert.equal(kv('device').disabled, true);
+  for (const id of ['wort', 'sugar', 'yeast']) kv(id).click();
+  let out = g.save(); assert.equal(out.state.rubles, 3100);
+  assert.equal(out.state.kvass.wort, 1); assert.equal(out.state.kvass.sugar, 1); assert.equal(out.state.kvass.yeast, 1);
+  kv('start').click(); out = g.save();
+  assert.equal(out.state.kvass.remaining, 60); assert.equal(out.state.kvass.wort, 0); assert.equal(out.state.kvass.sugar, 0); assert.equal(out.state.kvass.yeast, 0);
+  assert.equal(kv('start').disabled, true); assert.equal(kv('sell').disabled, true);
+  for (let i = 0; i < 10; i++) g.frame(100 + 50*i);
+  assert.equal(g.save().state.kvass.remaining, 60, 'открытый магазин приостанавливает приготовление');
+  g.dom.window.close();
+  g = atPosition(out, 640, 1510); g.frame(100); g.frame(150);
+  assert.ok(g.save().state.kvass.remaining < 60); g.dom.window.close();
+});
+
+test('СамоКВАС: готовая партия появляется один раз, продаётся поштучно и входит в заработок', () => {
+  const d = expansionSeed(); d.state.upgrades.cleared = true;
+  d.state.kvass = { device: true, wort: 0, sugar: 0, yeast: 0, remaining: 0.06, stock: 0 };
+  let g = atPosition(d, 640, 1510); g.frame(100); g.frame(150); g.frame(200);
+  let out = g.save(); assert.equal(out.state.kvass.remaining, 0); assert.equal(out.state.kvass.stock, 3);
+  g.dom.window.close(); g = atPosition(out, 640, 1510); g.frame(300); g.frame(350);
+  assert.equal(g.save().state.kvass.stock, 3); g.click('btn-shop');
+  const sell = () => g.w.document.querySelector('[data-kvass="sell"]');
+  sell().click(); sell().click(); sell().click(); out = g.save();
+  assert.equal(out.state.rubles, 1300); assert.equal(out.state.kvass.stock, 0); assert.equal(out.state.economy.earned, 300);
+  assert.equal(sell().disabled, true); sell().click(); assert.equal(g.save().state.rubles, 1300); g.dom.window.close();
+});
+
+test('СамоКВАС: пауза, вместимость и цены магазина защищают от потерь и повторных покупок', () => {
+  const d = expansionSeed(); d.state.rubles = 5000; d.state.economy = { earned: 600000 }; d.state.upgrades.cleared = true;
+  d.state.kvass = { device: true, wort: 1, sugar: 1, yeast: 1, remaining: 20, stock: 6 };
+  let g = atPosition(d, 640, 1510); g.click('btn-pause'); for (let i = 0; i < 10; i++) g.frame(100 + 50*i);
+  let out = g.save(); assert.equal(out.state.kvass.remaining, 20); g.dom.window.close();
+  out.state.kvass.remaining = 0; out.state.kvass.stock = 7;
+  g = atPosition(out, 640, 1510); g.click('btn-shop');
+  assert.equal(g.w.document.querySelector('[data-kvass="start"]').disabled, true);
+  const wort = () => g.w.document.querySelector('[data-kvass="wort"]');
+  assert.match(wort().textContent, /80/); wort().click(); out = g.save();
+  assert.equal(out.state.rubles, 4920); assert.equal(out.state.kvass.wort, 2); assert.equal(out.state.economy.earned, 600000); g.dom.window.close();
+});
+
+test('СамоКВАС: недостаточно денег и сырья, инвентарь ограничен', () => {
+  const d = expansionSeed(); d.state.upgrades.cleared = true; d.state.rubles = 10;
+  d.state.kvass = { device: true, wort: 99, sugar: 1, yeast: 0, remaining: 0, stock: 0 };
+  const g = atPosition(d, 640, 1510); g.click('btn-shop');
+  const pick = id => g.w.document.querySelector(`[data-kvass="${id}"]`);
+  assert.equal(pick('wort').disabled, true); assert.equal(pick('yeast').disabled, true);
+  assert.equal(pick('start').disabled, true); assert.match(pick('start').textContent, /дрожжи/);
+  pick('start').click(); const out = g.save();
+  assert.equal(out.state.rubles, 10); assert.equal(out.state.kvass.wort, 99); assert.equal(out.state.kvass.sugar, 1); assert.equal(out.state.kvass.remaining, 0);
+  g.dom.window.close();
+});
+
+test('СамоКВАС: свободное место сохраняется во время партии и после неё', () => {
+  const d = expansionSeed(); d.state.kvass = { device: true, wort: 1, sugar: 1, yeast: 1, remaining: 0.06, stock: 6 };
+  let g = atPosition(d, 640, 1510); g.frame(100); g.frame(150); g.frame(200);
+  let out = g.save(); assert.equal(out.state.kvass.stock, 9); assert.equal(out.state.kvass.remaining, 0); g.dom.window.close();
+  g = atPosition(out, 640, 1510); g.click('btn-shop');
+  assert.equal(g.w.document.querySelector('[data-kvass="start"]').disabled, true);
+  for (let i = 0; i < 3; i++) g.w.document.querySelector('[data-kvass="sell"]').click();
+  assert.equal(g.w.document.querySelector('[data-kvass="start"]').disabled, false);
+  g.w.document.querySelector('[data-kvass="start"]').click(); out = g.save();
+  assert.equal(out.state.kvass.stock, 6); assert.equal(out.state.kvass.remaining, 60); g.dom.window.close();
+});
