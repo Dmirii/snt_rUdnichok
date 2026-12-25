@@ -136,6 +136,9 @@ async function checkDevice(label, options) {
     await page.locator('[data-kvass="sell"]').click();
     const sale = await page.evaluate(() => JSON.parse(localStorage.getItem('rodnichok_save_v1')).state);
     assert.equal(sale.kvass.stock, 2); assert.equal(sale.rubles, 2200);
+    await page.locator('[data-shop-tab="tools"]').click();
+    assert.match(await page.locator('#shop-grid').innerText(), /Насос и водосточный жёлоб/);
+    assert.doesNotMatch(await page.locator('#shop-grid').innerText(), /Grand\s*Line|Патриот|Россет/i);
     await page.locator('[data-shop-tab="garden"]').click();
     await page.locator('[data-flagpole="build"]').click();
     assert.equal(await page.locator('.flag-catalog').evaluate(el => el.open), true);
@@ -143,6 +146,7 @@ async function checkDevice(label, options) {
     assert.deepEqual(pixel, [22, 69, 162, 255]);
     await page.locator('[data-flag="russia"]').click();
     await page.locator('[data-flag="zenit"]').click();
+    assert.match(await page.locator('[data-flag-status]').textContent(), /Голубой · белый · синий/);
     await page.locator('[data-flag="russia"]').click();
     const flags = await page.evaluate(() => JSON.parse(localStorage.getItem('rodnichok_save_v1')).state);
     assert.equal(flags.rubles, 850); assert.equal(flags.flagpole.built, true);

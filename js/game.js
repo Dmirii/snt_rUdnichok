@@ -17,7 +17,7 @@
     player_male:   { name: 'Дачник (Вы)', role: 'Участок № 13 · Новосёл', sheet: 'assets/chars/player_male.jpg', frames: 6, color: '#48bb78' },
     player_female: { name: 'Дачница (Вы)', role: 'Участок № 13 · Новосёл', sheet: 'assets/chars/player_female.jpg', frames: 6, color: '#ecc94b' },
     vitalich:      { name: 'Председатель Виталич', role: 'Правление у КПП · Главный по взносам', sheet: 'assets/chars/vitalich.jpg', frames: 6, color: '#e53e3e' },
-    dyadya_dima:   { name: 'Дядя Дима', role: '1-я линия · Уч. 7 · Старожил с 1992 г.', sheet: 'assets/chars/dyadya_dima.jpg', frames: 6, color: '#38a169' },
+    dyadya_dima:   { name: 'Дядя Дима', role: '1-я линия · Уч. 7 · Старожил с 1992 г.', sheet: 'assets/chars/dyadya_dima.jpg?v=2', frames: 6, color: '#38a169' },
     yura:          { name: 'Пожарный Юра', role: '3-я линия · Уч. 31 · «Жгу бочку — контроль!»', sheet: 'assets/chars/yura.jpg', frames: 6, color: '#dd6b20' },
     vasiliy:       { name: 'Василий', role: '5-я линия · Уч. 52 · Пилот (всегда в шлеме)', sheet: 'assets/chars/vasiliy.jpg', frames: 6, color: '#3182ce' },
     kolya:         { name: 'Коля', role: '4-я линия · Уч. 44 · Главный по RDC и фазам', sheet: 'assets/chars/kolya.jpg', frames: 6, color: '#319795' },
@@ -41,7 +41,7 @@
     { id: 'katya',    name: 'Катя с 12-го (высокий рыжий пёс)',     plot: 'знает каждую собаку на массиве',        ini: 'КТ', bg: '#b83280' },
     { id: 'toma',     name: 'Тётя Тома уч.194 (кормит котов)',      plot: 'носит сухой корм к ПУХТО',               ini: 'ТТ', bg: '#d69e2e' },
     { id: 'dimon',    name: 'Димон «Эвакуатор» (трасса А-120)',     plot: 'первым предупреждает про засады ДПС',   ini: 'ДЭ', bg: '#276749' },
-    { id: 'pasha',    name: 'Паша на белом Ларгусе (уч. 77)',       plot: 'ездит через посёлок каждый день',       ini: 'ПЛ', bg: '#1e4e8c' },
+    { id: 'pasha',    name: 'Паша на белом универсале (уч. 77)',       plot: 'ездит через посёлок каждый день',       ini: 'ПЛ', bg: '#1e4e8c' },
     { id: 'oksana',   name: 'Оксана (156, рассада и торф)',         plot: 'возит перегной и биг-бэги с базы',      ini: 'ОК', bg: '#38a169' },
     { id: 'zoya',     name: 'Зоя Ивановна уч.38 (электричка 7:15)', plot: 'ходит на станцию пешком по утрам',      ini: 'ЗИ', bg: '#805ad5' },
     { id: 'marina',   name: 'Марина 6-я (такси/подбросить сумки)',  plot: 'всегда выручит до станции или КПП',     ini: 'МР', bg: '#dd6b20' },
@@ -49,7 +49,7 @@
     { id: 'alina',    name: 'Алина (уч. 88, с мощным фонарём)',     plot: '8-я у леса, всё замечает по ночам',     ini: 'АЛ', bg: '#285e61' },
     { id: 'sanya',    name: 'Саня-Рыбак (105, плотина и щука)',     plot: 'пропадает со спиннингом на Винокурке',  ini: 'СР', bg: '#2c5282' },
     { id: 'nikol',    name: 'Николаич (сторож на КПП, не спит)',    plot: 'открывает ворота и знает все номера',   ini: 'НК', bg: '#2b6cb0' },
-    { id: 'maz',      name: 'Водитель МАЗа (вывоз ПУХТО)',          plot: 'заезжает за контейнерами по графику',   ini: 'МЗ', bg: '#276749' },
+    { id: 'maz',      name: 'Водитель грузовика (вывоз ПУХТО)',          plot: 'заезжает за контейнерами по графику',   ini: 'МЗ', bg: '#276749' },
     { id: 'vitya',    name: 'Витя (55-й, антенна на крыше, радио)', plot: 'ловит ночные помехи в эфире',           ini: 'ВТ', bg: '#4c51bf' },
     { id: 'ghost0',   name: 'Уч. № 0 (старый реестр 1992 г.)',      plot: 'заброшен в лесу за первой линией',      ini: '№0', bg: '#1a202c' }
   ];
@@ -104,9 +104,9 @@
     },
     {
       id: 'niva',
-      name: '«Нива» с отвалом',
+      name: 'Внедорожник с отвалом',
       icon: '🚙',
-      img: 'assets/shop/niva.webp?v=7',
+      img: 'assets/shop/niva.webp?v=8',
       speed: 272,
       mudPenalty: 0.96,
       snowPenalty: 0.95,
@@ -223,7 +223,7 @@
     {
       id: 'trimmer',
       stage: 'Инструмент',
-      name: 'Бензокоса «Патриот»',
+      name: 'Бензокоса',
       img: 'assets/shop/trimmer.webp?v=9',
       desc: 'Как у Дениса с 44-го — 5 лет пашет! Защита Дзена от триммера Михалыча и +25 ₽ к урожаю.',
       cost: 620
@@ -233,13 +233,13 @@
       stage: 'Электрика',
       name: 'Станция «226 В» + Прожектор',
       img: 'assets/shop/powerbank.webp?v=9',
-      desc: 'Заряжен к плановым отключениям Россетей: вдвое экономит батарею и +35% к дальности луча!',
+      desc: 'Заряжен к плановым отключениям электричества: вдвое экономит батарею и +35% к дальности луча!',
       cost: 780
     },
     {
       id: 'drainage',
       stage: 'Дренаж',
-      name: 'Насос и жёлоб Grand Line',
+      name: 'Насос и водосточный жёлоб',
       img: 'assets/shop/drainage.webp?v=9',
       desc: 'Коричневый водосток и насос от потопов на Средней линии: +35 ₽ к урожаю и +60 ₽ в день!',
       cost: 980
@@ -290,12 +290,12 @@
     },
     {
       id: 'gutter',
-      itemName: 'Водосток Grand Line 1,5 м',
+      itemName: 'Водосточный жёлоб 1,5 м',
       sender: 'Кирилл 84-й — кровля и желоба',
       ini: 'КР', bg: '#4a5568',
-      askText: 'У Магазина ждёт коричневый жёлоб Grand Line полтора метра — кто подвезёт к 4-й линии?',
+      askText: 'У Магазина ждёт коричневый жёлоб полтора метра — кто подвезёт к 4-й линии?',
       doneText: 'Идеально состыковалось! Цвет один в один, выручили по-соседски!',
-      pickX: 752, pickY: 1222, pickPrompt: '[E] Забрать жёлоб Grand Line у Магазина',
+      pickX: 752, pickY: 1222, pickPrompt: '[E] Забрать жёлоб у Магазина',
       dropX: 1085, dropY: 720, dropPrompt: '[E] Привезти водосток Кириллу к 4-й (+120 ₽)',
       reward: 120
     },
@@ -592,23 +592,23 @@
     { id: 'sugar', name: 'Сахар', price: 30 },
     { id: 'yeast', name: 'Дрожжи', price: 20 }
   ];
-  // Футбольные полотнища используют только цвета и названия, без официальных эмблем.
+  // Идентификаторы сохранены для совместимости старых покупок; названия нейтральны.
   const FLAGS = [
     { id: 'russia', name: 'Россия', group: 'Государственные и тематические', cost: 200, colors: ['#ffffff', '#1645a2', '#d72c31'] },
     { id: 'andreevsky', name: 'Андреевский флаг', group: 'Государственные и тематические', cost: 200, kind: 'saltire' },
     { id: 'vdv', name: 'ВДВ', group: 'Государственные и тематические', cost: 200, kind: 'airborne' },
     { id: 'pirate', name: 'Весёлый Роджер', group: 'Государственные и тематические', cost: 200, kind: 'pirate' },
     { id: 'football', name: 'Футбол', group: 'Государственные и тематические', cost: 180, kind: 'football' },
-    { id: 'zenit', name: 'Зенит', group: 'Футбольные цвета', cost: 250, colors: ['#5eb4e5', '#ffffff', '#2268a0'] },
-    { id: 'spartak', name: 'Спартак', group: 'Футбольные цвета', cost: 250, colors: ['#d4202a', '#ffffff', '#d4202a'] },
-    { id: 'cska', name: 'ЦСКА', group: 'Футбольные цвета', cost: 250, colors: ['#cf2432', '#184996'], vertical: true },
-    { id: 'loko', name: 'Локомотив', group: 'Футбольные цвета', cost: 250, colors: ['#16814b', '#d82432'], vertical: true },
-    { id: 'dinamo', name: 'Динамо', group: 'Футбольные цвета', cost: 250, colors: ['#ffffff', '#1d61af', '#ffffff'] },
-    { id: 'krasnodar', name: 'Краснодар', group: 'Футбольные цвета', cost: 250, colors: ['#1a7b50', '#18231e'], vertical: true },
-    { id: 'rubin', name: 'Рубин', group: 'Футбольные цвета', cost: 250, colors: ['#861d32', '#20543d'], vertical: true },
-    { id: 'rostov', name: 'Ростов', group: 'Футбольные цвета', cost: 250, colors: ['#f7d637', '#21529e'] },
-    { id: 'krylia', name: 'Крылья Советов', group: 'Футбольные цвета', cost: 250, colors: ['#ffffff', '#91d6ee', '#318bc3'] },
-    { id: 'akhmat', name: 'Ахмат', group: 'Футбольные цвета', cost: 250, colors: ['#158254', '#ffffff', '#158254'] },
+    { id: 'zenit', name: 'Голубой · белый · синий', group: 'Футбольные цвета', cost: 250, colors: ['#5eb4e5', '#ffffff', '#2268a0'] },
+    { id: 'spartak', name: 'Красный · белый', group: 'Футбольные цвета', cost: 250, colors: ['#d4202a', '#ffffff', '#d4202a'] },
+    { id: 'cska', name: 'Красный · синий', group: 'Футбольные цвета', cost: 250, colors: ['#cf2432', '#184996'], vertical: true },
+    { id: 'loko', name: 'Зелёный · красный', group: 'Футбольные цвета', cost: 250, colors: ['#16814b', '#d82432'], vertical: true },
+    { id: 'dinamo', name: 'Белый · синий', group: 'Футбольные цвета', cost: 250, colors: ['#ffffff', '#1d61af', '#ffffff'] },
+    { id: 'krasnodar', name: 'Зелёный · чёрный', group: 'Футбольные цвета', cost: 250, colors: ['#1a7b50', '#18231e'], vertical: true },
+    { id: 'rubin', name: 'Бордовый · зелёный', group: 'Футбольные цвета', cost: 250, colors: ['#861d32', '#20543d'], vertical: true },
+    { id: 'rostov', name: 'Жёлтый · синий', group: 'Футбольные цвета', cost: 250, colors: ['#f7d637', '#21529e'] },
+    { id: 'krylia', name: 'Бело-голубой', group: 'Футбольные цвета', cost: 250, colors: ['#ffffff', '#91d6ee', '#318bc3'] },
+    { id: 'akhmat', name: 'Зелёный · белый', group: 'Футбольные цвета', cost: 250, colors: ['#158254', '#ffffff', '#158254'] },
     { id: 'newyear', name: 'Новый год', group: 'Праздничные', cost: 180, kind: 'newyear' },
     { id: 'spring', name: 'Весенний праздник', group: 'Праздничные', cost: 180, kind: 'spring' },
     { id: 'victory', name: 'День Победы', group: 'Праздничные', cost: 180, kind: 'victory' }
@@ -1793,8 +1793,8 @@
 
   const TRAFFIC_TYPES = [
     { key: 'car_taxi', label: 'Такси (Форносово)', w: 68, h: 38, speed: 155 },
-    { key: 'car_lada', label: 'Жигули (дачник)', w: 68, h: 36, speed: 132 },
-    { key: 'car_gazelle', label: 'Газель (доставка)', w: 74, h: 40, speed: 118 },
+    { key: 'car_lada', label: 'Легковая машина (дачник)', w: 68, h: 36, speed: 132 },
+    { key: 'car_gazelle', label: 'Грузовой фургон (доставка)', w: 74, h: 40, speed: 118 },
     { key: 'car_red', label: 'Хэтчбек', w: 66, h: 36, speed: 148 }
   ];
 
@@ -2226,7 +2226,7 @@
         doneLabel: '✓ ТП-63 проверена'
       },
       { ini: cBoard.ini, bg: cBoard.bg, sender: cBoard.name, text: 'По вывозу мусора ПУХТО — машина задерживается, контейнер скоро заберут!', landmarkId: 'puhto' },
-      { ini: cMower.ini, bg: cMower.bg, sender: cMower.name, text: 'У меня бензокоса «Патриот» уже 5 лет пашет, не нарадуюсь! Въезжать в СНТ буду к 18:40.' },
+      { ini: cMower.ini, bg: cMower.bg, sender: cMower.name, text: 'У меня бензокоса уже 5 лет пашет, не нарадуюсь! Въезжать в СНТ буду к 18:40.' },
       { ini: cCat.ini, bg: cCat.bg, sender: cCat.name, text: 'Здравствуйте, подымлю немного мангалом на 194-м, спасибо за понимание! 🌿' },
       { ini: cTrain.ini, bg: cTrain.bg, sender: cTrain.name, text: 'Соседи! Подскажите, кто знает, актуальное расписание утренней электрички на завтра?' },
       { ini: cTaxi.ini, bg: cTaxi.bg, sender: cTaxi.name, text: 'Кто едет от станции до КПП «Родничок» в ближайший час? Застряла с пакетами рассады!' },
@@ -2627,7 +2627,7 @@
       state.heat = 100;
     }
 
-    // Шум от триммера Михалыча на 2-й линии днём (бензокоса «Патриот» защищает Дзен!)
+    // Шум от триммера Михалыча на 2-й линии днём (бензокоса защищает Дзен!)
     if (!night && state.season === 'summer' && !state.tools.trimmer && mihalychQuietDay !== state.day) {
       const distTrim = Math.hypot(player.x - 500, player.y - 976);
       if (distTrim < 165) {
@@ -4410,7 +4410,7 @@
       c.arc(-11, 0, 5.5, 0, Math.PI * 2);
       c.fill();
     } else if (state.vehicleIdx === 3 || state.vehicleIdx === 4) {
-      // Вид сверху: самостоятельные силуэты техники вместо спрайта Нивы.
+      // Вид сверху: самостоятельные силуэты техники вместо спрайта внедорожника.
       if (state.vehicleIdx === 3) {
         c.fillStyle = '#1c2520';
         [[-16, -12], [-16, 7], [12, -12], [12, 7]].forEach(([x, y]) => c.fillRect(x, y, 10, 7));
@@ -4887,7 +4887,7 @@
 
     const flagSec = document.createElement('div'); flagSec.className = 'shop-section homestead-section';
     const flagHead = document.createElement('h3'); flagHead.textContent = '🚩 Флагшток и флаги'; flagSec.appendChild(flagHead);
-    const flagHelp = document.createElement('p'); flagHelp.textContent = 'Постройте флагшток на участке № 13, затем покупайте флаги отдельно. Купленные можно менять бесплатно; праздничные флаги поднимаются вручную. Футбольные флаги — условные полотнища клубных цветов без официальных эмблем.'; flagSec.appendChild(flagHelp);
+    const flagHelp = document.createElement('p'); flagHelp.textContent = 'Постройте флагшток на участке № 13, затем покупайте флаги отдельно. Купленные можно менять бесплатно; праздничные флаги поднимаются вручную. Футбольные флаги — условные цветные полотнища без официальных эмблем и названий клубов.'; flagSec.appendChild(flagHelp);
     const pole = document.createElement('button'); pole.className = 'mini-btn'; pole.dataset.flagpole = 'build';
     pole.textContent = state.flagpole.built ? 'Флагшток построен ✓' : `Построить флагшток · ${money(shopPrice(FLAGPOLE_PRICE))} ₽`;
     pole.disabled = state.flagpole.built || !state.upgrades.cleared || state.rubles < shopPrice(FLAGPOLE_PRICE);
@@ -5268,7 +5268,7 @@
       { id: 'basket', name: '🍄 Корзина грибника', cost: 900, desc: 'Каждый гриб приносит 55 ₽ вместо 35 ₽.' },
       { id: 'betterPickaxe', name: '⛏ Улучшенная кирка', cost: 1200, desc: 'За действие добывается по два куска угля.', req: () => expansion().pickaxe, need: 'Сначала купите обычную кирку.' },
       { id: 'irrigation', name: '💧 Поливальная система', cost: 1800, desc: 'Урожай восстанавливается за 50 вместо 75 секунд игрового времени.', req: () => state.upgrades.beds, need: 'Сначала обустройте грядки.' },
-      { id: 'nivaUpgrade', name: '🚙 Тюнинг «Нивы»', cost: 2200, desc: 'Скорость «Нивы» увеличивается на 20%.', req: () => !!state.ownedVehicles[2], need: 'Сначала купите «Ниву».' },
+      { id: 'nivaUpgrade', name: '🚙 Тюнинг внедорожника', cost: 2200, desc: 'Скорость внедорожника увеличивается на 20%.', req: () => !!state.ownedVehicles[2], need: 'Сначала купите внедорожник.' },
       { id: 'trailer', name: '🚜 Прицеп для мотоблока', cost: 1500, desc: 'Доставка на мотоблоке приносит 250 ₽ вместо 180 ₽.', req: () => !!state.ownedVehicles[1], need: 'Сначала купите мотоблок.' }
     ];
     const newSection = document.createElement('div'); newSection.className = 'shop-section';
@@ -5646,6 +5646,14 @@
         const baseLetters = Object.assign({}, state.lettersFound);
         const baseBestiary = Object.assign({}, state.bestiary);
         Object.assign(state, d.state);
+        // Старый активный заказ содержит отображаемые тексты в сохранении.
+        // Обновляем только их, не меняя этап, награду, координаты и остальные покупки.
+        if (state.activeOrder && state.activeOrder.id === 'gutter') {
+          const gutter = NEIGHBOR_ORDERS.find(order => order.id === 'gutter');
+          state.activeOrder.itemName = gutter.itemName;
+          state.activeOrder.pickPrompt = gutter.pickPrompt;
+          state.activeOrder.dropPrompt = gutter.dropPrompt;
+        }
         state.extraPlot = Object.assign({ owned: false, greenhouse: false, cooldown: 0 }, d.state.extraPlot && typeof d.state.extraPlot === 'object' ? d.state.extraPlot : {});
         state.extraPlot.cooldown = Number.isFinite(state.extraPlot.cooldown) ? Math.max(0, state.extraPlot.cooldown) : 0;
         if (!state.extraPlot.owned) state.extraPlot.greenhouse = false;
