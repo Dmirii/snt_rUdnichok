@@ -460,7 +460,7 @@ test('прокат закрыт зимой и недоступен без ден
   g.dom.window.close(); probe.dom.window.close();
 });
 
-test('тюнинг Нивы увеличивает скорость и не влияет на мотоблок', () => {
+test('тюнинг внедорожника увеличивает скорость и не влияет на мотоблок', () => {
   const move = (index, upgrade) => {
     const d = expansionSeed(); d.state.vehicleIdx = index;
     d.state.ownedVehicles = [true, true, true]; d.state.expansion.nivaUpgrade = upgrade;
@@ -985,7 +985,7 @@ test('шабашки выполняются у соседей и огранич�
   }
 });
 
-test('расчистка снега требует зиму и Ниву с отвалом', () => {
+test('расчистка снега требует зиму и внедорожник с отвалом', () => {
   const d = expansionSeed(); d.state.errands = { active: { id: 'snow', step: 0 }, completed: {} }; d.state.season = 'winter';
   let g = atPosition(d,780,515); g.click('btn-touch-act'); let out=g.save();
   assert.equal(out.state.errands.active.id,'snow'); assert.equal(out.state.rubles,1000); g.dom.window.close();
@@ -1223,3 +1223,42 @@ test('магазин открывает быстрый доступ, сохра�
   }
   g.dom.window.close();
 });
+
+test('названия товаров, транспорта и флагов в интерфейсе нейтральны', () => {
+  const g = started(); g.click('btn-shop');
+  const shop = g.w.document.getElementById('shop-grid');
+  const text = shop.textContent;
+  assert.match(text, /Насос и водосточный жёлоб/);
+  assert.match(text, /Бензокоса/); assert.match(text, /Внедорожник с отвалом/);
+  assert.match(text, /Голубой · белый · синий/);
+  assert.doesNotMatch(text, /Grand\s*Line|Гранд\s*лайн|Патриот|Россет|«Нив[аыуеы]»|Зенит|Спартак|ЦСКА|Крылья Советов/i);
+  g.dom.window.close();
+});
+
+for (const picked of [false, true]) {
+  test(`старый заказ водостока обновляется без потери этапа: ${picked ? 'уже взят' : 'ещё не взят'}`, () => {
+    const d = expansionSeed(); d.state.rubles = 1234; d.state.tools.drainage = true;
+    d.state.flagpole = { built: true, selected: 'zenit', owned: { zenit: true } };
+    d.state.activeOrder = {
+      id: 'gutter', itemName: 'Водосток Grand Line 1,5 м', sender: 'Кирилл 84-й — кровля и желоба',
+      ini: 'КР', bg: '#4a5568', doneText: 'Спасибо!',
+      pickX: 752, pickY: 1222, pickPrompt: '[E] Забрать жёлоб Grand Line у Магазина',
+      dropX: 1085, dropY: 720, dropPrompt: '[E] Привезти водосток Кириллу к 4-й (+120 ₽)', reward: 120, picked
+    };
+    d.pings = { current: { x: picked ? 1085 : 752, y: picked ? 720 : 1222, label: 'Водосток Grand Line', icon: picked ? '📬' : '🧺', ttl: 9999, taskKind: 'order' }, saved: [] };
+    const g = atPosition(d, 640, 1510);
+    const out = g.save(), order = out.state.activeOrder;
+    assert.equal(order.itemName, 'Водосточный жёлоб 1,5 м');
+    assert.equal(order.pickPrompt, '[E] Забрать жёлоб у Магазина');
+    assert.equal(order.picked, picked); assert.equal(order.reward, 120);
+    assert.equal(out.state.rubles, 1234); assert.equal(out.state.tools.drainage, true);
+    assert.equal(out.state.flagpole.owned.zenit, true); assert.equal(out.state.flagpole.selected, 'zenit');
+    assert.doesNotMatch(JSON.stringify(out), /Grand\s*Line/i);
+    assert.doesNotMatch(g.w.document.getElementById('chat-feed').textContent, /Grand\s*Line/i);
+    assert.match(out.pings.current.label, /Водосточный жёлоб/);
+    g.click('btn-shop');
+    assert.match(g.w.document.querySelector('[data-flag-status]').textContent, /Голубой · белый · синий/);
+    assert.equal(g.w.document.querySelector('[data-flag="zenit"]').textContent, 'Поднят ✓');
+    g.dom.window.close();
+  });
+}
