@@ -934,3 +934,115 @@ test('второй урожай у Родника доступен только 
   assert.equal(g.save().state.rubles, 1140); assert.equal(g.save().state.springPlot.cooldown, 90);
   g.dom.window.close();
 });
+
+test('урожай доступен у ворот каждого купленного участка и не повторяется немедленно', () => {
+  const d = expansionSeed(); d.state.territory = { owned: {} }; d.state.lettersFound.r = true;
+  const seed = started(); const plots = Array.from(seed.w.RODNICHOK.World.PURCHASABLE_PLOTS, p => ({ id: p.id, x: p.x, y: p.y, name: p.name })); seed.dom.window.close();
+  for (const plot of plots.filter(p => !['spring0', '3_nb'].includes(p.id))) {
+    const data = JSON.parse(JSON.stringify(d)); data.state.territory.owned[plot.id] = true;
+    const g = atPosition(data, plot.x, plot.y); g.click('btn-touch-act'); const out = g.save();
+    assert.equal(out.state.plotHarvest[plot.id], 90, plot.id + ' ' + plot.name);
+    assert.equal(out.state.rubles, 1100, plot.id);
+    g.click('btn-touch-act'); assert.equal(g.save().state.plotHarvest[plot.id], 90, plot.id);
+    g.dom.window.close();
+  }
+});
+
+test('цены растут от заработка, а не от денег в кошельке; покупки учитывают новую цену', () => {
+  const d = expansionSeed(); d.state.rubles = 5000; d.state.upgrades.cleared = true;
+  d.state.economy = { earned: 19970 }; d.state.territory = { owned: {} };
+  let g = atPosition(d, 2355, 850); g.click('btn-touch-act'); let out = g.save();
+  assert.equal(out.state.rubles, 5030); assert.equal(out.state.economy.earned, 20000);
+  g.click('btn-shop'); assert.match(g.w.document.querySelector('[data-economy]').textContent, /\+10%/);
+  const button = g.w.document.querySelector('[data-vehicle="quad"]');
+  assert.match(button.textContent.replace(/\s/g, ''), /3080/); button.click(); out = g.save();
+  assert.equal(out.state.rubles, 1950); assert.equal(out.state.economy.earned, 20000);
+  g.dom.window.close();
+  out.state.rubles = 1e9; out.state.economy = { earned: 0 };
+  g = atPosition(out, 640, 1510); g.click('btn-shop');
+  assert.match(g.w.document.querySelector('[data-economy]').textContent, /\+0%/);
+  g.dom.window.close();
+});
+
+test('ягоды собираются летом раз за день, не зимой, и сохраняются', () => {
+  const d = expansionSeed(); d.state.season = 'summer';
+  let g = atPosition(d, 2355, 850); g.click('btn-touch-act'); let out = g.save();
+  assert.equal(out.state.rubles, 1030); assert.equal(out.state.expansion.berryMask & 4, 4);
+  g.click('btn-touch-act'); assert.equal(g.save().state.rubles, 1030); g.dom.window.close();
+  g = atPosition(out, 2355, 850); g.click('btn-touch-act'); assert.equal(g.save().state.rubles, 1030); g.dom.window.close();
+  out.state.day++; g = atPosition(out, 2355, 850); g.click('btn-touch-act'); out = g.save(); assert.equal(out.state.rubles, 1060); g.dom.window.close();
+  out.state.day++; out.state.season = 'winter'; g = atPosition(out, 2355, 850); g.click('btn-touch-act'); assert.equal(g.save().state.rubles, 1060); g.dom.window.close();
+});
+
+test('шабашки выполняются у соседей и ограничены одним разом в игровой день', () => {
+  for (const [id, x, y, reward] of [['wiring',780,1025,140],['bulb',1060,1025,90],['antenna',1620,1025,130],['gas',1900,1025,150],['battery',1340,1025,140]]) {
+    const d = expansionSeed(); let g = atPosition(d, 640,1510); g.click('btn-shop');
+    g.w.document.querySelector(`[data-job="${id}"]`).click(); let out = g.save(); assert.equal(out.state.errands.active.id,id); g.dom.window.close();
+    g = atPosition(out,x,y); g.click('btn-touch-act'); out = g.save();
+    assert.equal(out.state.rubles,1000+reward,id); assert.equal(out.state.errands.active,null,id);
+    assert.equal(out.state.errands.completed[id],out.state.day,id); g.dom.window.close();
+    g = atPosition(out,640,1510); g.click('btn-shop'); assert.equal(g.w.document.querySelector(`[data-job="${id}"]`).disabled,true,id); g.dom.window.close();
+  }
+});
+
+test('расчистка снега требует зиму и Ниву с отвалом', () => {
+  const d = expansionSeed(); d.state.errands = { active: { id: 'snow', step: 0 }, completed: {} }; d.state.season = 'winter';
+  let g = atPosition(d,780,515); g.click('btn-touch-act'); let out=g.save();
+  assert.equal(out.state.errands.active.id,'snow'); assert.equal(out.state.rubles,1000); g.dom.window.close();
+  out.state.vehicleIdx=2; out.state.ownedVehicles=[true,true,true]; out.state.season='summer';
+  g=atPosition(out,780,515); g.click('btn-touch-act'); out=g.save(); assert.equal(out.state.rubles,1000); g.dom.window.close();
+  out.state.season='winter'; g=atPosition(out,780,515); g.click('btn-touch-act'); out=g.save(); assert.equal(out.state.rubles,1180); assert.equal(out.state.errands.active,null); g.dom.window.close();
+});
+
+test('поездки требуют выбранный транспорт и два этапа; остановка добавляет дзен', () => {
+  for (const [id,vehicle,x,y,dx,dy,reward] of [['quad',3,780,1025,1620,1025,160],['moto',4,1620,1025,780,1025,160],['stop',2,1060,1025,1160,1710,70]]) {
+    const d=expansionSeed(); d.state.zen=50; d.state.errands={active:{id,step:0},completed:{}};
+    let g=atPosition(d,x,y); g.click('btn-touch-act'); let out=g.save(); assert.equal(out.state.errands.active.step,0,id); g.dom.window.close();
+    out.state.vehicleIdx=vehicle; out.state.ownedVehicles=[true,true,true,true,true];
+    g=atPosition(out,x,y); g.click('btn-touch-act'); out=g.save(); assert.equal(out.state.errands.active.step,1,id); assert.equal(out.state.rubles,1000,id); g.dom.window.close();
+    g=atPosition(out,dx,dy); g.click('btn-touch-act'); out=g.save(); assert.equal(out.state.rubles,1000+reward,id); assert.equal(out.state.errands.active,null,id);
+    if(id==='stop') assert.equal(out.state.zen,70); g.dom.window.close();
+  }
+});
+
+test('заказ на уголь требует три куска и тратит их только при выполнении', () => {
+  const d=expansionSeed(); d.state.errands={active:{id:'coal',step:0},completed:{}}; d.state.expansion.coal=2;
+  let g=atPosition(d,1900,1025); g.click('btn-touch-act'); let out=g.save(); assert.equal(out.state.rubles,1000); assert.equal(out.state.expansion.coal,2); g.dom.window.close();
+  out.state.expansion.coal=3; g=atPosition(out,1900,1025); g.click('btn-touch-act'); out=g.save();
+  assert.equal(out.state.rubles,1300); assert.equal(out.state.expansion.coal,0); assert.equal(out.state.errands.active,null); g.dom.window.close();
+});
+
+test('уголь тратится на улучшение мастерской, которое повышает награду за шабашки', () => {
+  const d=expansionSeed(); d.state.expansion.coal=3;
+  let g=atPosition(d,640,1510); g.click('btn-shop');
+  assert.equal(g.w.document.querySelector('[data-coalwork="forge"]').disabled,true); let out=g.save(); g.dom.window.close();
+  out.state.expansion.coal=4; g=atPosition(out,640,1510); g.click('btn-shop'); g.w.document.querySelector('[data-coalwork="forge"]').click(); out=g.save();
+  assert.equal(out.state.rubles,600); assert.equal(out.state.expansion.coal,0); assert.equal(out.state.expansion.forge,true);
+  g.w.document.querySelector('[data-job="bulb"]').click(); out=g.save(); g.dom.window.close();
+  g=atPosition(out,1060,1025); g.click('btn-touch-act'); out=g.save(); assert.equal(out.state.rubles,720); g.dom.window.close();
+});
+
+test('высокий заработок ограничивает рост цен, не затрагивает цену участка и переживает сохранение', () => {
+  const d=expansionSeed(); d.state.economy={earned:1e9}; d.state.upgrades.cleared=true; d.state.rubles=10000;
+  let g=atPosition(d,640,1510); g.click('btn-shop'); assert.match(g.w.document.querySelector('[data-economy]').textContent,/\+50%/);
+  assert.match(g.w.document.querySelector('[data-vehicle="quad"]').textContent.replace(/\s/g,''),/4200/);
+  assert.match(g.w.document.querySelector('[data-land="0_nt"]').textContent.replace(/\s/g,''),/5000/);
+  const out=g.save(); g.dom.window.close(); g=atPosition(out,640,1510); g.click('btn-shop');
+  assert.match(g.w.document.querySelector('[data-economy]').textContent,/\+50%/); g.dom.window.close();
+});
+
+test('таймеры новых грядок независимы и не идут на паузе или после загрузки', () => {
+  const d=expansionSeed(); d.state.territory={owned:{'0_nt':true,'0_nb':true}}; d.state.plotHarvest={'0_nt':20,'0_nb':60};
+  let g=atPosition(d,640,1510); g.click('btn-pause'); for(let i=0;i<6;i++) g.frame(100+50*i);
+  let out=g.save(); assert.equal(out.state.plotHarvest['0_nt'],20); assert.equal(out.state.plotHarvest['0_nb'],60); g.dom.window.close();
+  g=atPosition(out,640,1510); out=g.save(); assert.equal(out.state.plotHarvest['0_nt'],20); assert.equal(out.state.plotHarvest['0_nb'],60);
+  g.frame(100); g.frame(150); out=g.save(); assert.ok(out.state.plotHarvest['0_nt']<20); assert.ok(out.state.plotHarvest['0_nb']<60); g.dom.window.close();
+});
+
+test('старое сохранение переносится без потери угля, участков и ценовой надбавки', () => {
+  const d=expansionSeed(); delete d.state.economy; delete d.state.plotHarvest; delete d.state.errands;
+  d.state.expansion.coal=7; d.state.rubles=9000; d.state.territory={owned:{'0_nt':true}};
+  const g=atPosition(d,640,1510); const out=g.save(); assert.equal(out.state.expansion.coal,7); assert.equal(out.state.rubles,9000);
+  assert.equal(out.state.economy.earned,0); assert.equal(out.state.territory.owned['0_nt'],true); assert.equal(out.state.errands.active,null);
+  g.click('btn-shop'); assert.match(g.w.document.querySelector('[data-economy]').textContent,/\+0%/); g.dom.window.close();
+});
