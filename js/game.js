@@ -4855,7 +4855,7 @@
       const lower = document.createElement('button'); lower.className = 'mini-btn'; lower.dataset.flagLower = 'true'; lower.textContent = 'Снять флаг';
       lower.addEventListener('click', () => { state.flagpole.selected = ''; flagCatalogOpen = true; saveGame(); openShop(); }); flagSec.appendChild(lower);
     }
-    const flagCatalog = document.createElement('details'); flagCatalog.className = 'land-catalog flag-catalog'; flagCatalog.open = flagCatalogOpen;
+    const flagCatalog = document.createElement('details'); flagCatalog.className = 'flag-catalog'; flagCatalog.open = flagCatalogOpen;
     flagCatalog.addEventListener('toggle', () => { flagCatalogOpen = flagCatalog.open; });
     const flagSummary = document.createElement('summary'); flagSummary.textContent = '🏳️ Каталог флагов'; flagCatalog.appendChild(flagSummary);
     const flagCards = document.createElement('div'); flagCards.className = 'shop-cards-grid';
