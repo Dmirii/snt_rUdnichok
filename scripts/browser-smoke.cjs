@@ -39,6 +39,8 @@ async function checkDevice(label, options) {
     await page.locator('#btn-continue').click();
     await page.locator('#start-overlay').waitFor({ state: 'hidden', timeout: 10000 });
     await page.locator('#btn-shop').click();
+    assert.equal(await page.locator('[data-expansion="fertilizer"]').isVisible(), true);
+    await page.locator('[data-shop-tab="plots"]').click();
     await page.locator('[data-plot="buy"]').click();
     await page.locator('[data-plot="greenhouse"]').click();
     await page.locator('.land-catalog > summary').click();
@@ -49,6 +51,7 @@ async function checkDevice(label, options) {
     assert.match((await page.locator('[data-land="0_nb"]').textContent()).replace(/\s/g, ''), /14500/);
     await page.locator('[data-land="spring0"]').click();
     assert.equal(await page.locator('[data-land="spring0"]').isDisabled(), true);
+    await page.locator('[data-shop-tab="festival"]').click();
     assert.match(await page.locator('[data-festival-status]').textContent(), /Новый год/);
     await page.locator('[data-festival="preview"]').selectOption('victory');
     assert.match(await page.locator('[data-festival-status]').textContent(), /Просмотр.*Победы/);
@@ -90,6 +93,7 @@ async function checkDevice(label, options) {
     assert.equal(spring.rubles, 530); assert.ok(spring.springPlot.cooldown > 89 && spring.springPlot.cooldown <= 90);
     await page.locator('#btn-shop').click();
     assert.match(await page.locator('[data-economy]').textContent(), /Цены магазина/);
+    await page.locator('[data-shop-tab="jobs"]').click();
     await page.locator('[data-job="wiring"]').click();
     await page.evaluate(() => {
       window.RODNICHOK_NATIVE.onAppPause();
@@ -113,6 +117,7 @@ async function checkDevice(label, options) {
     await page.locator('#btn-continue').click();
     await page.locator('#start-overlay').waitFor({ state: 'hidden', timeout: 10000 });
     await page.locator('#btn-shop').click();
+    await page.locator('[data-shop-tab="kvass"]').click();
     for (const id of ['device', 'wort', 'sugar', 'yeast', 'start']) await page.locator(`[data-kvass="${id}"]`).click();
     let kvass = await page.evaluate(() => JSON.parse(localStorage.getItem('rodnichok_save_v1')).state.kvass);
     assert.equal(kvass.device, true); assert.equal(kvass.remaining, 60); assert.equal(kvass.wort, 0);
@@ -127,9 +132,11 @@ async function checkDevice(label, options) {
     await page.locator('#start-overlay').waitFor({ state: 'hidden', timeout: 10000 });
     await page.waitForFunction(() => JSON.parse(localStorage.getItem('rodnichok_save_v1')).state.kvass.stock === 3, undefined, { timeout: 10000 });
     await page.locator('#btn-shop').click();
+    await page.locator('[data-shop-tab="kvass"]').click();
     await page.locator('[data-kvass="sell"]').click();
     const sale = await page.evaluate(() => JSON.parse(localStorage.getItem('rodnichok_save_v1')).state);
     assert.equal(sale.kvass.stock, 2); assert.equal(sale.rubles, 2200);
+    await page.locator('[data-shop-tab="garden"]').click();
     await page.locator('[data-flagpole="build"]').click();
     assert.equal(await page.locator('.flag-catalog').evaluate(el => el.open), true);
     const pixel = await page.locator('[aria-label="Предпросмотр: Россия"]').evaluate(canvas => Array.from(canvas.getContext('2d').getImageData(24, 48, 1, 1).data));
@@ -148,9 +155,21 @@ async function checkDevice(label, options) {
     await page.locator('#btn-continue').click();
     await page.locator('#start-overlay').waitFor({ state: 'hidden', timeout: 10000 });
     await page.locator('#btn-shop').click();
+    await page.locator('[data-shop-tab="garden"]').click();
     assert.match(await page.locator('[data-flag-status]').textContent(), /Россия/);
     await page.locator('.flag-catalog > summary').click();
     assert.equal(await page.locator('[data-flag="zenit"]').textContent(), 'Поднять');
+    await page.locator('[data-close="shop-overlay"]').click();
+    await page.locator('#btn-map').click();
+    assert.equal(await page.locator('#plots-map-canvas').isVisible(), true);
+    assert.equal(await page.locator('#map-plot-select option').count(), 4);
+    await page.locator('#map-toggle-plots').click();
+    assert.equal(await page.locator('#map-toggle-plots').getAttribute('aria-pressed'), 'false');
+    await page.locator('#map-plot-select').selectOption('spring0');
+    await page.locator('#map-route').click();
+    assert.equal(await page.locator('#map-overlay').isHidden(), true);
+    const route = await page.evaluate(() => JSON.parse(localStorage.getItem('rodnichok_save_v1')).pings.current);
+    assert.match(route.label, /№ 0/);
     assert.deepEqual(errors, []);
     console.log(`Browser smoke passed: ${label}`);
   } catch (error) {

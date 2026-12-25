@@ -1183,3 +1183,43 @@ test('купленный флаг не меняется при смене пра
   g=atPosition(out,640,1510,{now:localDate(2027,5,9)}); g.frame(100); out=g.save();
   assert.equal(out.state.flagpole.selected,'russia'); assert.equal(out.state.flagpole.owned.newyear,true); assert.deepEqual(g.errors,[]); g.dom.window.close();
 });
+
+test('карта показывает только собственные участки, ставит ориентир и сохраняет прежнюю цель', () => {
+  const d = expansionSeed(); d.state.extraPlot.owned = true;
+  d.state.territory = { owned: { '0_nt': true, spring0: true } };
+  d.pings = { current: { x: 1800, y: 1000, label: 'Задание соседа', icon: '📍', ttl: 300 }, saved: [] };
+  const g = atPosition(d, 640, 1510);
+  g.click('btn-map');
+  assert.equal(g.visible('map-overlay'), true); assert.equal(g.save().state.paused, true);
+  const select = g.w.document.getElementById('map-plot-select');
+  assert.deepEqual(Array.from(select.options, o => o.value).sort(), ['0_nt', '3_nb', 'home13', 'spring0']);
+  g.click('map-toggle-plots'); assert.equal(g.w.document.getElementById('map-toggle-plots').getAttribute('aria-pressed'), 'false');
+  select.value = 'spring0'; g.click('map-route');
+  assert.equal(g.visible('map-overlay'), false);
+  const out = g.save(); assert.equal(out.pings.current.label, 'Участок № 0 · Родник');
+  assert.equal(out.pings.current.x, 620); assert.equal(out.pings.current.y, 390);
+  assert.ok(out.pings.saved.some(p => p.label === 'Задание соседа'));
+  assert.equal(out.state.extraPlot.owned, true); assert.equal(out.state.territory.owned['0_nt'], true);
+  g.click('btn-map'); assert.equal(g.w.RODNICHOK_NATIVE.onBackPressed(), true);
+  assert.equal(g.visible('map-overlay'), false); assert.equal(g.save().state.paused, false);
+  g.dom.window.close();
+});
+
+test('магазин открывает быстрый доступ, сохраняет выбранный раздел после покупки', () => {
+  const d = expansionSeed(); d.state.upgrades.cleared = true; d.state.upgrades.beds = true; d.state.rubles = 10000;
+  const g = atPosition(d, 640, 1510); g.click('btn-shop');
+  const doc = g.w.document, tab = id => doc.querySelector(`[data-shop-tab="${id}"]`);
+  const fertilizer = () => doc.querySelector('[data-expansion="fertilizer"]');
+  assert.equal(tab('quick').getAttribute('aria-pressed'), 'true');
+  assert.equal(fertilizer().closest('[data-shop-category]').hidden, false);
+  assert.equal(doc.querySelector('[data-plot="buy"]').closest('[data-shop-category]').hidden, true);
+  fertilizer().click(); assert.equal(g.save().state.expansion.fertilizer, true); assert.equal(fertilizer().disabled, true);
+  tab('plots').click(); doc.querySelector('[data-plot="buy"]').click();
+  assert.equal(tab('plots').getAttribute('aria-pressed'), 'true');
+  assert.equal(doc.querySelector('[data-plot="buy"]').closest('[data-shop-category]').hidden, false);
+  assert.equal(g.save().state.extraPlot.owned, true);
+  for (const id of ['build', 'garden', 'vehicles', 'tools', 'jobs', 'kvass', 'pets', 'festival']) {
+    tab(id).click(); assert.ok(Array.from(doc.querySelectorAll('[data-shop-category]')).some(el => !el.hidden && el.dataset.shopCategory === id), id);
+  }
+  g.dom.window.close();
+});
