@@ -1585,3 +1585,8 @@ code { background: #0c120e; color: #f6c445; padding: 1px 5px; border-radius: 4px
   #shop-overlay .shop-summary { margin-bottom: 4px; }
   #plots-map-canvas { max-height: 42vh; width: auto; max-width: 100%; margin: auto; }
 }
+
+[data-credit-target] {
+  max-width: 100%; padding: 8px; color: #f8fff5;
+  background: #18251b; border: 1px solid #80b58a; border-radius: 6px;
+}
