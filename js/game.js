@@ -570,7 +570,8 @@
     springPlot: { cleared: false, cooldown: 0 },
     plotHarvest: {},
     economy: { earned: 0 },
-    errands: { active: null, completed: {} },
+    errands: { active: null, completed: {}, total: 0 },
+    loans: { mortgage: null, auto: null },
     kvass: { device: false, wort: 0, sugar: 0, yeast: 0, remaining: 0, stock: 0 },
     flagpole: { built: false, owned: {}, selected: '' },
     plotFlagpoles: {},
@@ -676,14 +677,86 @@
     return price;
   }
   function money(amount) { return Math.round(amount).toLocaleString('ru-RU'); }
-  function buyPlot(plot) {
-    const price = nextPlotPrice();
-    if (!state.upgrades.cleared || plotOwned(plot) || state.rubles < price) return false;
-    state.rubles -= price;
+  function grantPlot(plot) {
     if (plot.id === SPECIAL_PLOT_ID) { state.extraPlot.owned = true; state.extraPlot.cooldown = 0; }
     else state.territory.owned[plot.id] = true;
     newChat(`Виталич: ${plot.name} теперь ваш! Соседи остаются в своих домах.`);
+  }
+  function buyPlot(plot) {
+    const price = nextPlotPrice();
+    if (!state.upgrades.cleared || plotOwned(plot) || state.rubles < price) return false;
+    state.rubles -= price; grantPlot(plot);
     updateHud(); saveGame(); return true;
+  }
+
+  // Условное кредитование только в игровых рублях, без внешних сервисов.
+  function creditProfile() {
+    const count = value => Number.isFinite(value) ? Math.max(0, Math.floor(value)) : 0;
+    const completed = count(state.stats.ordersDone) + count(state.stats.seasonalDone) + count(state.stats.firesPutOut) + count(state.stats.floodsCleared) + count(state.stats.petsSaved) + count(state.errands.total);
+    const property = ownedPlotCount() * 2 + PLOT_UPGRADES.filter(u => u.id !== 'cleared' && state.upgrades[u.id]).length + state.ownedVehicles.slice(1).filter(Boolean).length;
+    const score = completed + property;
+    if (score >= 15) return { score, down: 10, rate: 8, wait: 20 };
+    if (score >= 5) return { score, down: 15, rate: 14, wait: 40 };
+    return { score, down: 20, rate: 20, wait: 60 };
+  }
+  function creditTarget(type, id) {
+    if (type === 'mortgage' && id === 'house') {
+      const item = PLOT_UPGRADES.find(u => u.id === 'house');
+      return { name: item.name, price: shopPrice(item.cost), available: !state.upgrades.house && !!state.upgrades.bytovka };
+    }
+    if (type === 'mortgage') {
+      const lot = WorldMod.PURCHASABLE_PLOTS.find(p => p.id === id);
+      return lot ? { name: lot.name, price: nextPlotPrice(), available: !!state.upgrades.cleared && !plotOwned(lot), lot } : null;
+    }
+    if (type === 'auto') {
+      const idx = VEHICLES.findIndex(v => v.id === id);
+      if (idx <= 0) return null;
+      return { name: VEHICLES[idx].name, price: shopPrice(VEHICLES[idx].cost), available: !state.ownedVehicles[idx] && (idx !== 2 || !!state.ownedVehicles[1]), idx };
+    }
+    return null;
+  }
+  function creditOffer(type, loan) {
+    const target = creditTarget(type, loan.target);
+    if (!target || !target.available) return null;
+    const down = Math.ceil(target.price * loan.down / 100);
+    const principal = target.price - down;
+    const balance = Math.ceil(principal * (100 + loan.rate) / 100);
+    return { ...target, down, balance, payment: Math.ceil(balance / 6) };
+  }
+  function creditGrant(type, loan, offer) {
+    if (type === 'mortgage' && loan.target === 'house') {
+      state.upgrades.house = true; state.zen = Math.min(100, state.zen + 25); state.rep += 12;
+      WorldMod.invalidate();
+      if (!expansion().boating && WorldMod.isBlocked(player.x, player.y, player.r)) {
+        const safe = WorldMod.findSafePoint(player.x, player.y, player.r); player.x = safe.x; player.y = safe.y;
+      }
+      focusNextGoal(true);
+    } else if (type === 'mortgage') grantPlot(offer.lot);
+    else { state.ownedVehicles[offer.idx] = true; state.vehicleIdx = offer.idx; }
+  }
+  function creditTick(dt) {
+    for (const type of ['mortgage', 'auto']) {
+      const loan = state.loans[type];
+      if (!loan || loan.status !== 'review') continue;
+      loan.wait = Math.max(0, loan.wait - dt);
+      if (loan.wait === 0) {
+        loan.status = 'approved';
+        newChat(`${type === 'mortgage' ? 'Ипотека' : 'Автокредит'}: заявка одобрена. Условия и оформление — в разделе «Кредиты».`);
+        saveGame();
+      }
+    }
+  }
+  function creditNewDay() {
+    // После начисления дохода и взносов; ипотека списывается первой.
+    for (const type of ['mortgage', 'auto']) {
+      const loan = state.loans[type];
+      if (!loan || loan.status !== 'active' || state.day < loan.nextDay) continue;
+      const due = Math.min(loan.balance, loan.overdue + loan.payment);
+      const paid = Math.min(due, Math.max(0, Math.floor(state.rubles)));
+      state.rubles -= paid; loan.balance -= paid; loan.overdue = due - paid; loan.nextDay = state.day + 1;
+      if (loan.balance <= 0) { state.loans[type] = null; newChat(`${type === 'mortgage' ? 'Ипотека' : 'Автокредит'} погашен!`); }
+      else if (loan.overdue > 0) newChat(`Платёж по кредиту: оплачено ${money(paid)} ₽, просрочено ${money(loan.overdue)} ₽. Пени нет.`);
+    }
   }
 
   const FESTIVALS = [
@@ -2574,9 +2647,11 @@
         floatText(player.x, player.y - 88, `🏡 Участки: +${money(landIncome)} ₽`, '#68d391');
       }
       newHomesteadDay();
+      creditNewDay();
       saveGame();
     }
 
+    creditTick(wDt);
     updateHomestead(wDt);
     if (state.extraPlot.cooldown > 0) state.extraPlot.cooldown = Math.max(0, state.extraPlot.cooldown - wDt);
     if (state.springPlot.cooldown > 0) state.springPlot.cooldown = Math.max(0, state.springPlot.cooldown - wDt);
@@ -3119,7 +3194,7 @@
         } else {
           if (job.coal) expansion().coal -= job.coal;
           const reward = jobReward(job); earnRubles(reward); state.rep += 5; state.zen = Math.min(100, state.zen + (job.zen || 5));
-          state.errands.completed[job.id] = state.day; state.errands.active = null;
+          state.errands.completed[job.id] = state.day; state.errands.total++; state.errands.active = null;
           floatText(player.x, player.y - 26, `🤝 Выполнено: +${reward} ₽`, '#68d391');
           newChat('Спасибо за помощь, сосед!'); pingTarget = null; focusNextGoal(true);
         }
@@ -4564,11 +4639,17 @@
     return [{ id: 'home13', name: 'Участок № 13 · ваш дом', x: 600, y: 1510 },
       ...WorldMod.PURCHASABLE_PLOTS.filter(plotOwned)];
   }
+  function mapHarvestReady(lot) {
+    if (lot.id === 'home13') return harvestReady && !!(state.upgrades.beds || state.upgrades.orchard || state.upgrades.greenhouse);
+    if (lot.id === SPECIAL_PLOT_ID) return state.extraPlot.owned && state.extraPlot.cooldown <= 0;
+    if (lot.id === 'spring0') return !!state.territory.owned.spring0 && state.springPlot.cleared && state.springPlot.cooldown <= 0;
+    return plotOwned(lot) && plotGarden(lot) && !(state.plotHarvest[lot.id] > 0);
+  }
   function drawPlotMarkers(ctx, width, height, radius) {
     if (!showPlotMarkers) return;
     ownedMapPlots().forEach(lot => {
       ctx.beginPath(); ctx.arc(lot.x * width / WorldMod.W, lot.y * height / WorldMod.H, radius, 0, Math.PI * 2);
-      ctx.fillStyle = '#35e389'; ctx.fill(); ctx.strokeStyle = '#102d1b'; ctx.lineWidth = 1.5; ctx.stroke();
+      ctx.fillStyle = mapHarvestReady(lot) ? '#f04343' : '#35e389'; ctx.fill(); ctx.strokeStyle = '#102d1b'; ctx.lineWidth = 1.5; ctx.stroke();
     });
   }
   function renderPlotsMap() {
@@ -4596,7 +4677,7 @@
   }
   function openPlotsMap() {
     const select = $('map-plot-select'); select.innerHTML = '';
-    ownedMapPlots().forEach(lot => { const option = document.createElement('option'); option.value = lot.id; option.textContent = lot.name; select.appendChild(option); });
+    ownedMapPlots().forEach(lot => { const option = document.createElement('option'); option.value = lot.id; option.textContent = lot.name + (mapHarvestReady(lot) ? ' · урожай готов' : ''); select.appendChild(option); });
     $('map-overlay').classList.remove('hidden'); syncModalPause(); renderPlotsMap();
   }
   function routeToMapPlot() {
@@ -4829,6 +4910,74 @@
   }
 
   let activeShopTab = 'quick';
+  const creditSelection = { mortgage: '', auto: '' };
+  function creditSection() {
+    const section = document.createElement('div'); section.className = 'shop-section homestead-section';
+    section.dataset.shopCategory = 'credit';
+    const heading = document.createElement('h3'); heading.textContent = '🏦 Ипотека и автокредит'; section.appendChild(heading);
+    const profile = creditProfile();
+    const info = document.createElement('p');
+    info.textContent = `Игровой рейтинг: ${profile.score} (выполненные задания и имущество). Текущие условия: взнос ${profile.down}%, фиксированная переплата ${profile.rate}% от суммы займа, рассмотрение ${profile.wait} с игрового времени. Больше заданий и имущества улучшают условия. Это игровые рубли, не реальные финансовые услуги.`;
+    section.appendChild(info);
+    const rules = document.createElement('p');
+    rules.textContent = 'Одновременно можно иметь по одной заявке или кредиту каждого вида. Сумма и платежи показываются до оформления. После выдачи — до шести ежедневных платежей; при нехватке денег остаток становится просрочкой без пени и конфискации. Досрочное погашение без комиссии. На паузе и в закрытой игре время не идёт.';
+    section.appendChild(rules);
+    for (const type of ['mortgage', 'auto']) {
+      const loan = state.loans[type];
+      const box = document.createElement('div'); box.className = 'shop-item'; box.dataset.credit = type;
+      const title = document.createElement('h4'); title.textContent = type === 'mortgage' ? '🏡 Ипотека · дом или участок' : '🚗 Автокредит · техника'; box.appendChild(title);
+      const status = document.createElement('p'); status.dataset.creditStatus = type; box.appendChild(status);
+      function action(id, label, disabled, fn) {
+        const button = document.createElement('button'); button.type = 'button'; button.className = 'mini-btn'; button.dataset.creditAction = `${type}-${id}`;
+        button.textContent = label; button.disabled = disabled; button.addEventListener('click', fn); box.appendChild(button);
+      }
+      if (!loan) {
+        const ids = type === 'mortgage' ? ['house', ...WorldMod.PURCHASABLE_PLOTS.map(lot => lot.id)] : VEHICLES.slice(1).map(v => v.id);
+        const choices = ids.map(id => ({ id, target: creditTarget(type, id) })).filter(entry => entry.target && entry.target.available);
+        if (!choices.some(entry => entry.id === creditSelection[type])) creditSelection[type] = choices.length ? choices[0].id : '';
+        const select = document.createElement('select'); select.dataset.creditTarget = type; select.setAttribute('aria-label', type === 'mortgage' ? 'Объект ипотеки' : 'Техника в кредит');
+        choices.forEach(entry => { const option = document.createElement('option'); option.value = entry.id; option.textContent = `${entry.target.name} · ${money(entry.target.price)} ₽`; select.appendChild(option); });
+        select.value = creditSelection[type];
+        select.addEventListener('change', () => { creditSelection[type] = select.value; openShop(); const next = document.querySelector(`[data-credit-target="${type}"]`); if (next) next.focus(); });
+        box.appendChild(select);
+        const offer = creditOffer(type, { target: creditSelection[type], down: profile.down, rate: profile.rate });
+        status.textContent = offer
+          ? `Стоимость ${money(offer.price)} ₽ · взнос ${money(offer.down)} ₽ · долг ${money(offer.balance)} ₽ · платёж до ${money(offer.payment)} ₽ в игровой день. Условия фиксируются в заявке, цена может измениться до оформления.`
+          : 'Нет доступных объектов. Для участка нужна расчистка, для дома — бытовка, для внедорожника — мотоблок.';
+        action('apply', 'Подать заявку', !offer, () => {
+          if (state.loans[type] || !creditOffer(type, { target: creditSelection[type], down: profile.down, rate: profile.rate })) return;
+          state.loans[type] = { status: 'review', target: creditSelection[type], down: profile.down, rate: profile.rate, wait: profile.wait };
+          saveGame(); openShop();
+        });
+      } else if (loan.status === 'review' || loan.status === 'approved') {
+        const target = creditTarget(type, loan.target);
+        const offer = creditOffer(type, loan);
+        status.textContent = !offer ? `Объект «${target ? target.name : 'недоступен'}» уже куплен или недоступен. Отмените заявку.`
+          : loan.status === 'review' ? `Заявка: ${target.name}. Рассмотрение: ${Math.ceil(loan.wait)} с игрового времени. Закройте магазин, чтобы время шло. Взнос ${loan.down}%, переплата ${loan.rate}% от займа.`
+          : `Одобрено: ${target.name}. Цена ${money(offer.price)} ₽; взнос ${money(offer.down)} ₽; долг ${money(offer.balance)} ₽, до ${money(offer.payment)} ₽ в день. Переплата за весь срок: ${money(offer.balance - (offer.price - offer.down))} ₽. Цена проверяется при оформлении.`;
+        if (loan.status === 'approved') action('accept', 'Оформить и получить', !offer || state.rubles < offer.down, () => {
+          const current = state.loans[type]; const now = current && creditOffer(type, current);
+          if (current !== loan || !now || !offer || now.price !== offer.price || state.rubles < now.down) { openShop(); return; }
+          state.rubles -= now.down; creditGrant(type, loan, now);
+          state.loans[type] = { status: 'active', target: loan.target, balance: now.balance, payment: now.payment, overdue: 0, nextDay: state.day + 1 };
+          updateHud(); saveGame(); openShop();
+        });
+        action('cancel', 'Отменить заявку', false, () => { if (state.loans[type] === loan) state.loans[type] = null; saveGame(); openShop(); });
+      } else {
+        const target = creditTarget(type, loan.target);
+        status.textContent = `${target ? target.name : 'Объект'}: остаток ${money(loan.balance)} ₽ · платёж до ${money(loan.payment)} ₽ в день · просрочка ${money(loan.overdue)} ₽ · следующий платёж: день ${loan.nextDay}.`;
+        action('repay', `Погасить сейчас до ${money(Math.min(loan.balance, Math.max(0, Math.floor(state.rubles))))} ₽`, state.rubles < 1, () => {
+          if (state.loans[type] !== loan) return;
+          const paid = Math.min(loan.balance, Math.max(0, Math.floor(state.rubles)));
+          state.rubles -= paid; loan.balance -= paid; loan.overdue = Math.max(0, loan.overdue - paid);
+          if (loan.balance <= 0) state.loans[type] = null;
+          updateHud(); saveGame(); openShop();
+        });
+      }
+      section.appendChild(box);
+    }
+    return section;
+  }
   function openShop() {
     state.paused = true;
     el.shopRubles.textContent = `${state.rubles} ₽`;
@@ -5391,6 +5540,7 @@
       else extra.appendChild(row);
     });
     el.shopGrid.appendChild(extra);
+    el.shopGrid.appendChild(creditSection());
     // Один раздел виден за раз; DOM и обработчики покупок остаются прежними.
     [[propertySec, 'plots'], [flagSec, 'garden'], [kvSec, 'kvass'], [festivalSec, 'festival'],
       [homeSec, 'pets'], [plotSec, 'build'], [vehSec, 'vehicles'], [toolsSec, 'tools'],
@@ -5715,7 +5865,7 @@
         state.economy = { earned: Number.isFinite(earned) ? Math.max(0, Math.min(1e15, earned)) : 0 };
         const errands = d.state.errands && typeof d.state.errands === 'object' ? d.state.errands : {};
         const activeJob = errands.active && JOBS.find(j => j.id === errands.active.id);
-        state.errands = { active: activeJob ? { id: activeJob.id, step: activeJob.destination && errands.active.step === 1 ? 1 : 0 } : null, completed: {} };
+        state.errands = { active: activeJob ? { id: activeJob.id, step: activeJob.destination && errands.active.step === 1 ? 1 : 0 } : null, completed: {}, total: Number.isSafeInteger(errands.total) && errands.total >= 0 ? Math.min(errands.total, 1000000) : 0 };
         JOBS.forEach(j => { const day = errands.completed && errands.completed[j.id]; if (Number.isInteger(day) && day > 0 && day <= state.day) state.errands.completed[j.id] = day; });
         state.festivals = Object.assign({ preview: '', claims: {} }, d.state.festivals && typeof d.state.festivals === 'object' ? d.state.festivals : {});
         if (!FESTIVALS.some(f => f.id === state.festivals.preview)) state.festivals.preview = '';
@@ -5749,6 +5899,19 @@
           for (let i = 1; i <= state.vehicleIdx; i++) state.ownedVehicles[i] = true;
         }
         state.ownedVehicles[state.vehicleIdx] = true;
+        const savedLoans = d.state.loans && typeof d.state.loans === 'object' ? d.state.loans : {};
+        state.loans = { mortgage: null, auto: null };
+        for (const type of ['mortgage', 'auto']) {
+          const loan = savedLoans[type];
+          if (!loan || typeof loan !== 'object' || !creditTarget(type, loan.target)) continue;
+          if (loan.status === 'review' || loan.status === 'approved') {
+            if (![10, 15, 20].includes(loan.down) || ![8, 14, 20].includes(loan.rate) || !Number.isFinite(loan.wait)) continue;
+            state.loans[type] = { status: loan.status, target: loan.target, down: loan.down, rate: loan.rate, wait: Math.max(0, Math.min(60, loan.wait)) };
+          } else if (loan.status === 'active' && Number.isSafeInteger(loan.balance) && loan.balance > 0 && loan.balance <= 1e15 && Number.isSafeInteger(loan.payment) && loan.payment > 0 && Number.isSafeInteger(loan.nextDay) && loan.nextDay > 0) {
+            state.loans[type] = { status: 'active', target: loan.target, balance: loan.balance, payment: loan.payment, nextDay: loan.nextDay,
+              overdue: Number.isSafeInteger(loan.overdue) ? Math.max(0, Math.min(loan.balance, loan.overdue)) : 0 };
+          }
+        }
         if (state.bestiary.chernyi && state.story.blackDachnik < 1) state.story.blackDachnik = 1;
         if (state.bestiary.chudishe && state.story.vinokurka < 1) state.story.vinokurka = 1;
         if (state.lettersFound.r && state.story.blackDachnik < 3) state.story.blackDachnik = 3;

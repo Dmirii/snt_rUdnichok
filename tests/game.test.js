@@ -29,6 +29,8 @@ function boot(storage = {}, options = {}) {
   const ctx = new Proxy({}, {
     get(target, key) {
       if (key in target) return target[key];
+      if (key === 'arc' && options.arcFills) return (x, y) => { target.lastArc = [x, y]; };
+      if (key === 'fill' && options.arcFills) return () => { if (target.lastArc) options.arcFills.push({ point: target.lastArc, color: target.fillStyle }); };
       if (key === 'moveTo' && options.drawCalls) return (x, y) => options.drawCalls.push([x, y]);
       if (key === 'measureText') return text => ({ width: String(text).length * 8 });
       if (key === 'createLinearGradient' || key === 'createRadialGradient') return () => gradient;
@@ -1326,4 +1328,123 @@ test('жёлто-синий флаг заменён фиолетово-белы�
   assert.match(card.textContent, /Фиолетовый · белый/); assert.equal(g.w.document.querySelector('[data-flag="rostov"]').textContent, 'Поднят ✓');
   assert.equal(g.w.document.querySelector('[aria-label="Предпросмотр: Жёлтый · синий"]'), null);
   assert.equal(g.save().state.flagpole.selected, 'rostov'); assert.equal(g.save().state.flagpole.owned.rostov, true); g.dom.window.close();
+});
+
+test('карта окрашивает готовый урожай в красный и подписывает статус в списке', () => {
+  const d = expansionSeed(); d.state.upgrades.beds = true; d.meta.harvestReady = true;
+  d.state.extraPlot.owned = true; d.state.extraPlot.cooldown = 0;
+  d.state.territory.owned = { '0_nt': true, '0_nb': true, spring0: true };
+  d.state.springPlot = { cleared: false, cooldown: 0 }; d.state.plotHarvest = { '0_nb': 30 };
+  const arcs = [], g = atPosition(d, 640, 1510, { arcFills: arcs }); arcs.length = 0; g.click('btn-map');
+  const options = Array.from(g.w.document.querySelectorAll('#map-plot-select option'));
+  const opt = id => options.find(o => o.value === id).textContent;
+  assert.match(opt('home13'), /урожай готов/); assert.match(opt('3_nb'), /урожай готов/);
+  assert.match(opt('0_nt'), /урожай готов/); assert.doesNotMatch(opt('0_nb'), /урожай готов/); assert.doesNotMatch(opt('spring0'), /урожай готов/);
+  const dots = arcs.filter(a => a.color === '#f04343' || a.color === '#35e389');
+  assert.equal(dots.filter(a => a.color === '#f04343').length, 3);
+  assert.equal(dots.filter(a => a.color === '#35e389').length, 2);
+  assert.match(g.w.document.querySelector('.map-legend').textContent, /🔴 Урожай готов/);
+  g.dom.window.close();
+  d.meta.harvestReady = false; d.state.springPlot.cleared = true; d.state.extraPlot.cooldown = 12;
+  const h = atPosition(d, 640, 1510); h.click('btn-map');
+  const texts = Object.fromEntries(Array.from(h.w.document.querySelectorAll('#map-plot-select option'), o => [o.value, o.textContent]));
+  assert.match(texts.spring0, /урожай готов/); assert.doesNotMatch(texts.home13, /урожай готов/); assert.doesNotMatch(texts['3_nb'], /урожай готов/);
+  h.dom.window.close();
+});
+
+test('рейтинг заданий и имущества снижает взнос и переплату и ускоряет рассмотрение', () => {
+  const base = expansionSeed(); base.state.upgrades.cleared = true;
+  let g = atPosition(base, 640, 1510); g.click('btn-shop');
+  let text = g.w.document.querySelector('[data-shop-category="credit"]').textContent;
+  assert.match(text, /рейтинг: 0/); assert.match(text, /взнос 20%/); assert.match(text, /переплата 20%/); assert.match(text, /рассмотрение 60 с/);
+  g.dom.window.close();
+  base.state.stats.ordersDone = 5;
+  g = atPosition(base, 640, 1510); g.click('btn-shop'); text = g.w.document.querySelector('[data-shop-category="credit"]').textContent;
+  assert.match(text, /взнос 15%/); assert.match(text, /переплата 14%/); assert.match(text, /рассмотрение 40 с/); g.dom.window.close();
+  base.state.territory.owned = { '0_nt': true, '0_nb': true, spring0: true }; base.state.errands.total = 4;
+  g = atPosition(base, 640, 1510); g.click('btn-shop'); text = g.w.document.querySelector('[data-shop-category="credit"]').textContent;
+  assert.match(text, /рейтинг: 15/); assert.match(text, /взнос 10%/); assert.match(text, /переплата 8%/); assert.match(text, /рассмотрение 20 с/); g.dom.window.close();
+});
+
+test('заявка на ипотеку ждёт игрового времени, оформляется отдельно и сохраняет покупку', () => {
+  const d = expansionSeed(); d.state.upgrades.cleared = true; d.state.rubles = 2000;
+  let g = atPosition(d, 640, 1510); g.click('btn-shop');
+  const doc = g.w.document, select = doc.querySelector('[data-credit-target="mortgage"]');
+  select.value = '3_nb'; select.dispatchEvent(new g.w.Event('change', { bubbles: true }));
+  doc.querySelector('[data-credit-action="mortgage-apply"]').click();
+  let out = g.save(); assert.equal(out.state.loans.mortgage.status, 'review'); assert.equal(out.state.loans.mortgage.wait, 60);
+  assert.equal(out.state.rubles, 2000); assert.equal(out.state.extraPlot.owned, false);
+  for (let i = 0; i < 10; i++) g.frame(100 + 50 * i);
+  out = g.save(); assert.equal(out.state.loans.mortgage.wait, 60); g.dom.window.close();
+  out.state.loans.mortgage.wait = 0.05;
+  g = atPosition(out, 640, 1510); g.frame(100); g.frame(150); g.frame(200);
+  out = g.save(); assert.equal(out.state.loans.mortgage.status, 'approved'); assert.equal(out.state.rubles, 2000);
+  g.click('btn-shop'); assert.match(g.w.document.querySelector('[data-credit-status="mortgage"]').textContent.replace(/\s/g,''), /взнос1000₽;долг4800₽/);
+  g.w.document.querySelector('[data-credit-action="mortgage-accept"]').click(); out = g.save();
+  assert.equal(out.state.rubles, 1000); assert.equal(out.state.extraPlot.owned, true);
+  assert.equal(out.state.loans.mortgage.balance, 4800); assert.equal(out.state.loans.mortgage.payment, 800); assert.equal(out.state.loans.mortgage.nextDay, 2);
+  g.dom.window.close(); g = atPosition(out, 640, 1510); out = g.save();
+  assert.equal(out.state.extraPlot.owned, true); assert.equal(out.state.loans.mortgage.balance, 4800); assert.deepEqual(g.errors, []); g.dom.window.close();
+});
+
+test('дом по ипотеке и техника в кредит дают прежние игровые улучшения', () => {
+  const d = expansionSeed(); d.state.upgrades.cleared = true; d.state.upgrades.bytovka = true; d.state.rubles = 5000;
+  d.state.loans = { mortgage: { status: 'approved', target: 'house', down: 20, rate: 20, wait: 0 }, auto: { status: 'approved', target: 'motoblock', down: 20, rate: 20, wait: 0 } };
+  let g = atPosition(d, 640, 1510); g.click('btn-shop');
+  g.w.document.querySelector('[data-credit-action="mortgage-accept"]').click();
+  g.w.document.querySelector('[data-credit-action="auto-accept"]').click();
+  const out = g.save(); assert.equal(out.state.upgrades.house, true); assert.equal(out.state.ownedVehicles[1], true);
+  assert.equal(out.state.vehicleIdx, 1); assert.equal(out.state.rubles, 4230);
+  assert.equal(out.state.loans.mortgage.balance, 2496); assert.equal(out.state.loans.auto.balance, 1200);
+  g.dom.window.close();
+});
+
+test('ежедневные платежи не уходят в минус, просрочка не увеличивает долг и доступно досрочное погашение', () => {
+  const d = expansionSeed(); d.state.upgrades.cleared = true; d.state.extraPlot.owned = true; d.state.rubles = 0;
+  d.state.day = 1; d.state.timeMin = 1439.99;
+  d.state.loans = { mortgage: { status: 'active', target: '3_nb', balance: 4800, payment: 800, overdue: 0, nextDay: 2 }, auto: null };
+  let g = atPosition(d, 640, 1510); g.frame(100); g.frame(150); let out = g.save();
+  assert.equal(out.state.rubles, 0); assert.equal(out.state.loans.mortgage.balance, 4700); assert.equal(out.state.loans.mortgage.overdue, 700);
+  assert.equal(out.state.extraPlot.owned, true); g.dom.window.close();
+  out.state.timeMin = 1439.99; g = atPosition(out, 640, 1510); g.frame(100); g.frame(150); out = g.save();
+  assert.equal(out.state.loans.mortgage.balance, 4600); assert.equal(out.state.loans.mortgage.overdue, 1400);
+  g.dom.window.close(); out.state.rubles = 5000; g = atPosition(out, 640, 1510); g.click('btn-shop');
+  g.w.document.querySelector('[data-credit-action="mortgage-repay"]').click(); out = g.save();
+  assert.equal(out.state.loans.mortgage, null); assert.equal(out.state.rubles, 400); assert.equal(out.state.extraPlot.owned, true); g.dom.window.close();
+});
+
+test('заявку нельзя оформить повторно после покупки объекта за наличные', () => {
+  const d = expansionSeed(); d.state.upgrades.cleared = true; d.state.rubles = 7000;
+  d.state.loans = { mortgage: { status: 'approved', target: '3_nb', down: 20, rate: 20, wait: 0 }, auto: null };
+  const g = atPosition(d, 640, 1510); g.click('btn-shop');
+  g.w.document.querySelector('[data-plot="buy"]').click();
+  const out = g.save(); assert.equal(out.state.rubles, 2000); assert.equal(out.state.extraPlot.owned, true);
+  assert.match(g.w.document.querySelector('[data-credit-status="mortgage"]').textContent, /уже куплен или недоступен/);
+  assert.equal(g.w.document.querySelector('[data-credit-action="mortgage-accept"]').disabled, true);
+  g.w.document.querySelector('[data-credit-action="mortgage-cancel"]').click(); assert.equal(g.save().state.loans.mortgage, null); g.dom.window.close();
+});
+
+test('цена ипотеки пересчитывается после покупки другого участка до оформления', () => {
+  const d = expansionSeed(); d.state.upgrades.cleared = true; d.state.rubles = 10000;
+  d.state.loans = { mortgage: { status: 'approved', target: '0_nt', down: 20, rate: 20, wait: 0 }, auto: null };
+  const g = atPosition(d, 640, 1510); g.click('btn-shop');
+  g.w.document.querySelector('[data-land="0_nb"]').click();
+  assert.match(g.w.document.querySelector('[data-credit-status="mortgage"]').textContent.replace(/\s/g, ''), /Цена8500₽;взнос1700₽;долг8160₽/);
+  g.w.document.querySelector('[data-credit-action="mortgage-accept"]').click();
+  const out = g.save(); assert.equal(out.state.rubles, 3300); assert.equal(out.state.loans.mortgage.balance, 8160);
+  assert.equal(out.state.territory.owned['0_nt'], true); assert.equal(out.state.territory.owned['0_nb'], true); g.dom.window.close();
+});
+
+test('при двух кредитах ипотека списывается первой и повторная загрузка не списывает платёж дважды', () => {
+  const d = expansionSeed(); d.state.rubles = 200; d.state.day = 1; d.state.timeMin = 1439.99;
+  d.state.extraPlot.owned = true; d.state.ownedVehicles = [true, true, false, false, false];
+  d.state.loans = {
+    mortgage: { status: 'active', target: '3_nb', balance: 1200, payment: 200, overdue: 0, nextDay: 2 },
+    auto: { status: 'active', target: 'motoblock', balance: 1200, payment: 200, overdue: 0, nextDay: 2 }
+  };
+  let g = atPosition(d, 640, 1510); g.frame(100); g.frame(150); let out = g.save();
+  assert.equal(out.state.rubles, 0); assert.equal(out.state.loans.mortgage.balance, 1000);
+  assert.equal(out.state.loans.auto.balance, 1100); assert.equal(out.state.loans.auto.overdue, 100);
+  g.dom.window.close(); g = atPosition(out, 640, 1510); g.frame(100); g.frame(150); out = g.save();
+  assert.equal(out.state.loans.mortgage.balance, 1000); assert.equal(out.state.loans.auto.balance, 1100); g.dom.window.close();
 });

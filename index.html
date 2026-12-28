@@ -34,7 +34,7 @@
   <link rel="preload" as="image" href="assets/logo-sheet.webp?v=15" fetchpriority="high" />
   <link rel="preload" as="image" href="assets/chars/player_male.jpg" fetchpriority="high" />
   <link rel="preload" as="image" href="assets/chars/player_female.jpg" fetchpriority="high" />
-  <link rel="stylesheet" href="css/style.css?v=34" />
+  <link rel="stylesheet" href="css/style.css?v=35" />
 </head>
 <body data-mode="day" data-season="summer">
   <div id="app">
@@ -119,7 +119,7 @@
         <!-- ПЛАВАЮЩАЯ МИНИКАРТА (ПК) -->
         <div id="minimap-wrap">
           <canvas id="minimap-canvas" width="168" height="120"></canvas>
-          <div id="minimap-label">РОДНИЧОК · ВИНОКУРКА</div>
+          <div id="minimap-label" title="Красная точка — урожай готов">🔴 УРОЖАЙ · РОДНИЧОК</div>
         </div>
 
         <!-- АКТИВНАЯ ЦЕЛЬ / КВЕСТОВЫЙ НАВИГАТОР НА КАРТЕ -->
@@ -263,6 +263,7 @@
           <button type="button" data-shop-tab="vehicles">🚜 Техника</button>
           <button type="button" data-shop-tab="tools">🛠 Инструменты</button>
           <button type="button" data-shop-tab="jobs">🤝 Дела</button>
+          <button type="button" data-shop-tab="credit">🏦 Кредиты</button>
           <button type="button" data-shop-tab="kvass">🥤 Квас</button>
           <button type="button" data-shop-tab="pets">🐾 Собака</button>
           <button type="button" data-shop-tab="festival">🎉 Праздники</button>
@@ -278,7 +279,7 @@
           <h2 id="map-title">🗺️ Карта · мои участки</h2>
           <button class="close-btn" data-close="map-overlay" aria-label="Закрыть карту">✕</button>
         </div>
-        <p class="map-legend">🟢 Ваши участки · 🟡 Вы · ⭕ Текущая цель</p>
+        <p class="map-legend">🔴 Урожай готов · 🟢 Ваши участки · 🟡 Вы · ⭕ Текущая цель</p>
         <canvas id="plots-map-canvas" width="560" height="400" aria-label="Карта СНТ. Выберите участок на карте или в списке ниже."></canvas>
         <div class="map-controls">
           <button id="map-toggle-plots" class="mini-btn" type="button"></button>
@@ -398,9 +399,9 @@
     </div>
   </div>
 
-  <script src="js/version.js?v=41"></script>
+  <script src="js/version.js?v=42"></script>
   <script src="js/audio.js?v=27"></script>
   <script src="js/world.js?v=30"></script>
-  <script src="js/game.js?v=41"></script>
+  <script src="js/game.js?v=42"></script>
 </body>
 </html>

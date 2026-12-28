@@ -167,6 +167,9 @@ async function checkDevice(label, options) {
     await page.locator('#btn-map').click();
     assert.equal(await page.locator('#plots-map-canvas').isVisible(), true);
     assert.equal(await page.locator('#map-plot-select option').count(), 4);
+    assert.match(await page.locator('#map-plot-select option[value="0_nt"]').textContent(), /урожай готов/);
+    const harvestPixel = await page.locator('#plots-map-canvas').evaluate(canvas => Array.from(canvas.getContext('2d').getImageData(44, 103, 1, 1).data));
+    assert.deepEqual(harvestPixel, [240, 67, 67, 255]);
     await page.locator('#map-toggle-plots').click();
     assert.equal(await page.locator('#map-toggle-plots').getAttribute('aria-pressed'), 'false');
     await page.locator('#map-plot-select').selectOption('spring0');
@@ -213,16 +216,25 @@ async function checkDevice(label, options) {
     assert.equal(extraFlags.plotFlagpoles.spring0.selected, 'pirate');
     await page.evaluate(() => {
       window.RODNICHOK_NATIVE.onAppPause();
-      sessionStorage.setItem('browser-smoke-save', localStorage.getItem('rodnichok_save_v1'));
+      const save = JSON.parse(localStorage.getItem('rodnichok_save_v1'));
+      save.state.loans.auto = { status: 'review', target: 'motoblock', down: 20, rate: 20, wait: 0.05 };
+      sessionStorage.setItem('browser-smoke-save', JSON.stringify(save));
     });
     await page.reload({ waitUntil: 'networkidle' });
     await page.locator('#btn-continue').click();
+    await page.waitForFunction(() => JSON.parse(localStorage.getItem('rodnichok_save_v1')).state.loans.auto.status === 'approved');
     await page.locator('#btn-shop').click();
     await page.locator('[data-shop-tab="garden"]').click();
     await page.locator('#flag-plot-select').selectOption('spring0');
     assert.match(await page.locator('[data-flag-status]').textContent(), /Весёлый Роджер/);
     extraFlags = await page.evaluate(() => JSON.parse(localStorage.getItem('rodnichok_save_v1')).state);
     assert.equal(extraFlags.plotFlagpoles['3_nb'].selected, 'russia');
+    await page.locator('[data-shop-tab="credit"]').click();
+    assert.match((await page.locator('[data-credit-status="auto"]').textContent()).replace(/\s/g, ''), /взнос250₽;долг1200₽/);
+    await page.locator('[data-credit-action="auto-accept"]').click();
+    const credit = await page.evaluate(() => JSON.parse(localStorage.getItem('rodnichok_save_v1')).state);
+    assert.equal(credit.rubles, 550); assert.equal(credit.ownedVehicles[1], true);
+    assert.equal(credit.loans.auto.balance, 1200); assert.equal(credit.loans.auto.payment, 200);
     assert.deepEqual(errors, []);
     console.log(`Browser smoke passed: ${label}`);
   } catch (error) {
