@@ -573,6 +573,7 @@
     errands: { active: null, completed: {} },
     kvass: { device: false, wort: 0, sugar: 0, yeast: 0, remaining: 0, stock: 0 },
     flagpole: { built: false, owned: {}, selected: '' },
+    plotFlagpoles: {},
     festivals: { preview: '', claims: {} },
     homestead: { nextFeeDay: 6, debt: 0, damage: false, animal: null, lastVisitDay: 0, pet: null, kennel: false, toys: false },
     expansion: { fertilizer: false, pickaxe: false, coal: 0, mined: 0, mineStage: 0, mushroomsDay: -1, mushroomMask: 0, berriesDay: -1, berryMask: 0, delivery: 0, lastDeliveryDay: -1, roadWarnings: 0, gazebo: false, gardenLights: false, gnomes: false, swing: false, basket: false, betterPickaxe: false, forge: false, irrigation: false, nivaUpgrade: false, trailer: false, boating: false, garland: false, garlandOn: true }
@@ -606,7 +607,7 @@
     { id: 'dinamo', name: 'Белый · синий', group: 'Футбольные цвета', cost: 250, colors: ['#ffffff', '#1d61af', '#ffffff'] },
     { id: 'krasnodar', name: 'Зелёный · чёрный', group: 'Футбольные цвета', cost: 250, colors: ['#1a7b50', '#18231e'], vertical: true },
     { id: 'rubin', name: 'Бордовый · зелёный', group: 'Футбольные цвета', cost: 250, colors: ['#861d32', '#20543d'], vertical: true },
-    { id: 'rostov', name: 'Жёлтый · синий', group: 'Футбольные цвета', cost: 250, colors: ['#f7d637', '#21529e'] },
+    { id: 'rostov', name: 'Фиолетовый · белый', group: 'Футбольные цвета', cost: 250, colors: ['#833e9e', '#ffffff'] },
     { id: 'krylia', name: 'Бело-голубой', group: 'Футбольные цвета', cost: 250, colors: ['#ffffff', '#91d6ee', '#318bc3'] },
     { id: 'akhmat', name: 'Зелёный · белый', group: 'Футбольные цвета', cost: 250, colors: ['#158254', '#ffffff', '#158254'] },
     { id: 'newyear', name: 'Новый год', group: 'Праздничные', cost: 180, kind: 'newyear' },
@@ -615,6 +616,7 @@
   ];
   const FLAGPOLE_PRICE = 900;
   let landCatalogOpen = false, flagCatalogOpen = false;
+  let selectedFlagPlot = 'home13';
 
   // Один и тот же рисунок в каталоге и на участке; без сетевых изображений.
   function drawFlag(c, flag, x, y, w, h) {
@@ -3684,16 +3686,26 @@
         c.arc(407 + 186 * t, 1550 + 60 * t * (1 - t), 3.5, 0, Math.PI * 2); c.fill();
       }
     }
-    // Флагшток декоративный: не препятствует проходу и другим постройкам.
-    if (state.flagpole.built) {
-      const poleX = 548, poleY = 1546;
+    // Декоративные флагштоки не изменяют коллизии и не перекрывают действия.
+    function drawPole(pole, poleX, poleY) {
+      if (!pole || !pole.built) return;
       c.save(); c.strokeStyle = '#e9e6d4'; c.lineWidth = 3;
       c.beginPath(); c.moveTo(poleX, poleY); c.lineTo(poleX, poleY - 68); c.stroke();
       c.fillStyle = '#e7bd62'; c.beginPath(); c.arc(poleX, poleY - 69, 3, 0, Math.PI * 2); c.fill();
-      const flag = FLAGS.find(item => item.id === state.flagpole.selected && state.flagpole.owned[item.id]);
+      const flag = FLAGS.find(item => item.id === pole.selected && pole.owned[item.id]);
       if (flag) drawFlag(c, flag, poleX + 2, poleY - 66, 43, 29);
       c.restore();
     }
+    drawPole(state.flagpole, 548, 1546);
+    WorldMod.PURCHASABLE_PLOTS.forEach(lot => {
+      if (!plotOwned(lot)) return;
+      const pole = state.plotFlagpoles[lot.id];
+      if (!pole || !pole.built) return;
+      // У ворот внутри участка; особые участки имеют собственные координаты.
+      const x = lot.id === 'spring0' ? 665 : lot.id === SPECIAL_PLOT_ID ? 982 : lot.x - 48;
+      const y = lot.id === 'spring0' ? 425 : lot.id === SPECIAL_PLOT_ID ? 975 : lot.id.endsWith('_nt') ? lot.y + 55 : lot.y - 45;
+      drawPole(pole, x, y);
+    });
     // Простые рисунки не добавляют непроходимых стен на тесный участок.
     if (ex.gazebo) {
       c.fillStyle = '#ba8951'; c.fillRect(406, 1511, 34, 22);
@@ -4887,29 +4899,42 @@
 
     const flagSec = document.createElement('div'); flagSec.className = 'shop-section homestead-section';
     const flagHead = document.createElement('h3'); flagHead.textContent = '🚩 Флагшток и флаги'; flagSec.appendChild(flagHead);
-    const flagHelp = document.createElement('p'); flagHelp.textContent = 'Постройте флагшток на участке № 13, затем покупайте флаги отдельно. Купленные можно менять бесплатно; праздничные флаги поднимаются вручную. Футбольные флаги — условные цветные полотнища без официальных эмблем и названий клубов.'; flagSec.appendChild(flagHelp);
+    const flagHelp = document.createElement('p'); flagHelp.textContent = 'Выберите свой участок. Флагшток и флаги покупаются отдельно для каждого участка; купленные флаги на нём можно менять бесплатно. Праздничные флаги поднимаются вручную. Футбольные полотнища без официальных эмблем и названий клубов.'; flagSec.appendChild(flagHelp);
+    const plotLabel = document.createElement('label'); plotLabel.htmlFor = 'flag-plot-select'; plotLabel.textContent = 'Участок для флагштока: ';
+    const plotSelect = document.createElement('select'); plotSelect.id = 'flag-plot-select';
+    const flagPlots = [{ id: 'home13', name: 'Участок № 13 · ваш дом' }, ...WorldMod.PURCHASABLE_PLOTS.filter(plotOwned)];
+    if (!flagPlots.some(lot => lot.id === selectedFlagPlot)) selectedFlagPlot = 'home13';
+    flagPlots.forEach(lot => { const option = document.createElement('option'); option.value = lot.id; option.textContent = lot.name; plotSelect.appendChild(option); });
+    plotSelect.value = selectedFlagPlot;
+    plotSelect.addEventListener('change', () => {
+      if (!flagPlots.some(lot => lot.id === plotSelect.value)) return;
+      selectedFlagPlot = plotSelect.value; openShop(); document.getElementById('flag-plot-select').focus();
+    });
+    const plotControls = document.createElement('div'); plotControls.className = 'homestead-controls'; plotControls.append(plotLabel, plotSelect); flagSec.appendChild(plotControls);
+    const isHomeFlagPlot = selectedFlagPlot === 'home13';
+    const activePole = isHomeFlagPlot ? state.flagpole : (state.plotFlagpoles[selectedFlagPlot] || { built: false, owned: {}, selected: '' });
     const pole = document.createElement('button'); pole.className = 'mini-btn'; pole.dataset.flagpole = 'build';
-    pole.textContent = state.flagpole.built ? 'Флагшток построен ✓' : `Построить флагшток · ${money(shopPrice(FLAGPOLE_PRICE))} ₽`;
-    pole.disabled = state.flagpole.built || !state.upgrades.cleared || state.rubles < shopPrice(FLAGPOLE_PRICE);
+    pole.textContent = activePole.built ? 'Флагшток построен ✓' : `Построить флагшток · ${money(shopPrice(FLAGPOLE_PRICE))} ₽`;
+    pole.disabled = activePole.built || (isHomeFlagPlot && !state.upgrades.cleared) || state.rubles < shopPrice(FLAGPOLE_PRICE);
     pole.addEventListener('click', () => {
       const price = shopPrice(FLAGPOLE_PRICE);
-      if (state.flagpole.built || !state.upgrades.cleared || state.rubles < price) return;
-      state.rubles -= price; state.flagpole.built = true; flagCatalogOpen = true; updateHud(); saveGame(); openShop();
+      if (activePole.built || (isHomeFlagPlot && !state.upgrades.cleared) || state.rubles < price) return;
+      state.rubles -= price; activePole.built = true; if (!isHomeFlagPlot) state.plotFlagpoles[selectedFlagPlot] = activePole; flagCatalogOpen = true; updateHud(); saveGame(); openShop();
     }); flagSec.appendChild(pole);
-    if (!state.upgrades.cleared && !state.flagpole.built) { const msg = document.createElement('p'); msg.textContent = 'Сначала расчистите участок № 13.'; flagSec.appendChild(msg); }
+    if ((isHomeFlagPlot && !state.upgrades.cleared) && !activePole.built) { const msg = document.createElement('p'); msg.textContent = 'Сначала расчистите участок № 13.'; flagSec.appendChild(msg); }
     const flagStatus = document.createElement('p'); flagStatus.dataset.flagStatus = 'true';
-    const currentFlag = FLAGS.find(item => item.id === state.flagpole.selected && state.flagpole.owned[item.id]);
+    const currentFlag = FLAGS.find(item => item.id === activePole.selected && activePole.owned[item.id]);
     flagStatus.textContent = currentFlag ? `Поднят флаг: ${currentFlag.name}.` : 'Флаг не поднят.'; flagSec.appendChild(flagStatus);
     if (currentFlag) {
       const lower = document.createElement('button'); lower.className = 'mini-btn'; lower.dataset.flagLower = 'true'; lower.textContent = 'Снять флаг';
-      lower.addEventListener('click', () => { state.flagpole.selected = ''; flagCatalogOpen = true; saveGame(); openShop(); }); flagSec.appendChild(lower);
+      lower.addEventListener('click', () => { activePole.selected = ''; flagCatalogOpen = true; saveGame(); openShop(); }); flagSec.appendChild(lower);
     }
     const flagCatalog = document.createElement('details'); flagCatalog.className = 'flag-catalog'; flagCatalog.open = flagCatalogOpen;
     flagCatalog.addEventListener('toggle', () => { flagCatalogOpen = flagCatalog.open; });
     const flagSummary = document.createElement('summary'); flagSummary.textContent = '🏳️ Каталог флагов'; flagCatalog.appendChild(flagSummary);
     const flagCards = document.createElement('div'); flagCards.className = 'shop-cards-grid';
     FLAGS.forEach(flag => {
-      const owned = !!state.flagpole.owned[flag.id], selected = flag.id === state.flagpole.selected && owned;
+      const owned = !!activePole.owned[flag.id], selected = flag.id === activePole.selected && owned;
       const card = document.createElement('div'); card.className = 'shop-item' + (owned ? ' owned' : '');
       const body = document.createElement('div'); body.className = 'shop-body';
       const preview = document.createElement('canvas'); preview.width = 144; preview.height = 96; preview.className = 'flag-preview';
@@ -4918,14 +4943,14 @@
       const description = document.createElement('p'); description.textContent = flag.group;
       const button = document.createElement('button'); button.className = 'buy-btn'; button.dataset.flag = flag.id;
       button.textContent = selected ? 'Поднят ✓' : owned ? 'Поднять' : `Купить · ${money(shopPrice(flag.cost))} ₽`;
-      button.disabled = !state.flagpole.built || selected || (!owned && state.rubles < shopPrice(flag.cost));
+      button.disabled = !activePole.built || selected || (!owned && state.rubles < shopPrice(flag.cost));
       button.addEventListener('click', () => {
-        if (!state.flagpole.built || state.flagpole.selected === flag.id) return;
-        if (!state.flagpole.owned[flag.id]) {
+        if (!activePole.built || activePole.selected === flag.id) return;
+        if (!activePole.owned[flag.id]) {
           const price = shopPrice(flag.cost); if (state.rubles < price) return;
-          state.rubles -= price; state.flagpole.owned[flag.id] = true;
+          state.rubles -= price; activePole.owned[flag.id] = true;
         }
-        state.flagpole.selected = flag.id; flagCatalogOpen = true; updateHud(); saveGame(); openShop();
+        activePole.selected = flag.id; flagCatalogOpen = true; updateHud(); saveGame(); openShop();
       });
       body.append(preview, title, description, button); card.appendChild(body); flagCards.appendChild(card);
     });
@@ -5673,10 +5698,19 @@
         state.kvass = { device: savedKvass.device === true, wort: limitedInt(savedKvass.wort, 99), sugar: limitedInt(savedKvass.sugar, 99), yeast: limitedInt(savedKvass.yeast, 99), remaining: 0, stock: limitedInt(savedKvass.stock, KVASS_CAPACITY) };
         if (state.kvass.device && Number.isFinite(savedKvass.remaining) && savedKvass.remaining > 0 && state.kvass.stock + KVASS_BATCH_SIZE <= KVASS_CAPACITY)
           state.kvass.remaining = Math.min(KVASS_BATCH_TIME, savedKvass.remaining);
-        const savedPole = d.state.flagpole && typeof d.state.flagpole === 'object' ? d.state.flagpole : {};
-        state.flagpole = { built: savedPole.built === true, owned: {}, selected: '' };
-        FLAGS.forEach(flag => { if (savedPole.owned && savedPole.owned[flag.id] === true) state.flagpole.owned[flag.id] = true; });
-        if (state.flagpole.built && typeof savedPole.selected === 'string' && FLAGS.some(flag => flag.id === savedPole.selected && state.flagpole.owned[flag.id] === true)) state.flagpole.selected = savedPole.selected;
+        function loadPole(rawPole) {
+          const saved = rawPole && typeof rawPole === 'object' ? rawPole : {};
+          const pole = { built: saved.built === true, owned: {}, selected: '' };
+          FLAGS.forEach(flag => { if (saved.owned && Object.prototype.hasOwnProperty.call(saved.owned, flag.id) && saved.owned[flag.id] === true) pole.owned[flag.id] = true; });
+          if (pole.built && typeof saved.selected === 'string' && FLAGS.some(flag => flag.id === saved.selected && pole.owned[flag.id] === true)) pole.selected = saved.selected;
+          return pole;
+        }
+        state.flagpole = loadPole(d.state.flagpole);
+        const extraPoles = d.state.plotFlagpoles && typeof d.state.plotFlagpoles === 'object' ? d.state.plotFlagpoles : {};
+        state.plotFlagpoles = {};
+        WorldMod.PURCHASABLE_PLOTS.forEach(lot => {
+          if (plotOwned(lot) && Object.prototype.hasOwnProperty.call(extraPoles, lot.id)) state.plotFlagpoles[lot.id] = loadPole(extraPoles[lot.id]);
+        });
         const earned = d.state.economy && d.state.economy.earned;
         state.economy = { earned: Number.isFinite(earned) ? Math.max(0, Math.min(1e15, earned)) : 0 };
         const errands = d.state.errands && typeof d.state.errands === 'object' ? d.state.errands : {};
