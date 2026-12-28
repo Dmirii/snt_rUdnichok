@@ -174,6 +174,55 @@ async function checkDevice(label, options) {
     assert.equal(await page.locator('#map-overlay').isHidden(), true);
     const route = await page.evaluate(() => JSON.parse(localStorage.getItem('rodnichok_save_v1')).pings.current);
     assert.match(route.label, /№ 0/);
+    await page.evaluate(() => {
+      window.RODNICHOK_NATIVE.onAppPause();
+      const save = JSON.parse(localStorage.getItem('rodnichok_save_v1'));
+      save.state.rubles = 3000; save.player = { x: 1060, y: 900, angle: 0 };
+      sessionStorage.setItem('browser-smoke-save', JSON.stringify(save));
+    });
+    await page.reload({ waitUntil: 'networkidle' });
+    await page.locator('#btn-continue').click();
+    await page.locator('#btn-shop').click();
+    await page.locator('[data-shop-tab="garden"]').click();
+    assert.equal(await page.locator('#flag-plot-select option').count(), 4);
+    await page.locator('#flag-plot-select').selectOption('3_nb');
+    assert.equal(await page.locator('[data-flag="russia"]').isDisabled(), true);
+    await page.locator('[data-flagpole="build"]').click();
+    assert.equal(await page.locator('#flag-plot-select').inputValue(), '3_nb');
+    await page.locator('[data-flag="russia"]').click();
+    const violet = await page.locator('[aria-label="Предпросмотр: Фиолетовый · белый"]').evaluate(canvas => Array.from(canvas.getContext('2d').getImageData(24, 16, 1, 1).data));
+    assert.deepEqual(violet, [131, 62, 158, 255]);
+    await page.evaluate(() => {
+      const original = CanvasRenderingContext2D.prototype.moveTo;
+      window.smokePoleDrawn = false;
+      CanvasRenderingContext2D.prototype.moveTo = function (x, y) {
+        if (this.canvas.id === 'game-canvas' && x === 982 && y === 975) window.smokePoleDrawn = true;
+        return original.call(this, x, y);
+      };
+    });
+    await page.locator('[data-close="shop-overlay"]').click();
+    await page.waitForFunction(() => window.smokePoleDrawn === true);
+    await page.locator('#btn-shop').click();
+    await page.locator('#flag-plot-select').selectOption('spring0');
+    await page.locator('[data-flagpole="build"]').click();
+    await page.locator('[data-flag="pirate"]').click();
+    let extraFlags = await page.evaluate(() => JSON.parse(localStorage.getItem('rodnichok_save_v1')).state);
+    assert.equal(extraFlags.rubles, 800);
+    assert.equal(extraFlags.flagpole.selected, 'russia');
+    assert.equal(extraFlags.plotFlagpoles['3_nb'].selected, 'russia');
+    assert.equal(extraFlags.plotFlagpoles.spring0.selected, 'pirate');
+    await page.evaluate(() => {
+      window.RODNICHOK_NATIVE.onAppPause();
+      sessionStorage.setItem('browser-smoke-save', localStorage.getItem('rodnichok_save_v1'));
+    });
+    await page.reload({ waitUntil: 'networkidle' });
+    await page.locator('#btn-continue').click();
+    await page.locator('#btn-shop').click();
+    await page.locator('[data-shop-tab="garden"]').click();
+    await page.locator('#flag-plot-select').selectOption('spring0');
+    assert.match(await page.locator('[data-flag-status]').textContent(), /Весёлый Роджер/);
+    extraFlags = await page.evaluate(() => JSON.parse(localStorage.getItem('rodnichok_save_v1')).state);
+    assert.equal(extraFlags.plotFlagpoles['3_nb'].selected, 'russia');
     assert.deepEqual(errors, []);
     console.log(`Browser smoke passed: ${label}`);
   } catch (error) {

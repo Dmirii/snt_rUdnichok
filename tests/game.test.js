@@ -29,6 +29,7 @@ function boot(storage = {}, options = {}) {
   const ctx = new Proxy({}, {
     get(target, key) {
       if (key in target) return target[key];
+      if (key === 'moveTo' && options.drawCalls) return (x, y) => options.drawCalls.push([x, y]);
       if (key === 'measureText') return text => ({ width: String(text).length * 8 });
       if (key === 'createLinearGradient' || key === 'createRadialGradient') return () => gradient;
       return () => {};
@@ -1262,3 +1263,67 @@ for (const picked of [false, true]) {
     g.dom.window.close();
   });
 }
+
+test('флагштоки и флаги покупаются отдельно на своих участках и сохраняются', () => {
+  const d = expansionSeed(); d.state.rubles = 10000; d.state.upgrades.cleared = true;
+  d.state.extraPlot.owned = true; d.state.territory.owned = { '0_nt': true, spring0: true };
+  d.state.flagpole = { built: true, owned: { russia: true }, selected: 'russia' };
+  let g = atPosition(d, 640, 1510); g.click('btn-shop');
+  let doc = g.w.document;
+  const choose = id => { const select = doc.getElementById('flag-plot-select'); select.value = id; select.dispatchEvent(new g.w.Event('change', { bubbles: true })); };
+  const click = selector => doc.querySelector(selector).click();
+  assert.deepEqual(Array.from(doc.querySelectorAll('#flag-plot-select option'), o => o.value).sort(), ['0_nt', '3_nb', 'home13', 'spring0']);
+  assert.equal(doc.querySelector('[data-flag="russia"]').textContent, 'Поднят ✓');
+  choose('3_nb'); assert.equal(doc.getElementById('flag-plot-select').value, '3_nb');
+  assert.equal(doc.querySelector('[data-flag="russia"]').disabled, true);
+  click('[data-flagpole="build"]'); assert.equal(doc.getElementById('flag-plot-select').value, '3_nb');
+  click('[data-flag="russia"]');
+  let out = g.save(); assert.equal(out.state.rubles, 8900); assert.equal(out.state.plotFlagpoles['3_nb'].selected, 'russia');
+  assert.equal(out.state.flagpole.selected, 'russia'); assert.equal(out.state.flagpole.owned.russia, true);
+  choose('spring0'); click('[data-flagpole="build"]'); click('[data-flag="pirate"]');
+  out = g.save(); assert.equal(out.state.rubles, 7800); assert.equal(out.state.plotFlagpoles.spring0.selected, 'pirate');
+  choose('0_nt'); click('[data-flagpole="build"]'); click('[data-flag="newyear"]');
+  out = g.save(); assert.equal(out.state.rubles, 6720); assert.equal(out.state.plotFlagpoles['0_nt'].selected, 'newyear');
+  choose('3_nb'); click('[data-flag-lower]'); out = g.save();
+  assert.equal(out.state.plotFlagpoles['3_nb'].selected, ''); assert.equal(out.state.plotFlagpoles['3_nb'].owned.russia, true);
+  click('[data-flag="russia"]'); out = g.save(); assert.equal(out.state.rubles, 6720);
+  assert.equal(out.state.plotFlagpoles.spring0.selected, 'pirate');
+  g.dom.window.close(); g = atPosition(out, 640, 1510); doc = g.w.document; g.click('btn-shop');
+  choose('spring0'); assert.match(doc.querySelector('[data-flag-status]').textContent, /Весёлый Роджер/);
+  assert.equal(g.save().state.plotFlagpoles['0_nt'].selected, 'newyear');
+  choose('home13'); assert.match(doc.querySelector('[data-flag-status]').textContent, /Россия/);
+  assert.deepEqual(g.errors, []); g.dom.window.close();
+});
+
+test('все 26 дополнительных участков доступны в списке и флагштоки рисуются', () => {
+  const d = expansionSeed(); d.state.upgrades.cleared = true; d.state.extraPlot.owned = true;
+  const initial = started(); const plots = Array.from(initial.w.RODNICHOK.World.PURCHASABLE_PLOTS, p => ({ id: p.id, x: p.x, y: p.y })); initial.dom.window.close();
+  d.state.territory.owned = Object.fromEntries(plots.filter(p => p.id !== '3_nb').map(p => [p.id, true]));
+  d.state.plotFlagpoles = Object.fromEntries(plots.map(p => [p.id, { built: true, owned: { russia: true }, selected: 'russia' }]));
+  const moves = [], g = atPosition(d, 640, 1510, { drawCalls: moves });
+  g.click('btn-shop'); assert.equal(g.w.document.querySelectorAll('#flag-plot-select option').length, 27);
+  for (const lot of plots) {
+    const x = lot.id === 'spring0' ? 665 : lot.id === '3_nb' ? 982 : lot.x - 48;
+    const y = lot.id === 'spring0' ? 425 : lot.id === '3_nb' ? 975 : lot.id.endsWith('_nt') ? lot.y + 55 : lot.y - 45;
+    assert.ok(moves.some(point => point[0] === x && point[1] === y), `флагшток ${lot.id}`);
+  }
+  assert.equal(Object.keys(g.save().state.plotFlagpoles).length, 26); assert.deepEqual(g.errors, []); g.dom.window.close();
+});
+
+test('чужие и повреждённые флагштоки игнорируются при загрузке', () => {
+  const d = expansionSeed(); d.state.territory.owned = { '0_nt': true };
+  d.state.plotFlagpoles = { '0_nt': { built: true, owned: { russia: true }, selected: 'pirate' }, '1_nt': { built: true, owned: { russia: true }, selected: 'russia' }, strange: { built: true } };
+  const g = atPosition(d, 640, 1510); const out = g.save();
+  assert.equal(out.state.plotFlagpoles['0_nt'].selected, ''); assert.equal(out.state.plotFlagpoles['0_nt'].owned.russia, true);
+  assert.equal(out.state.plotFlagpoles['1_nt'], undefined); assert.equal(out.state.plotFlagpoles.strange, undefined); g.dom.window.close();
+});
+
+test('жёлто-синий флаг заменён фиолетово-белым с сохранением покупки', () => {
+  const d = expansionSeed(); d.state.upgrades.cleared = true;
+  d.state.flagpole = { built: true, selected: 'rostov', owned: { rostov: true } };
+  const g = atPosition(d, 640, 1510); g.click('btn-shop');
+  const card = g.w.document.querySelector('[data-flag="rostov"]').closest('.shop-item');
+  assert.match(card.textContent, /Фиолетовый · белый/); assert.equal(g.w.document.querySelector('[data-flag="rostov"]').textContent, 'Поднят ✓');
+  assert.equal(g.w.document.querySelector('[aria-label="Предпросмотр: Жёлтый · синий"]'), null);
+  assert.equal(g.save().state.flagpole.selected, 'rostov'); assert.equal(g.save().state.flagpole.owned.rostov, true); g.dom.window.close();
+});
