@@ -235,6 +235,27 @@ async function checkDevice(label, options) {
     const credit = await page.evaluate(() => JSON.parse(localStorage.getItem('rodnichok_save_v1')).state);
     assert.equal(credit.rubles, 550); assert.equal(credit.ownedVehicles[1], true);
     assert.equal(credit.loans.auto.balance, 1200); assert.equal(credit.loans.auto.payment, 200);
+    await page.evaluate(() => {
+      window.RODNICHOK_NATIVE.onAppPause();
+      const save = JSON.parse(localStorage.getItem('rodnichok_save_v1'));
+      save.state.season = 'summer'; save.state.expansion.berriesDay = -1; save.state.expansion.berryMask = 0;
+      save.player = { x: 2355, y: 850, angle: 0 };
+      sessionStorage.setItem('browser-smoke-save', JSON.stringify(save));
+    });
+    await page.reload({ waitUntil: 'networkidle' });
+    await page.locator('#btn-continue').click();
+    await page.evaluate(() => {
+      const arc = CanvasRenderingContext2D.prototype.arc;
+      window.berryDrawn = false;
+      CanvasRenderingContext2D.prototype.arc = function (x, y, ...args) {
+        if (this.canvas.id === 'game-canvas' && x === 2350 && y === 843 && this.fillStyle === '#292c70') window.berryDrawn = true;
+        return arc.call(this, x, y, ...args);
+      };
+    });
+    await page.waitForFunction(() => window.berryDrawn === true);
+    if (options.hasTouch) await page.locator('#btn-touch-act').tap(); else await page.keyboard.press('KeyE');
+    const berry = await page.evaluate(() => JSON.parse(localStorage.getItem('rodnichok_save_v1')).state.expansion);
+    assert.equal(berry.berryMask & 4, 4);
     assert.deepEqual(errors, []);
     console.log(`Browser smoke passed: ${label}`);
   } catch (error) {

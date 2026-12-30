@@ -2,7 +2,7 @@
 
 // Единственный источник номера версии для игры и Android-сборки.
 window.RODNICHOK_VERSION = Object.freeze({
-  versionCode: 17,
-  versionName: '1.40.0',
-  label: 'V40'
+  versionCode: 18,
+  versionName: '1.40.1',
+  label: 'V40.1'
 });
