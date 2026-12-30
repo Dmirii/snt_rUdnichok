@@ -1448,3 +1448,17 @@ test('при двух кредитах ипотека списывается п�
   g.dom.window.close(); g = atPosition(out, 640, 1510); g.frame(100); g.frame(150); out = g.save();
   assert.equal(out.state.loans.mortgage.balance, 1000); assert.equal(out.state.loans.auto.balance, 1100); g.dom.window.close();
 });
+
+test('ягоды рисуются без шрифта и исчезают после сбора или зимой', () => {
+  const berryDots = arcs => arcs.filter(a => a.color === '#292c70' && [[2493, 707], [2539, 793], [2350, 843]].some(([x, y]) => a.point[0] === x && a.point[1] === y));
+  const d = expansionSeed(); d.state.season = 'summer';
+  let arcs = [], g = atPosition(d, 2355, 850, { arcFills: arcs });
+  arcs.length = 0; g.frame(100); assert.equal(berryDots(arcs).length, 3);
+  g.click('btn-touch-act'); arcs.length = 0; g.frame(150);
+  assert.equal(berryDots(arcs).length, 2);
+  const out = g.save(); g.dom.window.close();
+  arcs = []; out.state.season = 'winter'; g = atPosition(out, 2355, 850, { arcFills: arcs });
+  arcs.length = 0; g.frame(100); assert.equal(berryDots(arcs).length, 0);
+  assert.deepEqual(g.errors, []); g.dom.window.close();
+  assert.doesNotMatch(fs.readFileSync('js/game.js', 'utf8'), /🫐/);
+});

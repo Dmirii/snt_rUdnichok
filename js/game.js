@@ -3254,7 +3254,7 @@
       const ex = expansion();
       if (ex.berriesDay !== state.day) { ex.berriesDay = state.day; ex.berryMask = 0; }
       ex.berryMask |= 1 << act.idx; earnRubles(30);
-      floatText(player.x, player.y - 26, '🫐 Ягоды собраны! +30 ₽', '#ba96ed'); saveGame();
+      floatText(player.x, player.y - 26, 'Ягоды собраны! +30 ₽', '#ba96ed'); saveGame();
     } else if (act.id === 'delivery_pick') {
       expansion().delivery = 2;
       markDestination(DELIVERY_HOME, 'Разгрузить стройматериалы у участка № 13', '📦');
@@ -3828,6 +3828,23 @@
     c.restore();
   }
 
+  // Рисуем куст без emoji: старые Android-шрифты могут не содержать символ ягод.
+  function drawBerryBush(c, x, y) {
+    c.save();
+    c.fillStyle = 'rgba(20, 42, 19, 0.28)';
+    c.beginPath(); c.ellipse(x, y - 2, 12, 4, 0, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#245c27';
+    c.beginPath(); c.ellipse(x - 6, y - 10, 7, 3.2, -0.55, 0, Math.PI * 2); c.fill();
+    c.beginPath(); c.ellipse(x + 6, y - 11, 7, 3.2, 0.55, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#498e3b';
+    c.beginPath(); c.ellipse(x, y - 16, 6, 3, -1.15, 0, Math.PI * 2); c.fill();
+    for (const [dx, dy] of [[-5, -7], [2, -7], [-2, -13], [6, -13]]) {
+      c.fillStyle = '#292c70'; c.beginPath(); c.arc(x + dx, y + dy, 4.1, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#596cbd'; c.beginPath(); c.arc(x + dx - 1, y + dy - 1.2, 1.5, 0, Math.PI * 2); c.fill();
+    }
+    c.restore();
+  }
+
   function renderWorld() {
     const pal = WorldMod.SEASONS[state.season] || WorldMod.SEASONS.summer;
     const night = isNightMode();
@@ -3862,7 +3879,7 @@
     if (state.season === 'summer' || state.season === 'autumn') {
       ctx.font = '22px sans-serif';
       MUSHROOMS.forEach((m, i) => { if (expansion().mushroomsDay !== state.day || !(expansion().mushroomMask & (1 << i))) ctx.fillText('🍄', m.x, m.y); });
-      BERRIES.forEach((b, i) => { if (expansion().berriesDay !== state.day || !(expansion().berryMask & (1 << i))) ctx.fillText('🫐', b.x, b.y); });
+      BERRIES.forEach((b, i) => { if (expansion().berriesDay !== state.day || !(expansion().berryMask & (1 << i))) drawBerryBush(ctx, b.x, b.y); });
     }
     ctx.font = '24px sans-serif'; ctx.fillText('🚏', STOP.x, STOP.y);
     ctx.font = 'bold 13px sans-serif'; ctx.strokeText('Остановка КПП', STOP.x, STOP.y + 18); ctx.fillText('Остановка КПП', STOP.x, STOP.y + 18);
